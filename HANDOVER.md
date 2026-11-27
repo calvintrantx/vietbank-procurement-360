@@ -4,12 +4,12 @@ Cập nhật 27/11/2026. Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.
 
 ## Trạng thái
 
-v0.2 đang phát triển, mức **Development In Progress** (chưa Release Candidate). Backend 206/206 test; Flutter 14/14 test, analyze sạch, build web thành công; màn hình Kế hoạch / TTMS / Hợp đồng / Gói mua sắm đã xem trên trình duyệt (chỉ đọc) với 3 vai trò.
+v0.2 đang phát triển, mức **Development In Progress** (chưa Release Candidate). Backend 206/206 test; Flutter 15/15 test, analyze sạch, build web thành công; màn hình Kế hoạch / TTMS / Hợp đồng / Gói mua sắm đã xem trên trình duyệt (chỉ đọc) với 3 vai trò.
 
 ## Việc kế tiếp (theo thứ tự)
 
 1. WP-A: test trình duyệt luồng ghi (lập TTMS theo gói, tạo hợp đồng, thanh toán, bật/tắt gói) + CSV, lọc, builder, tối, hẹp.
-2. WP-B: UI tiếp nhận/SLA, bàn giao, matrix, cấp quyền hồ sơ, MFA (đã xong: audit, thêm/sửa/khoá người dùng).
+2. WP-B: UI tạm dừng SLA / bỏ qua mốc, bàn giao, matrix, cấp quyền hồ sơ, MFA (đã xong: audit, thêm/sửa/khoá người dùng).
 3. WP-C RFQ/RFP; WP-D tài liệu; WP-E Docker + backup + script bộ cài; WP-F bảo mật/tải.
 4. Hỏi Calvin (chưa trả lời): dashboard theo "Loại gói"; tài khoản demo SUPER_ADMIN; bắt buộc MFA cho SUPER_ADMIN.
 

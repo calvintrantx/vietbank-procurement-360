@@ -14,6 +14,7 @@ import 'package:vietbank_procurement_360/screens/ttms_screens.dart';
 import 'package:vietbank_procurement_360/screens/users_about_screens.dart';
 import 'package:vietbank_procurement_360/widgets/audit_tab.dart';
 import 'package:vietbank_procurement_360/widgets/forms.dart';
+import 'package:vietbank_procurement_360/widgets/intake_sla_panel.dart';
 
 /// Backend giả lập: ghi lại mọi lời gọi (method, path, body) và trả dữ liệu theo bảng route.
 class Fake {
@@ -353,5 +354,73 @@ void main() {
     await tester.pumpAndSettle();
     final body = rw.where('PATCH', '/users/u9').single.$3!;
     expect(body, {'full_name': 'Nguyễn Mua Hàng'});
+  });
+
+  testWidgets('Intake & SLA panel: checklist, decision with conditions, milestone completion', (tester) async {
+    Map<String, dynamic> pr({bool empty = false}) => {
+      'id': 'pr1',
+      'status': 'SUBMITTED',
+      'version': 4,
+      'intake': {
+        'checklist': {
+          'items': empty
+              ? []
+              : [
+                  {'id': 'i1', 'name': 'Thuyết minh nhu cầu', 'requirement': 'MANDATORY', 'status': 'MISSING', 'note': null},
+                  {'id': 'i2', 'name': 'Báo giá tham khảo', 'requirement': 'OPTIONAL', 'status': 'ACCEPTED', 'note': null},
+                ],
+          'missing_mandatory': 1,
+        },
+        'latest_decision': null,
+      },
+      'sla': empty
+          ? null
+          : {
+              'milestones': [
+                {'code': 'INTAKE', 'seq': 1, 'name_vi': 'Tiếp nhận', 'name_en': 'Intake', 'target_days': 2, 'status': 'OPEN', 'state': 'ON_TRACK', 'elapsed_days': 1},
+                {'code': 'RFQ', 'seq': 2, 'name_vi': 'Hỏi giá', 'name_en': 'RFQ', 'target_days': 5, 'status': 'DONE', 'state': 'DONE_ON_TIME', 'elapsed_days': 4},
+              ],
+              'pauses': [],
+              'summary': {'total_lead_time_days': 5, 'target_total_days': 7, 'compliance_pct': 100, 'overdue_count': 0},
+            },
+    };
+    final f = Fake({
+      'POST /prs/pr1/intake-decisions': (_, _) => pr(),
+      'POST /prs/pr1/sla/milestones/INTAKE/complete': (_, _) => pr(),
+      'POST /prs/pr1/intake/initialize': (_, _) => pr(),
+    });
+    Map<String, dynamic>? latest;
+    Widget panel(Map<String, dynamic> p) => SingleChildScrollView(child: IntakeSlaPanel(pr: p, onChanged: (n) => latest = n));
+    await pumpScreen(tester, stateFor(f, ['pr.read', 'pr.transition']), panel(pr()));
+    expect(find.text('Thuyết minh nhu cầu'), findsOneWidget);
+    expect(find.text('1. Tiếp nhận'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('decide-ACCEPT_WITH_CONDITIONS')));
+    await tester.tap(find.byKey(const Key('decide-ACCEPT_WITH_CONDITIONS')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xác nhận'));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/prs/pr1/intake-decisions'), isEmpty); // thiếu điều kiện: bị chặn
+    await tester.enterText(find.byType(TextFormField), 'Bổ sung báo giá trong 3 ngày');
+    await tester.tap(find.text('Xác nhận'));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/prs/pr1/intake-decisions').single.$3, {'decision': 'ACCEPT_WITH_CONDITIONS', 'version': 4, 'conditions': 'Bổ sung báo giá trong 3 ngày'});
+    expect(latest, isNotNull);
+    expect(find.byKey(const Key('ms-done-RFQ')), findsNothing); // mốc đã xong thì không còn nút
+    await tester.ensureVisible(find.byKey(const Key('ms-done-INTAKE')));
+    await tester.tap(find.byKey(const Key('ms-done-INTAKE')));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/prs/pr1/sla/milestones/INTAKE/complete').length, 1);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    final ro = Fake({});
+    await pumpScreen(tester, stateFor(ro, ['pr.read']), panel(pr()));
+    expect(find.byKey(const Key('decide-ACCEPT')), findsNothing);
+    expect(find.byKey(const Key('ms-done-INTAKE')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await pumpScreen(tester, stateFor(f, ['pr.read', 'pr.transition']), panel(pr(empty: true)));
+    expect(find.byKey(const Key('intake-init')), findsOneWidget);
   });
 }

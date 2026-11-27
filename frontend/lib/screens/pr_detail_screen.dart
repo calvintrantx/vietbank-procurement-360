@@ -8,6 +8,7 @@ import '../core/format.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/intake_sla_panel.dart';
 
 const _mainSequence = [
   'DRAFT',
@@ -101,6 +102,8 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
     final masked = (p['masked_fields'] as List).contains('budget_amount');
     final actions = (p['allowed_actions'] as List).cast<String>();
     final wide = MediaQuery.sizeOf(context).width >= 1100;
+
+    final intakeSla = IntakeSlaPanel(pr: p, onChanged: (n) => setState(() => _pr = n));
 
     final info = SectionCard(
       title: context.tr('nav.prs'),
@@ -305,13 +308,15 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(flex: 3, child: Column(children: [info, const SizedBox(height: 12), tasks])),
+              Expanded(flex: 3, child: Column(children: [info, const SizedBox(height: 12), intakeSla, const SizedBox(height: 12), tasks])),
               const SizedBox(width: 12),
               Expanded(flex: 2, child: Column(children: [approvals, const SizedBox(height: 12), history])),
             ],
           )
         else ...[
           info,
+          const SizedBox(height: 12),
+          intakeSla,
           const SizedBox(height: 12),
           approvals,
           const SizedBox(height: 12),
