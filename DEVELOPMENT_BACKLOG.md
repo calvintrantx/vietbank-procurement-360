@@ -19,7 +19,7 @@ Cập nhật 27/11/2026. Ưu tiên theo Critical Path: luồng PR → TTMS → H
 | 2 | Xuất CSV, hộp thoại lọc, trình tạo dashboard, báo cáo, giao diện tối, màn hình hẹp trên trình duyệt | A | Chưa làm |
 | 3 | UI tiếp nhận PR + checklist + SLA | B | Chưa làm |
 | 4 | UI bàn giao / workload | B | Chưa làm |
-| 5 | UI người dùng (tạo/khoá, gán vai trò), Approval Matrix, cấp quyền hồ sơ, MFA | B | Chưa làm. **Audit log (xem + kiểm tra chuỗi hash) đã xong** |
+| 5 | Approval Matrix, cấp quyền hồ sơ, MFA (UI) | B | Chưa làm. **Đã xong:** audit log; thêm / sửa / khoá người dùng (sửa vai trò chỉ với người dùng có 1 vai trò) |
 | 6 | Chạy lại Docker compose với migration 003–009 | E | Chưa làm |
 
 ## Backlog còn lại

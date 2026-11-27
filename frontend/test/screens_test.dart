@@ -11,6 +11,7 @@ import 'package:vietbank_procurement_360/screens/contract_screens.dart';
 import 'package:vietbank_procurement_360/screens/package_screens.dart';
 import 'package:vietbank_procurement_360/screens/plan_screens.dart';
 import 'package:vietbank_procurement_360/screens/ttms_screens.dart';
+import 'package:vietbank_procurement_360/screens/users_about_screens.dart';
 import 'package:vietbank_procurement_360/widgets/audit_tab.dart';
 import 'package:vietbank_procurement_360/widgets/forms.dart';
 
@@ -316,5 +317,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('42'), findsWidgets);
     expect(find.byKey(const Key('audit-verify-result')), findsOneWidget);
+  });
+
+  testWidgets('Users: add/edit controls only for user.manage; edit sends only changed fields', (tester) async {
+    Map<String, Object?> user(String status) => {
+      'id': 'u9', 'username': 'buyer9', 'full_name': 'Nguyễn Mua', 'title': 'CV', 'status': status, 'roles': ['PURCHASER'],
+      'team_name': null, 'department_name': 'Mua sắm', 'mfa_enabled': false, 'last_login_at': null,
+    };
+    Fake mk() => Fake({
+      'GET /users': (_, _) => {'items': [user('locked')]},
+      'GET /roles': (_, _) => {
+        'roles': [
+          {'code': 'PURCHASER', 'name_vi': 'Chuyên viên', 'name_en': 'Purchaser', 'permissions': {}},
+          {'code': 'MANAGER', 'name_vi': 'Trưởng phòng', 'name_en': 'Manager', 'permissions': {}},
+        ],
+        'permissions': [],
+      },
+      'PATCH /users/u9': (_, _) => {'id': 'u9'},
+    });
+    final ro = mk();
+    await pumpScreen(tester, stateFor(ro, ['user.read']), const UsersScreen());
+    expect(find.text('buyer9'), findsOneWidget);
+    expect(find.byKey(const Key('user-add')), findsNothing);
+    expect(find.byKey(const Key('user-edit-buyer9')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    final rw = mk();
+    await pumpScreen(tester, stateFor(rw, ['user.read', 'user.manage']), const UsersScreen());
+    expect(find.byKey(const Key('user-add')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('user-edit-buyer9')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Họ và tên *'), 'Nguyễn Mua Hàng');
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    final body = rw.where('PATCH', '/users/u9').single.$3!;
+    expect(body, {'full_name': 'Nguyễn Mua Hàng'});
   });
 }

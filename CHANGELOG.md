@@ -19,6 +19,7 @@
 - Migration 003–009 (kế hoạch, hợp đồng, tiếp nhận, SLA, phân công, danh mục, thông báo, KPI, phân tích & báo cáo, loại gói mua sắm). Changelog đầy đủ của v0.2 sẽ hoàn thiện khi đóng gói.
 
 ### Thêm mới (giao diện Flutter)
+- Thêm / sửa / khoá người dùng (quyền `user.manage`); chỉ sửa vai trò khi người dùng có đúng 1 vai trò.
 - Tab Nhật ký kiểm toán trong màn hình Người dùng & Phân quyền (quyền `audit.read`): lọc theo đối tượng / hành động, phân trang, kiểm tra chuỗi hash.
 - Dashboard & Báo cáo: danh sách dashboard theo nhóm, xem dashboard 12 cột (lọc chung, sửa, sao chép, chia sẻ, đổi tên, xoá), biểu đồ vẽ nội bộ (thẻ KPI, đồng hồ, cột, đường, vùng, kết hợp, thác nước, tròn, phễu, nhiệt, treemap, phân tán, bảng, pivot, lịch, kanban), định nghĩa chỉ số, xem hồ sơ gốc (drill-down theo đúng chỉ số), xuất CSV (quyền `report.export`), lưu thành báo cáo, màn hình báo cáo.
 - KPI: kỳ đánh giá, tính KPI, xếp hạng, trình / duyệt / trả lại, chi tiết kết quả kèm công thức, xu hướng, bằng chứng; điều chỉnh có lý do.

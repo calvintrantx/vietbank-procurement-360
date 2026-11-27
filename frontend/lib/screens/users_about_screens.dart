@@ -8,6 +8,7 @@ import '../core/i18n.dart';
 import '../widgets/audit_tab.dart';
 import '../widgets/brand_logo.dart';
 import '../widgets/common.dart';
+import '../widgets/forms.dart';
 
 /// Danh sách người dùng + Ma trận phân quyền hiện hành (đọc từ API /roles).
 class UsersScreen extends StatefulWidget {
@@ -45,12 +46,96 @@ class _UsersScreenState extends State<UsersScreen> {
     }
   }
 
+  List<(String, String)> _roleOptions() {
+    final isVi = context.read<AppState>().isVi;
+    return [
+      for (final r in (_roles!['roles'] as List).cast<Map>()) (r['code'] as String, '${r['code']} · ${(isVi ? r['name_vi'] : r['name_en'])}'),
+    ];
+  }
+
+  void _toast(String msg) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+  Future<void> _create() async {
+    final app = context.read<AppState>();
+    final deps = masterOptions(app.master?['departments'] as List? ?? const [], app.locale.languageCode);
+    final v = await showFormDialog(
+      context,
+      title: context.tr('users.add'),
+      note: context.tr('users.add.note'),
+      fields: [
+        FieldSpec('username', context.tr('login.username'), required: true, maxLength: 60),
+        FieldSpec('email', 'Email', required: true, maxLength: 200),
+        FieldSpec('full_name', context.tr('users.fullname'), required: true, maxLength: 200),
+        FieldSpec('title', context.tr('users.jobtitle'), maxLength: 200),
+        FieldSpec('password', context.tr('users.initial_password'), required: true, maxLength: 128),
+        FieldSpec('department_id', context.tr('users.department'), type: FieldType.select, options: deps),
+        FieldSpec('role', context.tr('users.roles'), type: FieldType.select, required: true, options: _roleOptions()),
+      ],
+    );
+    if (v == null || !mounted) return;
+    try {
+      await app.api.post('/users', {
+        'username': v['username'],
+        'email': v['email'],
+        'full_name': v['full_name'],
+        if (v['title'] != null) 'title': v['title'],
+        'password': v['password'],
+        if (v['department_id'] != null) 'department_id': v['department_id'],
+        'roles': [v['role']],
+      });
+      if (!mounted) return;
+      _toast(context.tr('common.saved'));
+      await _load();
+    } catch (e) {
+      if (mounted) _toast(context.errorText(e));
+    }
+  }
+
+  Future<void> _edit(Map<String, dynamic> u) async {
+    final app = context.read<AppState>();
+    final roles = (u['roles'] as List).cast<String>();
+    final single = roles.length == 1;
+    final v = await showFormDialog(
+      context,
+      title: '${context.tr('common.edit')}: ${u['username']}',
+      note: single ? null : context.tr('users.edit.multirole'),
+      fields: [
+        FieldSpec('full_name', context.tr('users.fullname'), required: true, initial: u['full_name'] as String, maxLength: 200),
+        FieldSpec('title', context.tr('users.jobtitle'), initial: u['title'] as String?, maxLength: 200),
+        FieldSpec('status', context.tr('pr.status'), type: FieldType.select, required: true, initial: u['status'] as String, options: [
+          ('active', context.tr('users.status.active')),
+          ('locked', context.tr('users.status.locked')),
+          ('disabled', context.tr('users.status.disabled')),
+        ]),
+        if (single) FieldSpec('role', context.tr('users.roles'), type: FieldType.select, required: true, initial: roles.first, options: _roleOptions()),
+      ],
+    );
+    if (v == null || !mounted) return;
+    final body = <String, dynamic>{
+      if (v['full_name'] != u['full_name']) 'full_name': v['full_name'],
+      if ((v['title'] ?? '') != (u['title'] ?? '')) 'title': v['title'] ?? '',
+      if (v['status'] != u['status']) 'status': v['status'],
+      if (single && v['role'] != roles.first) 'roles': [v['role']],
+      if (v['status'] == 'active' && u['status'] == 'locked') 'unlock': true,
+    };
+    if (body.isEmpty) return;
+    try {
+      await app.api.patch('/users/${u['id']}', body);
+      if (!mounted) return;
+      _toast(context.tr('common.saved'));
+      await _load();
+    } catch (e) {
+      if (mounted) _toast(context.errorText(e));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_users == null) return LoadingOrError(error: _error, onRetry: _load);
     final isVi = context.watch<AppState>().isVi;
     final roles = (_roles!['roles'] as List).cast<Map>();
     final perms = (_roles!['permissions'] as List).cast<Map>();
+    final canManage = context.watch<AppState>().user!.can('user.manage');
     final canAudit = context.watch<AppState>().user!.can('audit.read');
     return DefaultTabController(
       length: canAudit ? 3 : 2,
@@ -59,7 +144,12 @@ class _UsersScreenState extends State<UsersScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(context.tr('users.title'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            Row(
+              children: [
+                Expanded(child: Text(context.tr('users.title'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+                if (canManage) FilledButton.icon(key: const Key('user-add'), onPressed: _create, icon: const Icon(Icons.person_add_alt_1, size: 18), label: Text(context.tr('users.add'))),
+              ],
+            ),
             TabBar(
               isScrollable: true,
               tabs: [
@@ -86,6 +176,7 @@ class _UsersScreenState extends State<UsersScreen> {
                             DataColumn(label: Text(context.tr('pr.status'))),
                             const DataColumn(label: Text('MFA')),
                             const DataColumn(label: Text('Last login')),
+                            if (canManage) const DataColumn(label: Text('')),
                           ],
                           rows: [
                             for (final u in _users!)
@@ -98,6 +189,7 @@ class _UsersScreenState extends State<UsersScreen> {
                                   DataCell(Text(u['status'] as String)),
                                   DataCell(Icon(u['mfa_enabled'] == true ? Icons.verified_user : Icons.remove, size: 16)),
                                   DataCell(Text(formatDateTime(u['last_login_at'] as String?))),
+                                  if (canManage) DataCell(IconButton(key: Key('user-edit-${u['username']}'), tooltip: context.tr('common.edit'), icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _edit(u))),
                                 ],
                               ),
                           ],
