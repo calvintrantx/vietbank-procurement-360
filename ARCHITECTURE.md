@@ -1,0 +1,11 @@
+# ARCHITECTURE
+
+Bản đầy đủ: `docs/01-architecture.md`, luồng nghiệp vụ `docs/04-workflow.md`, API `docs/06-api.md`, triển khai `docs/07-deployment.md`.
+
+- **Frontend:** Flutter (một codebase cho Web / Windows / Android / iOS), provider + go_router, i18n vi/en tự quản (`lib/core/i18n.dart`).
+- **Backend:** Node 22, Fastify 5, TypeBox validation, `pg` tham số hoá, JWT + refresh xoay vòng, MFA TOTP.
+- **CSDL:** PostgreSQL 16, migration có checksum (`backend/migrations/001…009`).
+- **Phân quyền:** `backend/src/core/rbac/catalog.ts` là nguồn sự thật (55 quyền, 19 vai trò); điều kiện phạm vi SQL ở `policy.ts`; bản ghi ngoài phạm vi trả 404.
+- **Audit:** `writeAudit` cùng transaction, chuỗi hash, trigger chặn UPDATE/DELETE.
+- **Module backend:** auth, users, master, pr, tasks, plans, catalogue, ttms, contracts, payments, finance, sla, assignments, notifications, kpi, analytics, dashboard, documents, vendors, audit.
+- **Triển khai:** Docker Compose (db, api, web/nginx) trong `deploy/`.

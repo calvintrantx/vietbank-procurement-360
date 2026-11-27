@@ -1,0 +1,296 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:vietbank_procurement_360/core/api_client.dart';
+import 'package:vietbank_procurement_360/core/app_state.dart';
+import 'package:vietbank_procurement_360/screens/contract_screens.dart';
+import 'package:vietbank_procurement_360/screens/package_screens.dart';
+import 'package:vietbank_procurement_360/screens/plan_screens.dart';
+import 'package:vietbank_procurement_360/screens/ttms_screens.dart';
+import 'package:vietbank_procurement_360/widgets/forms.dart';
+
+/// Backend giả lập: ghi lại mọi lời gọi (method, path, body) và trả dữ liệu theo bảng route.
+class Fake {
+  Fake(this.routes);
+  final Map<String, Object? Function(Map<String, dynamic>? body, Map<String, String> query)> routes;
+  final List<(String, String, Map<String, dynamic>?)> calls = [];
+
+  MockClient get client => MockClient((req) async {
+    final path = req.url.path.replaceFirst('/api/v1', '');
+    final body = req.body.isEmpty ? null : (jsonDecode(req.body) as Map).cast<String, dynamic>();
+    calls.add((req.method, path, body));
+    final h = routes['${req.method} $path'];
+    if (h == null) {
+      return http.Response(jsonEncode({'error': {'code': 'NOT_FOUND', 'message': 'nf $path'}}), 404);
+    }
+    return http.Response.bytes(utf8.encode(jsonEncode(h(body, req.url.queryParameters))), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+  });
+
+  Iterable<(String, String, Map<String, dynamic>?)> where(String method, String path) => calls.where((c) => c.$1 == method && c.$2 == path);
+}
+
+AppState stateFor(Fake f, List<String> perms) {
+  final s = AppState(ApiClient(client: f.client, baseUrl: 'http://test/api/v1'));
+  s.user = CurrentUser({
+    'id': 'u1',
+    'username': 'x',
+    'fullName': 'Tester',
+    'roles': ['MANAGER'],
+    'permissions': {for (final p in perms) p: 'all'},
+  });
+  return s;
+}
+
+Future<void> pumpScreen(WidgetTester tester, AppState s, Widget screen) async {
+  tester.view.physicalSize = const Size(1440, 1200);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ChangeNotifierProvider.value(
+      value: s,
+      child: MaterialApp(home: Scaffold(body: screen)),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+const master = {
+  'departments': [
+    {'id': 'd1', 'code': 'IT', 'name_vi': 'Khối CNTT', 'name_en': 'IT Division'},
+  ],
+  'categories': [],
+  'purchase_types': [],
+  'package_types': [
+    {'code': 'INFRA_PACKAGE', 'name_vi': 'Gói mua sắm Thiết bị hạ tầng', 'name_en': 'Infra', 'pricing_mode': 'LUMP_SUM'},
+  ],
+};
+
+Map<String, dynamic> planRow(String status) => {
+  'id': 'p1',
+  'code': 'KH-2026-0001',
+  'name': 'Mua máy chủ',
+  'status': status,
+  'version': 3,
+  'department_id': 'd1',
+  'department_name': 'Khối CNTT',
+  'department_name_en': 'IT Division',
+  'expense_type': 'CAPEX',
+  'plan_type': 'PLANNED',
+  'proposed_amount': '500000000.00',
+  'approved_amount_vnd': '0',
+  'justification': 'Thay máy chủ hết khấu hao',
+  'pr_links': [],
+  'revisions': [],
+  'figures': {'approved_vnd': '0', 'allocated_vnd': '0', 'available_vnd': '0', 'committed_vnd': '0', 'ordered_vnd': '0', 'paid_vnd': '0', 'remaining_vnd': '0'},
+};
+
+void main() {
+  testWidgets('FormDialog validates required and money fields before returning values', (tester) async {
+    final f = Fake({});
+    Map<String, String>? result;
+    await pumpScreen(
+      tester,
+      stateFor(f, []),
+      Builder(
+        builder: (c) => TextButton(
+          onPressed: () async => result = await showFormDialog(c, title: 'Form', fields: const [FieldSpec('name', 'Tên', required: true), FieldSpec('amount', 'Tiền', type: FieldType.money, required: true)]),
+          child: const Text('open'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bắt buộc'), findsNWidgets(2));
+    await tester.enterText(find.byType(TextFormField).at(0), 'A');
+    await tester.enterText(find.byType(TextFormField).at(1), '12abc');
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Giá trị không hợp lệ'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).at(1), '1500000.50');
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    expect(result, {'name': 'A', 'amount': '1500000.50'});
+  });
+
+  test('plan, contract and payment actions follow the status', () {
+    expect(planActionsFor('DRAFT').map((a) => a.$1), ['submit']);
+    expect(planActionsFor('UNIT_REVIEW').map((a) => a.$1), ['unit_confirm', 'unit_return']);
+    expect(planActionsFor('SUBMITTED').map((a) => a.$1), ['approve', 'return']);
+    expect(planActionsFor('CANCELLED'), isEmpty);
+    expect(contractActionsFor('DRAFT'), ['activate', 'cancel']);
+    expect(contractActionsFor('ACTIVE'), ['complete', 'terminate']);
+    expect(contractActionsFor('COMPLETED'), isEmpty);
+    expect(paymentActionsFor('SUBMITTED_TO_FINANCE'), contains('mark_paid'));
+    expect(paymentActionsFor('PAID'), isEmpty);
+  });
+
+  testWidgets('Plans: lists items with summary, approves with an amount and shows only permitted actions', (tester) async {
+    final f = Fake({
+      'GET /plans': (_, _) => {'items': [planRow('SUBMITTED')], 'total': 1},
+      'GET /plans/summary': (_, _) => {'approved_vnd': '8500000000', 'allocated_vnd': '0', 'committed_vnd': '0', 'paid_vnd': '0', 'remaining_vnd': '0'},
+      'GET /master/all': (_, _) => master,
+      'GET /plans/p1': (_, _) => planRow('SUBMITTED'),
+      'POST /plans/p1/actions': (_, _) => planRow('APPROVED'),
+    });
+    await pumpScreen(tester, stateFor(f, ['plan.read', 'plan.approve']), const PlansScreen());
+    expect(find.text('KH-2026-0001 · Mua máy chủ'), findsOneWidget);
+    expect(find.text('8,5 tỷ'), findsOneWidget);
+    expect(find.byKey(const Key('plan-create')), findsNothing); // thiếu plan.create
+
+    await tester.tap(find.byKey(const Key('plan-KH-2026-0001')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plan-act-approve')), findsOneWidget);
+    expect(find.byKey(const Key('plan-act-return')), findsOneWidget);
+    expect(find.byKey(const Key('plan-edit')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('plan-act-approve')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '450000000');
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    final post = f.where('POST', '/plans/p1/actions').single.$3!;
+    expect(post, {'action': 'approve', 'version': 3, 'approved_amount': '450000000'});
+    expect(find.text('Đã duyệt'), findsWidgets);
+  });
+
+  testWidgets('TTMS: builds one TTMS from a whole-PR package line with a vendor and posts pr_id (no unit cost per item)', (tester) async {
+    final f = Fake({
+      'GET /ttms': (_, _) => {'items': [], 'total': 0},
+      'GET /prs': (_, _) => {'items': [{'id': 'pr1', 'code': 'PR-2026-0001', 'title': 'Gói hạ tầng mạng', 'budget_amount': '800000000.00', 'package_type': 'INFRA_PACKAGE'}]},
+      'GET /prs/pr1': (_, _) => {'id': 'pr1', 'lines': []},
+      'GET /vendors': (_, _) => {'items': [{'id': 'v1', 'code': 'NCC-00001', 'name': 'Công ty ABC'}]},
+      'POST /ttms': (_, _) => {'id': 't1', 'code': 'TTMS-2026-0001', 'title': 'TTMS hạ tầng', 'status': 'DRAFT', 'version': 1, 'total_vnd': '880000000', 'prepared_by_name': 'Tester', 'lines': [], 'approvals': [], 'comments': [], 'allowed_actions': ['edit', 'submit', 'cancel']},
+      'GET /ttms/t1': (_, _) => {'id': 't1', 'code': 'TTMS-2026-0001', 'title': 'TTMS hạ tầng', 'status': 'DRAFT', 'version': 1, 'total_vnd': '880000000', 'prepared_by_name': 'Tester', 'lines': [], 'approvals': [], 'comments': [], 'allowed_actions': ['edit', 'submit', 'cancel']},
+    });
+    await pumpScreen(tester, stateFor(f, ['ttms.read', 'ttms.create']), const TtmsListScreen());
+    await tester.tap(find.byKey(const Key('ttms-create')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('ttms-title')), 'TTMS hạ tầng');
+    await tester.tap(find.byKey(const Key('ttms-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Cần ít nhất một dòng.'), findsWidgets); // chưa có dòng nào
+
+    await tester.tap(find.byKey(const Key('ttms-add-line')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pick-pr-PR-2026-0001')));
+    await tester.pumpAndSettle();
+    expect(find.text('Cả gói theo ngân sách PR'), findsWidgets);
+    // Giá trị gói mặc định = ngân sách PR
+    expect(tester.widget<TextField>(find.byKey(const Key('ttms-price'))).controller!.text, '800000000.00');
+    await tester.tap(find.byKey(const Key('ttms-vendor')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('NCC-00001 · Công ty ABC').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ttms-line-ok')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('880.000.000'), findsWidgets); // 800 triệu + VAT 10%
+
+    await tester.tap(find.byKey(const Key('ttms-save')));
+    await tester.pumpAndSettle();
+    final body = f.where('POST', '/ttms').single.$3!;
+    expect(body['title'], 'TTMS hạ tầng');
+    final line = (body['lines'] as List).single as Map;
+    expect(line['pr_id'], 'pr1');
+    expect(line.containsKey('pr_line_id'), isFalse);
+    expect(line['vendor_id'], 'v1');
+    expect(line['quantity'], '1');
+    expect(line['unit_price'], '800000000.00');
+    expect(find.text('TTMS-2026-0001 · TTMS hạ tầng'), findsWidgets); // mở chi tiết sau khi tạo
+    expect(find.byKey(const Key('ttms-act-submit')), findsOneWidget);
+  });
+
+  testWidgets('Contracts: hides values the viewer may not see and offers payment actions by status', (tester) async {
+    Map<String, dynamic> detail(String payStatus) => {
+      'id': 'c1',
+      'code': 'HD-2026-0001',
+      'title': 'Hợp đồng hạ tầng',
+      'status': 'ACTIVE',
+      'version': 2,
+      'doc_type': 'CONTRACT',
+      'vendor_code': 'NCC-00001',
+      'vendor_name': 'Công ty ABC',
+      'total_vnd': '880000000',
+      'can_update': true,
+      'can_request_payment': true,
+      'summary': {'paid_to_date': '0.00', 'outstanding': '880000000.00', 'overdue_milestones': 0},
+      'lines': [],
+      'milestones': [
+        {'id': 'm1', 'seq': 1, 'description': 'Tạm ứng 30%', 'derived_status': 'NOT_DUE', 'planned_total_vnd': '264000000', 'paid_to_date': '0.00', 'outstanding': '264000000.00'},
+      ],
+      'payments': [
+        {'id': 'pay1', 'code': 'PMT-2026-0001', 'milestone_id': 'm1', 'payment_type': 'ADVANCE', 'status': payStatus, 'amount_vnd': '264000000', 'version': 4},
+      ],
+    };
+    final f = Fake({
+      'GET /contracts': (_, _) => {
+        'items': [
+          {'id': 'c1', 'code': 'HD-2026-0001', 'title': 'Hợp đồng hạ tầng', 'vendor_name': 'Công ty ABC', 'doc_type': 'CONTRACT', 'status': 'ACTIVE', 'total_vnd': null},
+        ],
+      },
+      'GET /contracts/c1': (_, _) => detail('SUBMITTED_TO_FINANCE'),
+      'POST /contracts/payments/pay1/actions': (_, _) => detail('PAID'),
+    });
+    await pumpScreen(tester, stateFor(f, ['contract.read']), const ContractsScreen());
+    expect(find.textContaining('Ẩn theo phân quyền'), findsOneWidget); // total_vnd null -> không hiện 0
+    await tester.tap(find.byKey(const Key('ct-HD-2026-0001')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tạm ứng 30%'), findsOneWidget);
+    expect(find.byKey(const Key('pay-act-PMT-2026-0001-mark_paid')), findsOneWidget);
+    expect(find.byKey(const Key('pay-act-PMT-2026-0001-approve')), findsNothing);
+    expect(find.byKey(const Key('ct-act-complete')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pay-act-PMT-2026-0001-mark_paid')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextFormField).at(1)); // mã tham chiếu
+    await tester.enterText(find.byType(TextFormField).at(1), 'UNC-001');
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    final body = f.where('POST', '/contracts/payments/pay1/actions').single.$3!;
+    expect(body['action'], 'mark_paid');
+    expect(body['version'], 4);
+    expect(body['payment_ref'], 'UNC-001');
+    expect(body['actual_date'], isNotEmpty);
+    expect(find.byKey(const Key('pay-act-PMT-2026-0001-mark_paid')), findsNothing); // đã PAID
+  });
+
+  testWidgets('Packages: lists with pricing mode and lets only master.manage users switch a package off', (tester) async {
+    final f = Fake({
+      'GET /master/package-types': (_, _) => {
+        'items': [
+          {'code': 'INFRA_PACKAGE', 'name_vi': 'Gói mua sắm Thiết bị hạ tầng', 'name_en': 'Infra', 'pricing_mode': 'LUMP_SUM', 'is_active': true, 'pr_count': 2, 'sort_order': 2},
+          {'code': 'EVENT_PACKAGE', 'name_vi': 'Gói mua sắm Sự kiện', 'name_en': 'Event', 'pricing_mode': 'MIXED', 'is_active': true, 'pr_count': 0, 'sort_order': 6},
+        ],
+      },
+      'GET /master/all': (_, _) => master,
+      'PATCH /master/package-types/EVENT_PACKAGE': (_, _) => {'code': 'EVENT_PACKAGE'},
+    });
+    await pumpScreen(tester, stateFor(f, ['master.read']), const PackageTypesScreen());
+    expect(find.text('Gói mua sắm Thiết bị hạ tầng'), findsOneWidget);
+    expect(find.textContaining('Trọn gói (theo ngân sách PR)'), findsOneWidget);
+    expect(find.textContaining('Hỗn hợp (cả hai)'), findsOneWidget);
+    expect(find.byType(Switch), findsNothing); // chỉ xem
+    expect(find.byKey(const Key('pkg-create')), findsNothing);
+
+    final f2 = Fake({
+      'GET /master/package-types': (_, _) => {
+        'items': [
+          {'code': 'EVENT_PACKAGE', 'name_vi': 'Gói mua sắm Sự kiện', 'name_en': 'Event', 'pricing_mode': 'MIXED', 'is_active': true, 'pr_count': 0, 'sort_order': 6},
+        ],
+      },
+      'GET /master/all': (_, _) => master,
+      'PATCH /master/package-types/EVENT_PACKAGE': (_, _) => {'code': 'EVENT_PACKAGE'},
+    });
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await pumpScreen(tester, stateFor(f2, ['master.read', 'master.manage']), const PackageTypesScreen());
+    expect(find.byKey(const Key('pkg-create')), findsOneWidget);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(f2.where('PATCH', '/master/package-types/EVENT_PACKAGE').single.$3, {'is_active': false});
+  });
+}

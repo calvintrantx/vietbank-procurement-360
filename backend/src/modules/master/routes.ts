@@ -1,0 +1,370 @@
+import type { FastifyPluginAsyncTypebox as FastifyPluginAsync } from '@fastify/type-provider-typebox';
+import { Type } from 'typebox';
+import { auditCtx, me } from '../../app.js';
+import { writeAudit } from '../../core/audit.js';
+import { badRequest, conflict, notFound } from '../../core/errors.js';
+import { requirePerm } from '../../core/rbac/policy.js';
+import { withTx } from '../../db/pool.js';
+
+const routes: FastifyPluginAsync = async (app) => {
+  const { db } = app;
+  app.addHook('onRequest', app.authenticate);
+
+  /** Toàn bộ master data dùng cho dropdown/autocomplete (1 lần gọi). */
+  app.get('/all', { schema: { tags: ['master'] } }, async (req) => {
+    requirePerm(me(req), 'master.read');
+    const [departments, teams, categories, projects, currencies, holidays, purchaseTypes, packageTypes] = await Promise.all([
+      db.query('SELECT id, code, name_vi, name_en, unit_type, parent_id, sort_order FROM departments WHERE is_active ORDER BY sort_order, code'),
+      db.query('SELECT id, code, name_vi, name_en, department_id, lead_user_id FROM teams WHERE is_active ORDER BY code'),
+      db.query('SELECT id, code, name_vi, name_en, parent_id, sort_order FROM categories WHERE is_active ORDER BY sort_order, code'),
+      db.query('SELECT id, code, name FROM projects WHERE is_active ORDER BY code'),
+      db.query('SELECT code, name, decimals, rate_to_vnd, is_base FROM currencies WHERE is_active ORDER BY is_base DESC, code'),
+      db.query(`SELECT holiday_date, name_vi, name_en FROM holidays WHERE holiday_date >= date_trunc('year', CURRENT_DATE) - interval '1 year' ORDER BY holiday_date`),
+      db.query('SELECT code, name_vi, name_en, sort_order FROM purchase_types WHERE is_active ORDER BY sort_order, code'),
+      db.query('SELECT code, name_vi, name_en, pricing_mode, sort_order FROM package_types WHERE is_active ORDER BY sort_order, code'),
+    ]);
+    return {
+      departments: departments.rows, teams: teams.rows, categories: categories.rows, projects: projects.rows,
+      currencies: currencies.rows, holidays: holidays.rows, purchase_types: purchaseTypes.rows, package_types: packageTypes.rows,
+      enums: {
+        package_pricing_modes: ['ITEMIZED', 'LUMP_SUM', 'MIXED'],
+        pr_types: ['goods', 'services', 'it', 'construction', 'other'],
+        expense_types: ['CAPEX', 'OPEX'],
+        priorities: ['low', 'normal', 'high', 'critical'],
+        delay_responsibilities: ['procurement', 'requestor', 'bda', 'it', 'finance', 'approval', 'vendor', 'other'],
+        task_statuses: ['todo', 'in_progress', 'blocked', 'done', 'cancelled'],
+        unit_types: ['DIVISION', 'CENTER', 'DEPARTMENT', 'BU', 'BOARD'],
+        plan_statuses: ['DRAFT', 'SUBMITTED', 'APPROVED', 'DEFERRED', 'CANCELLED', 'CARRIED_FORWARD', 'CLOSED'],
+        vendor_types: ['OEM', 'DISTRIBUTOR', 'SI', 'SERVICE', 'CONTRACTOR', 'OTHER'],
+        ttms_statuses: ['DRAFT', 'INTERNAL_REVIEW', 'RETURNED', 'INTERNAL_APPROVED', 'COMMITTEE_REVIEW', 'APPROVED', 'REJECTED', 'CANCELLED'],
+        payment_types: ['ADVANCE', 'PARTIAL', 'FINAL', 'RETENTION', 'REFUND', 'ADJUSTMENT'],
+        payment_statuses: ['REQUESTED', 'UNDER_REVIEW', 'APPROVED', 'SUBMITTED_TO_FINANCE', 'PAID', 'ON_HOLD', 'REJECTED', 'CANCELLED'],
+      },
+    };
+  });
+
+  // ---------- Loại gói mua sắm (Admin tuỳ chỉnh) ----------
+  const PackageBody = {
+    name_vi: Type.String({ minLength: 2, maxLength: 200 }),
+    name_en: Type.String({ minLength: 2, maxLength: 200 }),
+    pricing_mode: Type.Union([Type.Literal('ITEMIZED'), Type.Literal('LUMP_SUM'), Type.Literal('MIXED')]),
+    description: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 2000 })])),
+    sort_order: Type.Optional(Type.Integer({ minimum: 0, maximum: 10000 })),
+  };
+  const PKG_COLS = 'code, name_vi, name_en, pricing_mode, description, sort_order, is_active';
+
+  app.get('/package-types', { schema: { tags: ['master'] } }, async (req) => {
+    requirePerm(me(req), 'master.read');
+    const r = await db.query(
+      `SELECT ${PKG_COLS}, (SELECT count(*)::int FROM purchase_requests pr WHERE pr.package_type = pt.code AND pr.deleted_at IS NULL) AS pr_count
+         FROM package_types pt ORDER BY sort_order, code`);
+    return { items: r.rows };
+  });
+
+  app.post('/package-types', {
+    schema: { tags: ['master'], body: Type.Object({ code: Type.String({ pattern: '^[A-Z0-9_]{2,30}$' }), ...PackageBody }) },
+  }, async (req, reply) => {
+    const p = me(req);
+    requirePerm(p, 'master.manage');
+    const b = req.body;
+    const row = await withTx(db, async (c) => {
+      if ((await c.query('SELECT 1 FROM package_types WHERE code = $1', [b.code])).rowCount) throw conflict('PACKAGE_TYPE_EXISTS', `Package type ${b.code} already exists`);
+      const r = await c.query(
+        `INSERT INTO package_types (code, name_vi, name_en, pricing_mode, description, sort_order) VALUES ($1,$2,$3,$4,$5,$6) RETURNING ${PKG_COLS}`,
+        [b.code, b.name_vi, b.name_en, b.pricing_mode, b.description ?? null, b.sort_order ?? 0]);
+      await writeAudit(c, { ...auditCtx(req), action: 'config.package_type_created', entity: 'package_types', entityId: b.code, after: r.rows[0] });
+      return r.rows[0];
+    });
+    return reply.status(201).send(row);
+  });
+
+  app.patch('/package-types/:code', {
+    schema: {
+      tags: ['master'],
+      params: Type.Object({ code: Type.String({ pattern: '^[A-Z0-9_]{2,30}$' }) }),
+      body: Type.Object({
+        name_vi: Type.Optional(PackageBody.name_vi), name_en: Type.Optional(PackageBody.name_en),
+        pricing_mode: Type.Optional(PackageBody.pricing_mode), description: PackageBody.description, sort_order: PackageBody.sort_order,
+        is_active: Type.Optional(Type.Boolean()),
+      }),
+    },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'master.manage');
+    const b = req.body;
+    return withTx(db, async (c) => {
+      const cur = await c.query(`SELECT ${PKG_COLS} FROM package_types WHERE code = $1 FOR UPDATE`, [req.params.code]);
+      if (!cur.rowCount) throw notFound('Package type');
+      if (b.pricing_mode && b.pricing_mode !== cur.rows[0].pricing_mode) {
+        const used = await c.query('SELECT count(*)::int AS n FROM purchase_requests WHERE package_type = $1 AND deleted_at IS NULL', [req.params.code]);
+        if (used.rows[0].n > 0) throw conflict('PACKAGE_TYPE_IN_USE', 'The pricing mode cannot change while PRs use this package type; add a new type instead', { pr_count: used.rows[0].n });
+      }
+      const r = await c.query(
+        `UPDATE package_types SET name_vi = COALESCE($2, name_vi), name_en = COALESCE($3, name_en), pricing_mode = COALESCE($4, pricing_mode),
+                description = CASE WHEN $5::boolean THEN $6 ELSE description END, sort_order = COALESCE($7, sort_order),
+                is_active = COALESCE($8, is_active), updated_at = now()
+          WHERE code = $1 RETURNING ${PKG_COLS}`,
+        [req.params.code, b.name_vi ?? null, b.name_en ?? null, b.pricing_mode ?? null, b.description !== undefined, b.description ?? null, b.sort_order ?? null, b.is_active ?? null]);
+      await writeAudit(c, { ...auditCtx(req), action: 'config.package_type_updated', entity: 'package_types', entityId: req.params.code, before: cur.rows[0], after: r.rows[0] });
+      return r.rows[0];
+    });
+  });
+
+  app.get('/approval-matrix', { schema: { tags: ['master'] } }, async (req) => {
+    requirePerm(me(req), 'master.read');
+    const r = await db.query(
+      `SELECT id, pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code, is_active
+         FROM approval_matrix ORDER BY pr_type NULLS FIRST, min_amount_vnd, step_no`);
+    return { items: r.rows };
+  });
+
+  /** Thay toàn bộ Approval Matrix (Admin cấu hình). Kiểm tra khoảng giá trị liên tục, không chồng lấn. */
+  app.put('/approval-matrix', {
+    schema: {
+      tags: ['master'],
+      body: Type.Object({
+        items: Type.Array(Type.Object({
+          pr_type: Type.Union([Type.Null(), Type.String({ maxLength: 20 })]),
+          min_amount_vnd: Type.String({ pattern: '^[0-9]{1,18}$' }),
+          max_amount_vnd: Type.Union([Type.Null(), Type.String({ pattern: '^[0-9]{1,18}$' })]),
+          step_no: Type.Integer({ minimum: 1, maximum: 10 }),
+          required_role_code: Type.String({ maxLength: 40 }),
+        }), { minItems: 1, maxItems: 200 }),
+      }),
+    },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'master.manage');
+    for (const it of req.body.items) {
+      if (it.max_amount_vnd !== null && BigInt(it.max_amount_vnd) <= BigInt(it.min_amount_vnd)) {
+        throw badRequest('INVALID_RANGE', 'max_amount_vnd must be greater than min_amount_vnd', it);
+      }
+    }
+    return withTx(db, async (c) => {
+      const before = (await c.query('SELECT pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code FROM approval_matrix ORDER BY 1,2,4')).rows;
+      await c.query('DELETE FROM approval_matrix');
+      for (const it of req.body.items) {
+        await c.query(
+          'INSERT INTO approval_matrix (pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code) VALUES ($1,$2,$3,$4,$5)',
+          [it.pr_type, it.min_amount_vnd, it.max_amount_vnd, it.step_no, it.required_role_code],
+        );
+      }
+      await writeAudit(c, { ...auditCtx(req), action: 'config.approval_matrix_replaced', entity: 'approval_matrix', before, after: req.body.items });
+      return { items: req.body.items };
+    });
+  });
+
+  // ---------- Quy tắc phê duyệt TTMS (nội bộ) ----------
+  app.get('/approval-rules', { schema: { tags: ['master'] } }, async (req) => {
+    requirePerm(me(req), 'master.read');
+    const r = await db.query(
+      `SELECT id, stage, category_id, purchase_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code, is_active
+         FROM approval_rules ORDER BY stage, category_id NULLS FIRST, purchase_type NULLS FIRST, min_amount_vnd, step_no`);
+    return { items: r.rows };
+  });
+
+  app.put('/approval-rules', {
+    schema: {
+      tags: ['master'],
+      body: Type.Object({
+        items: Type.Array(Type.Object({
+          category_id: Type.Union([Type.Null(), Type.String({ format: 'uuid' })]),
+          purchase_type: Type.Union([Type.Null(), Type.String({ maxLength: 30 })]),
+          min_amount_vnd: Type.String({ pattern: '^[0-9]{1,18}$' }),
+          max_amount_vnd: Type.Union([Type.Null(), Type.String({ pattern: '^[0-9]{1,18}$' })]),
+          step_no: Type.Integer({ minimum: 1, maximum: 10 }),
+          required_role_code: Type.String({ maxLength: 40 }),
+        }), { minItems: 1, maxItems: 300 }),
+      }),
+    },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'master.manage');
+    for (const it of req.body.items) {
+      if (it.max_amount_vnd !== null && BigInt(it.max_amount_vnd) <= BigInt(it.min_amount_vnd)) {
+        throw badRequest('INVALID_RANGE', 'max_amount_vnd must be greater than min_amount_vnd', it);
+      }
+      if (['ADMIN', 'GUEST', 'AUDITOR', 'REQUESTOR'].includes(it.required_role_code)) {
+        throw badRequest('INVALID_APPROVER_ROLE', `${it.required_role_code} cannot be an approver role`);
+      }
+    }
+    return withTx(db, async (c) => {
+      const before = (await c.query(`SELECT category_id, purchase_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code FROM approval_rules WHERE stage = 'INTERNAL' ORDER BY 1,2,3,5`)).rows;
+      await c.query(`DELETE FROM approval_rules WHERE stage = 'INTERNAL'`);
+      for (const it of req.body.items) {
+        await c.query(
+          `INSERT INTO approval_rules (stage, category_id, purchase_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code)
+           VALUES ('INTERNAL',$1,$2,$3,$4,$5,$6)`,
+          [it.category_id, it.purchase_type, it.min_amount_vnd, it.max_amount_vnd, it.step_no, it.required_role_code]);
+      }
+      await writeAudit(c, { ...auditCtx(req), action: 'config.approval_rules_replaced', entity: 'approval_rules', before, after: req.body.items });
+      return { items: req.body.items };
+    });
+  });
+
+  // ---------- HĐQLMS: 5 ghế ----------
+  app.get('/committee', { schema: { tags: ['master'] } }, async (req) => {
+    requirePerm(me(req), 'master.read');
+    const [seats, settings] = await Promise.all([
+      db.query(`SELECT cm.seat, cm.user_id, u.full_name, u.title FROM committee_members cm JOIN users u ON u.id = cm.user_id ORDER BY cm.seat`),
+      db.query(`SELECT key, value FROM system_settings WHERE key LIKE 'committee.%'`),
+    ]);
+    return { seats: seats.rows, settings: Object.fromEntries(settings.rows.map((r) => [r.key, r.value])) };
+  });
+
+  const SEAT_ROLE: Record<string, string> = {
+    MEMBER_1: 'COMMITTEE', MEMBER_2: 'COMMITTEE', MEMBER_3: 'COMMITTEE', VICE_CHAIR: 'COMMITTEE_VICE_CHAIR', CHAIR: 'COMMITTEE_CHAIR',
+  };
+  app.put('/committee', {
+    schema: {
+      tags: ['master'],
+      body: Type.Object({
+        seats: Type.Object({
+          MEMBER_1: Type.String({ format: 'uuid' }), MEMBER_2: Type.String({ format: 'uuid' }), MEMBER_3: Type.String({ format: 'uuid' }),
+          VICE_CHAIR: Type.String({ format: 'uuid' }), CHAIR: Type.String({ format: 'uuid' }),
+        }),
+        members_mode: Type.Union([Type.Literal('parallel'), Type.Literal('sequential')]),
+        threshold_vnd: Type.String({ pattern: '^[0-9]{1,18}$' }),
+      }),
+    },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'master.manage');
+    const ids = Object.values(req.body.seats);
+    if (new Set(ids).size !== ids.length) throw badRequest('DUPLICATE_SEAT_HOLDER', 'One person cannot hold two committee seats');
+    return withTx(db, async (c) => {
+      for (const [seat, userId] of Object.entries(req.body.seats)) {
+        const ok = await c.query(
+          `SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
+            WHERE u.id = $1 AND u.status = 'active' AND u.deleted_at IS NULL AND r.code = $2`, [userId, SEAT_ROLE[seat]]);
+        if (!ok.rowCount) throw badRequest('SEAT_ROLE_MISMATCH', `${seat} must be held by an active user with role ${SEAT_ROLE[seat]}`);
+      }
+      const before = (await c.query('SELECT seat, user_id FROM committee_members ORDER BY seat')).rows;
+      await c.query('DELETE FROM committee_members');
+      for (const [seat, userId] of Object.entries(req.body.seats)) {
+        await c.query('INSERT INTO committee_members (seat, user_id, updated_by) VALUES ($1,$2,$3)', [seat, userId, p.id]);
+      }
+      for (const [key, value] of [['committee.members_mode', req.body.members_mode], ['committee.threshold_vnd', req.body.threshold_vnd]] as const) {
+        await c.query(`INSERT INTO system_settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3)
+                       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+          [key, JSON.stringify(value), p.id]);
+      }
+      await writeAudit(c, { ...auditCtx(req), action: 'config.committee_updated', entity: 'committee', before, after: req.body });
+      return { ok: true };
+    });
+  });
+
+  // ---------- SLA: mốc + số ngày mục tiêu ----------
+  app.get('/sla', { schema: { tags: ['master'] } }, async (req) => {
+    requirePerm(me(req), 'master.read');
+    const [milestones, rules] = await Promise.all([
+      db.query('SELECT code, seq, name_vi, name_en, committee_only, is_active FROM sla_milestones ORDER BY seq'),
+      db.query(`SELECT r.id, r.purchase_type, r.priority, r.milestone_code, r.target_days FROM sla_rules r JOIN sla_milestones m ON m.code = r.milestone_code
+                 WHERE r.is_active ORDER BY r.purchase_type NULLS FIRST, r.priority NULLS FIRST, m.seq`),
+    ]);
+    return { milestones: milestones.rows, rules: rules.rows };
+  });
+
+  /** Thay toàn bộ quy tắc SLA. Bắt buộc có quy tắc chung (không loại, không ưu tiên) cho mọi mốc đang dùng. Áp dụng cho PR nộp sau thời điểm đổi (PR cũ giữ baseline). */
+  app.put('/sla-rules', {
+    schema: {
+      tags: ['master'],
+      body: Type.Object({
+        items: Type.Array(Type.Object({
+          purchase_type: Type.Union([Type.Null(), Type.String({ maxLength: 30 })]),
+          priority: Type.Union([Type.Null(), Type.Union(['critical', 'high', 'normal', 'low'].map((v) => Type.Literal(v)))]),
+          milestone_code: Type.String({ maxLength: 30 }),
+          target_days: Type.Integer({ minimum: 0, maximum: 365 }),
+        }), { minItems: 1, maxItems: 1000 }),
+      }),
+    },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'master.manage');
+    return withTx(db, async (c) => {
+      const ms = (await c.query('SELECT code FROM sla_milestones WHERE is_active')).rows.map((r) => r.code as string);
+      const types = new Set((await c.query('SELECT code FROM purchase_types')).rows.map((r) => r.code as string));
+      const seen = new Set<string>();
+      for (const it of req.body.items) {
+        if (!ms.includes(it.milestone_code)) throw badRequest('INVALID_MILESTONE', `Unknown or inactive milestone ${it.milestone_code}`);
+        if (it.purchase_type !== null && !types.has(it.purchase_type)) throw badRequest('INVALID_PURCHASE_TYPE', `Unknown purchase type ${it.purchase_type}`);
+        const k = `${it.purchase_type ?? '*'}|${it.priority ?? '*'}|${it.milestone_code}`;
+        if (seen.has(k)) throw badRequest('DUPLICATE_RULE', `Duplicate rule ${k}`);
+        seen.add(k);
+      }
+      const missing = ms.filter((m) => !seen.has(`*|*|${m}`));
+      if (missing.length) throw badRequest('GENERIC_RULE_REQUIRED', 'Each active milestone needs a generic rule', missing);
+      const before = (await c.query('SELECT purchase_type, priority, milestone_code, target_days FROM sla_rules WHERE is_active ORDER BY 3,1,2')).rows;
+      await c.query('DELETE FROM sla_rules');
+      for (const it of req.body.items) {
+        await c.query('INSERT INTO sla_rules (purchase_type, priority, milestone_code, target_days) VALUES ($1,$2,$3,$4)',
+          [it.purchase_type, it.priority, it.milestone_code, it.target_days]);
+      }
+      await writeAudit(c, { ...auditCtx(req), action: 'config.sla_rules_replaced', entity: 'sla_rules', before, after: req.body.items });
+      return { items: req.body.items };
+    });
+  });
+
+  // ---------- Mẫu checklist hồ sơ đầu vào ----------
+  app.get('/checklist-templates', { schema: { tags: ['master'] } }, async (req) => {
+    requirePerm(me(req), 'master.read');
+    const [t, i] = await Promise.all([
+      db.query(`SELECT t.id, t.code, t.name_vi, t.name_en, t.purchase_type, t.category_id, c.code AS category_code, t.min_amount_vnd, t.is_active
+                  FROM checklist_templates t LEFT JOIN categories c ON c.id = t.category_id ORDER BY t.code`),
+      db.query('SELECT id, template_id, sort_order, name_vi, name_en, requirement, condition_note FROM checklist_template_items ORDER BY template_id, sort_order'),
+    ]);
+    return { items: t.rows.map((x) => ({ ...x, items: i.rows.filter((y) => y.template_id === x.id) })) };
+  });
+
+  const ReqLit = Type.Union(['MANDATORY', 'OPTIONAL', 'CONDITIONAL'].map((v) => Type.Literal(v)));
+  app.post('/checklist-templates', {
+    schema: {
+      tags: ['master'],
+      body: Type.Object({
+        code: Type.String({ pattern: '^[A-Z0-9_-]{2,40}$' }), name_vi: Type.String({ minLength: 2, maxLength: 200 }), name_en: Type.String({ minLength: 2, maxLength: 200 }),
+        purchase_type: Type.Union([Type.Null(), Type.String({ maxLength: 30 })]), category_id: Type.Union([Type.Null(), Type.String({ format: 'uuid' })]),
+        min_amount_vnd: Type.String({ pattern: '^[0-9]{1,18}$' }),
+        items: Type.Array(Type.Object({
+          name_vi: Type.String({ minLength: 3, maxLength: 300 }), name_en: Type.String({ minLength: 3, maxLength: 300 }), requirement: ReqLit,
+          condition_note: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 500 })])),
+        }), { minItems: 1, maxItems: 50 }),
+      }),
+    },
+  }, async (req, reply) => {
+    const p = me(req);
+    requirePerm(p, 'master.manage');
+    const b = req.body;
+    for (const it of b.items) if (it.requirement === 'CONDITIONAL' && !it.condition_note?.trim()) throw badRequest('CONDITION_REQUIRED', `Conditional item "${it.name_vi}" needs a condition note`);
+    const id = await withTx(db, async (c) => {
+      if (b.purchase_type && !(await c.query('SELECT 1 FROM purchase_types WHERE code = $1', [b.purchase_type])).rowCount) throw badRequest('INVALID_PURCHASE_TYPE', 'Unknown purchase type');
+      if (b.category_id && !(await c.query('SELECT 1 FROM categories WHERE id = $1', [b.category_id])).rowCount) throw badRequest('INVALID_CATEGORY', 'Unknown category');
+      if ((await c.query('SELECT 1 FROM checklist_templates WHERE code = $1', [b.code])).rowCount) throw badRequest('DUPLICATE_CODE', 'Template code already exists');
+      const t = await c.query(`INSERT INTO checklist_templates (code, name_vi, name_en, purchase_type, category_id, min_amount_vnd) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+        [b.code, b.name_vi, b.name_en, b.purchase_type, b.category_id, b.min_amount_vnd]);
+      for (const [i, it] of b.items.entries()) {
+        await c.query('INSERT INTO checklist_template_items (template_id, sort_order, name_vi, name_en, requirement, condition_note) VALUES ($1,$2,$3,$4,$5,$6)',
+          [t.rows[0].id, (i + 1) * 10, it.name_vi, it.name_en, it.requirement, it.condition_note ?? null]);
+      }
+      await writeAudit(c, { ...auditCtx(req), action: 'config.checklist_template_created', entity: 'checklist_templates', entityId: t.rows[0].id, after: b });
+      return t.rows[0].id as string;
+    });
+    reply.code(201);
+    return { id };
+  });
+
+  /** Bật / tắt mẫu (không xoá để giữ liên kết với checklist của PR đã sinh). */
+  app.patch('/checklist-templates/:id', {
+    schema: { tags: ['master'], params: Type.Object({ id: Type.String({ format: 'uuid' }) }), body: Type.Object({ is_active: Type.Boolean() }) },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'master.manage');
+    return withTx(db, async (c) => {
+      const r = await c.query('UPDATE checklist_templates SET is_active = $2 WHERE id = $1 RETURNING id, code, is_active', [req.params.id, req.body.is_active]);
+      if (!r.rowCount) throw notFound('Checklist template');
+      await writeAudit(c, { ...auditCtx(req), action: 'config.checklist_template_toggled', entity: 'checklist_templates', entityId: req.params.id, after: req.body });
+      return r.rows[0];
+    });
+  });
+};
+
+export default routes;

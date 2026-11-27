@@ -1,0 +1,101 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'api_client.dart';
+
+class CurrentUser {
+  CurrentUser(this.json);
+  final Map<String, dynamic> json;
+
+  String get id => json['id'] as String;
+  String get username => json['username'] as String;
+  String get fullName => json['fullName'] as String;
+  String? get title => json['title'] as String?;
+  List<String> get roles => (json['roles'] as List).cast<String>();
+  Map<String, dynamic> get permissions => (json['permissions'] as Map).cast<String, dynamic>();
+  bool get mustChangePassword => json['mustChangePassword'] == true;
+
+  bool can(String perm) => permissions.containsKey(perm);
+  String? scope(String perm) => permissions[perm] as String?;
+}
+
+/// Trạng thái toàn app: phiên đăng nhập, giao diện sáng/tối, ngôn ngữ, master data.
+class AppState extends ChangeNotifier {
+  AppState(this.api) {
+    api.onSessionExpired = () => logout(silent: true);
+  }
+
+  final ApiClient api;
+  CurrentUser? user;
+  ThemeMode themeMode = ThemeMode.light;
+  Locale locale = const Locale('vi');
+  Map<String, dynamic>? master;
+
+  /// Mã thông báo (khoá i18n) hiển thị một lần ở màn hình đăng nhập, vd. sau khi đổi mật khẩu.
+  String? loginNotice;
+
+  bool get isLoggedIn => user != null;
+  bool get isVi => locale.languageCode == 'vi';
+
+  void toggleTheme() {
+    themeMode = themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    notifyListeners();
+  }
+
+  void setLocale(String code) {
+    locale = Locale(code);
+    notifyListeners();
+  }
+
+  /// Trả về null nếu thành công; ném ApiException nếu lỗi (MFA_REQUIRED, INVALID_CREDENTIALS, ACCOUNT_LOCKED...).
+  Future<void> login(String username, String password, {String? otp}) async {
+    final data = await api.post('/auth/login', {
+      'username': username.trim(),
+      'password': password,
+      if (otp != null && otp.isNotEmpty) 'otp': otp.trim(),
+    }) as Map<String, dynamic>;
+    api.accessToken = data['accessToken'] as String;
+    api.refreshToken = data['refreshToken'] as String;
+    user = CurrentUser((data['user'] as Map).cast<String, dynamic>());
+    final lang = user!.json['preferredLanguage'] as String?;
+    if (lang == 'en' || lang == 'vi') locale = Locale(lang!);
+    try {
+      if (user!.can('master.read')) master = (await api.get('/master/all') as Map).cast<String, dynamic>();
+    } catch (e) {
+      debugPrint('master data load failed: $e');
+    }
+    notifyListeners();
+  }
+
+  /// Đổi mật khẩu. Máy chủ thu hồi mọi phiên sau khi đổi, nên đăng xuất và yêu cầu đăng nhập lại.
+  Future<void> changePassword(String current, String next) async {
+    await api.post('/auth/change-password', {'currentPassword': current, 'newPassword': next});
+    loginNotice = 'pwd.done';
+    await logout(silent: true);
+  }
+
+  Future<void> logout({bool silent = false}) async {
+    final rt = api.refreshToken;
+    api.accessToken = null;
+    api.refreshToken = null;
+    user = null;
+    master = null;
+    notifyListeners();
+    if (!silent && rt != null) {
+      try {
+        await api.post('/auth/logout', {'refreshToken': rt});
+      } catch (_) {}
+    }
+  }
+
+  /// Tải lại danh mục master (sau khi Admin đổi danh mục).
+  Future<void> loadMaster() async {
+    if (user?.can('master.read') != true) return;
+    master = (await api.get('/master/all') as Map).cast<String, dynamic>();
+    notifyListeners();
+  }
+
+  List<Map<String, dynamic>> masterList(String key) =>
+      ((master?[key] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
+
+  String localName(Map<String, dynamic> row) => (isVi ? row['name_vi'] : (row['name_en'] ?? row['name_vi']))?.toString() ?? '';
+}

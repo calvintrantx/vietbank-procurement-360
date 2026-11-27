@@ -1,0 +1,31 @@
+# MASTER REQUIREMENTS: VIETBANK PROCUREMENT 360
+
+Designed by Calvin Tran. Cập nhật 27/11/2026. Bản đối chiếu chi tiết nằm ở `REQUIREMENTS_MATRIX.csv` (35 yêu cầu, có ID R-001…R-035).
+
+## Nguồn đã rà soát và nguồn còn thiếu
+
+- Đã có: CLAUDE.md, PROJECT_STATUS.md, CHANGELOG.md, `docs/01…09`, mã nguồn, các chỉ thị của Calvin trong luồng này (Master Prompt, 17 mục ADVANCED, thay đổi 27/11 về SUPER_ADMIN, TTMS = PO, gói mua sắm, chỉ thị điều hành liên tục).
+- **Chưa truy cập được:** nguyên văn các Master Prompt / Supplementary Prompt / Project Knowledge từ các cuộc trao đổi trước phiên này (chỉ có tóm tắt trong tài liệu dự án). Nếu có sai lệch, Calvin cần dán lại hoặc cung cấp file để đối chiếu RTM. Không tuyên bố đã rà soát đầy đủ nguồn gốc.
+
+## Mục tiêu
+
+Hệ thống Enterprise Procurement Management cho Phòng Mua sắm Vietbank: Flutter (Web, Windows, Android, iOS) + Node/Fastify/TypeScript + PostgreSQL + Docker. Ưu tiên bảo mật, phân quyền, Maker-Checker, SoD, audit, song ngữ Việt/Anh, đa tiền tệ.
+
+## Yêu cầu nghiệp vụ hiện hành (tóm tắt, có ID trong RTM)
+
+1. Luồng xuyên suốt: Kế hoạch ngân sách → PR/TTNS (tiếp nhận, checklist, PR cha/con, tách/gộp) → phân công → RFQ/RFP, báo giá, đàm phán → TTMS/PO → duyệt nội bộ Mua sắm → duyệt HĐQLMS → Hợp đồng/Phụ lục → giao hàng, nghiệm thu → thanh toán (kế hoạch vs thực tế) → đóng PR. (R-006…R-021)
+2. **TTMS chính là PO.** Một TTMS/PO có thể gộp nhiều PR hoặc PR con. (R-014)
+3. **Gói mua sắm** là phân loại tuỳ chỉnh bởi Admin: Hàng hoá, Thiết bị hạ tầng, Tư vấn, Dịch vụ, Dự án, Sự kiện, Giải pháp, Xây dựng, Cải tạo/sửa chữa, Khai trương…; ba cách tính giá: có đơn giá từng hạng mục (ITEMIZED), trọn gói theo tổng ngân sách PR/PR con (LUMP_SUM), hỗn hợp (MIXED). (R-013)
+4. **Director có toàn bộ quyền; SUPER_ADMIN** làm được mọi thay đổi (thêm/sửa/xoá/chỉnh), vẫn bị ghi audit và không đi cùng AUDITOR. Các vai trò Admin thường **không** được đọc hồ sơ / tài chính / phê duyệt. (R-004)
+5. KPI & SLA theo ngày làm việc; Dashboard 360 và báo cáo (17 mục ADVANCED); thông báo & email; audit trail. (R-011, R-023…R-026)
+6. Bảo mật ngân hàng: MFA, SSO, RBAC + SoD, watermark động, redaction PDF, kiểm soát email, backup/restore, OWASP. (R-002, R-019, R-033)
+7. Không dùng dữ liệu thật Vietbank hoặc gửi email thật ở môi trường Dev/Test; không hard-code secret.
+8. Bàn giao: Windows (`ERP_Procurement_Setup.exe`, shortcut, Start Menu, uninstaller), Android, iOS, Web, gói triển khai backend. (R-029…R-032)
+
+## Quy ước trạng thái
+
+Not Started, In Progress, Implemented, Testing, Failed, Blocked, Verified, Completed, Superseded. **Verified** = code + test chạy đạt + có bằng chứng; **Completed** chỉ khi đạt Definition of Done (Directive §14), hiện **chưa có yêu cầu nào Completed**.
+
+## Mức hoàn thành (xác minh được, tính theo RTM)
+
+35 yêu cầu: Verified 6, Implemented 17, In Progress 4, Not Started 8 (theo cột Dev). Chưa có yêu cầu Completed. Mức này là **Development In Progress**, chưa phải Release Candidate.

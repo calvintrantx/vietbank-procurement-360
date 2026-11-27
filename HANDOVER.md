@@ -1,0 +1,39 @@
+# HANDOVER
+
+Cập nhật 27/11/2026. Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.md, PROJECT_STATUS.md, DEVELOPMENT_BACKLOG.md, ISSUE_REGISTER.md, TEST_REPORT.md.
+
+## Trạng thái
+
+v0.2 đang phát triển, mức **Development In Progress** (chưa Release Candidate). Backend 206/206 test; Flutter 12/12 test, analyze sạch, build web thành công; màn hình Kế hoạch / TTMS / Hợp đồng / Gói mua sắm đã xem trên trình duyệt (chỉ đọc) với 3 vai trò.
+
+## Việc kế tiếp (theo thứ tự)
+
+1. WP-A: test trình duyệt luồng ghi (lập TTMS theo gói, tạo hợp đồng, thanh toán, bật/tắt gói) + CSV, lọc, builder, tối, hẹp.
+2. WP-B: UI tiếp nhận/SLA, bàn giao, người dùng, matrix, audit, MFA.
+3. WP-C RFQ/RFP; WP-D tài liệu; WP-E Docker + backup + script bộ cài; WP-F bảo mật/tải.
+4. Hỏi Calvin (chưa trả lời): dashboard theo "Loại gói"; tài khoản demo SUPER_ADMIN; bắt buộc MFA cho SUPER_ADMIN.
+
+## Lệnh môi trường cục bộ (không có Docker)
+
+```bash
+# Postgres (dừng định kỳ): 
+su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /tmp/pgdata -l /tmp/pg.log start"
+# Seed DB phát triển
+cd backend && DATABASE_URL=postgres://vbp:devpass_local_only@localhost:5432/vbp_ui \
+  SEED_DEMO_PASSWORD='Demo@Vbp360!2026' JWT_SECRET=<>=32 ký tự> npx tsx src/db/seed-cli.ts --demo
+# API cổng 8099 (PORT=8099 LOGIN_RATE_LIMIT_PER_MIN=1000 CORS_ORIGINS=http://localhost:8098), rồi: npx tsx src/server.ts
+# Web: /opt/sdk/flutter/bin/flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=http://localhost:8099/api/v1
+#      python3 -m http.server 8098 trong frontend/build/web
+```
+Flutter: `/opt/sdk/flutter/bin/flutter`. Dữ liệu demo: mật khẩu `Demo@Vbp360!2026` (chỉ dev/test).
+
+## Bẫy đã gặp
+
+- `seedReference` chỉ cấp quyền mới cho vai trò hiện có: DB cũ phải được cấp quyền thủ công/migration khi nâng cấp.
+- i18n: thêm khoá vào cả `vi` và `en`; test kiểm tra khớp.
+- Migration đã phát hành không được sửa (checksum).
+- Testing Flutter: không dùng hai `pumpScreen` liên tiếp trong cùng test mà không reset cây widget.
+
+## Git
+
+Thư mục chưa là repo Git ban đầu; đã khởi tạo repo cục bộ để làm checkpoint (xem commit đầu). Chưa có remote.

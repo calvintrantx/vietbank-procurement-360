@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.env
+deploy/.env
+*.log
+.DS_Store
+frontend/build/
+frontend/.dart_tool/

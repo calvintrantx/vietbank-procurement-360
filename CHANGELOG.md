@@ -1,0 +1,83 @@
+# Changelog
+
+Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
+
+## [Chưa phát hành] - v0.2 (đang làm)
+
+### Thêm mới (backend, đã kiểm thử; chưa có giao diện)
+- Tiếp nhận PR (checklist hồ sơ, quyết định tiếp nhận / có điều kiện / trả lại / từ chối) và SLA 15 mốc theo ngày làm việc, tạm dừng có maker-checker.
+- Áp dụng ý tưởng từ SRD Kế hoạch mua sắm tham khảo (chi tiết: `docs/08-srd-gap-analysis.md`):
+  - danh mục hàng hoá chuẩn; hạng mục mua sắm theo năm (duyệt maker-checker, sao chép, nhập file, phạm vi Hội sở / Chi nhánh / Toàn hàng);
+  - bước Trưởng đơn vị xác nhận (`UNIT_REVIEW`, vai trò `UNIT_HEAD`); lý do trả lại;
+  - bắt buộc thuyết minh; đơn vị chịu chi phí; phân loại tài sản; hình thức mua;
+  - duyệt hàng loạt tất cả hoặc không; tổng hợp theo đơn vị; lọc gồm đơn vị con;
+  - số lượng đã đặt / còn lại; file mẫu nhập liệu (nhập theo mã).
+- Bàn giao / phân công lại (`/api/v1/assignments`): bàn giao hàng loạt PR và task (vĩnh viễn / tạm thời / thay thế khi nghỉ phép), hoán đổi PIC–Backup, người nhận xác nhận kèm checklist, hoàn nguyên thủ công hoặc tự động khi quá ngày trả lại (chỉ trả lại phân công chưa bị đổi tiếp), lịch sử phân công PR / task, khối lượng công việc theo phạm vi.
+- Thông báo & email (`/api/v1/notifications`): 26 quy tắc (24 tự động theo sự kiện, 2 gửi thủ công) gồm: (PR tiếp nhận / thiếu hồ sơ / quyết định, phân công, bàn giao, tách PR, task, SLA cảnh báo / vi phạm, nhắc hạn 24h / 48h, chờ duyệt có nhắc và leo thang, phê duyệt nội bộ từ muasam@, phê duyệt HĐQLMS từ hoidongquanlymuasam@, hợp đồng sắp hết hạn, thanh toán sắp đến hạn / quá hạn, cảnh báo bảo mật, email lỗi); mẫu email Việt / Anh có phiên bản; hộp thư cá nhân, tạo task từ thông báo; hàng đợi email có xem trước / sửa / duyệt & gửi (maker-checker), gửi thủ công, Send As theo quyền, chống trùng, thử lại, cảnh báo lỗi, gửi lại, audit. Chỉ gửi tới người dùng nội bộ xem được hồ sơ; không đính kèm file; hồ sơ mật được ẩn tiêu đề. Bộ chuyển thư hiện là GIẢ LẬP (chưa gửi ra ngoài) cho tới khi có hộp thư.
+- KPI Engine (`/api/v1/kpi`): 18 KPI (14 tính tự động từ dữ liệu thật, 4 định tính nhập tay), mỗi KPI có định nghĩa, công thức, đơn vị, nguồn dữ liệu, chiều đánh giá; 8 bộ chỉ tiêu (Phòng, Team, 6 vai trò) với chỉ tiêu và trọng số tổng 100 (chỉ tiêu mặc định là GIẢ LẬP, cần Phòng Mua sắm xác nhận). Kỳ tháng / quý / năm / tuỳ chọn; tính KPI theo kỳ (chỉ đếm PR lá nên không tính trùng PR cha / con; mỗi việc chỉ ghi nhận cho 1 người; tỷ lệ Team / Phòng tính lại từ tử số / mẫu số); KPI không phát sinh dữ liệu không bị tính 0 điểm (có tỷ lệ bao phủ); xếp loại, xếp hạng; nhập KPI định tính và điều chỉnh KPI tự động bắt buộc lý do, có lịch sử; trình / trả lại / duyệt (maker-checker, không tự đánh giá mình); khoá kỳ; xu hướng theo tháng; bằng chứng truy về hồ sơ gốc; thông báo khi kết quả được duyệt. Quyền mới `kpi.read`, `kpi.manage`, `kpi.evaluate`, `kpi.approve`.
+- Dashboard & Báo cáo (`/api/v1/analytics`, chi tiết: `docs/09-dashboards-reporting.md`): 17 nguồn dữ liệu (PR, dòng hàng PR → TTMS → hợp đồng, checklist hồ sơ, quyết định tiếp nhận, SLA từng mốc, tạm dừng SLA, task, TTMS, lượt duyệt, chi tiêu, kế hoạch, hợp đồng, đợt thanh toán, khoản thanh toán, KPI, khối lượng công việc, nhật ký); mỗi chỉ số có định nghĩa, công thức, đơn vị, nguồn; bộ truy vấn theo khoá (không nhận SQL từ client) với nhóm theo năm / quý / tháng / tuần / ngày, lọc, Top N, lọc theo chỉ số, so sánh 2 kỳ, drill-down tới hồ sơ gốc, xuất CSV (quyền `report.export`, ghi nhật ký, chống chèn công thức Excel); 34 dashboard mẫu theo mục 15 (chỉ lưu cấu hình, không có số liệu cứng); dashboard tự tạo / sao chép / chia sẻ (số liệu luôn theo quyền người xem); bộ lọc chung cho cả dashboard; báo cáo tuỳ chỉnh lưu lại, chạy theo lịch ngày / tuần / tháng chỉ cho chủ báo cáo. Số liệu tiền chỉ cộng bản ghi người xem được xem giá (không được xem thì trả rỗng, không hiển thị 0). Hàm lịch làm việc trong SQL đã kiểm thử đối chiếu với SLA / KPI. Quyền mới `dashboard.manage`, `report.export`.
+- Migration 003–009 (kế hoạch, hợp đồng, tiếp nhận, SLA, phân công, danh mục, thông báo, KPI, phân tích & báo cáo, loại gói mua sắm). Changelog đầy đủ của v0.2 sẽ hoàn thiện khi đóng gói.
+
+### Thêm mới (giao diện Flutter)
+- Dashboard & Báo cáo: danh sách dashboard theo nhóm, xem dashboard 12 cột (lọc chung, sửa, sao chép, chia sẻ, đổi tên, xoá), biểu đồ vẽ nội bộ (thẻ KPI, đồng hồ, cột, đường, vùng, kết hợp, thác nước, tròn, phễu, nhiệt, treemap, phân tán, bảng, pivot, lịch, kanban), định nghĩa chỉ số, xem hồ sơ gốc (drill-down theo đúng chỉ số), xuất CSV (quyền `report.export`), lưu thành báo cáo, màn hình báo cáo.
+- KPI: kỳ đánh giá, tính KPI, xếp hạng, trình / duyệt / trả lại, chi tiết kết quả kèm công thức, xu hướng, bằng chứng; điều chỉnh có lý do.
+- Thông báo: chuông, hộp thư, đánh dấu đã đọc, tạo task từ thông báo.
+- Backend: drill-down nhận thêm `measure` để chỉ liệt kê đúng bản ghi được chỉ số đó đếm.
+- Vai trò mới SUPER_ADMIN (toàn quyền, không được gán cùng AUDITOR); Giám đốc có toàn bộ quyền ALL.
+- Ma trận phân quyền (`docs/03-permission-matrix.md`) sinh lại: 55 quyền, 19 vai trò.
+- Test xác nhận một TTMS / PO gộp được dòng hàng của nhiều PR và PR con.
+- Gói mua sắm tuỳ chỉnh, áp dụng cho Hàng hoá, Thiết bị hạ tầng, Tư vấn, Dịch vụ, Dự án, Sự kiện, Giải pháp, Xây dựng, Cải tạo / sửa chữa, Khai trương... (migration 009, `/api/v1/master/package-types`): `ITEMIZED` (có đơn giá), `LUMP_SUM` (trọn gói), `MIXED` (Gói mua sắm Dự án); 10 loại mặc định (6 loại tổng hợp là `MIXED`); gắn vào PR, PR con kế thừa, lọc danh sách PR theo loại gói; đổi cách tính giá bị chặn khi đã có PR dùng; mọi thay đổi ghi audit.
+- TTMS / PO cho PR dạng gói không có đơn giá từng hạng mục: dòng TTMS tham chiếu `pr_id` (thay cho `pr_line_id`), giá trị kiểm theo tổng ngân sách PR / PR con; tự tạo dòng "gói" (SL 1) có ghi audit. PR đã có dòng hàng thì phải chọn dòng (`PR_HAS_LINES`).
+
+### Kiểm thử
+- Backend: 17 file, 206/206 test đạt; `tsc --noEmit` sạch (27/11/2026).
+- Flutter: `flutter analyze` không lỗi, `flutter test` 6/6 đạt. Chưa có test widget cho màn hình mới.
+
+## [0.1.0] - 27/11/2026
+
+Bản đầu tiên: Giai đoạn 1 (Kiến trúc) và lõi Giai đoạn 2 (RBAC, PR, Task). Dữ liệu giả lập; logo và màu tạm thời.
+
+### Thêm mới
+
+**Hạ tầng**
+- Docker Compose gồm PostgreSQL 16, API (Node 22/Fastify) và Web (nginx, Flutter Web).
+- Mạng backend nội bộ; image chạy user không phải root, có healthcheck.
+- Migration SQL có checksum và advisory lock; seed dữ liệu tham chiếu, Admin ban đầu, dữ liệu demo (16 người dùng, 30 PR, 54 task).
+
+**Bảo mật**
+- Đăng nhập: scrypt, chính sách mật khẩu, khoá tài khoản sau 5 lần sai, rate limit, chống dò tài khoản.
+- JWT 15 phút; refresh token xoay vòng, phát hiện dùng lại.
+- MFA TOTP với secret mã hoá AES-256-GCM.
+- Bắt buộc đổi mật khẩu lần đầu (API trả 403 `PASSWORD_CHANGE_REQUIRED` + màn hình Đổi mật khẩu).
+- RBAC 4 tầng (module, hành động, bản ghi, trường) với 23 quyền và 12 vai trò; SoD 10 cặp; Maker-Checker.
+- Hồ sơ mật; cấp quyền theo hồ sơ có thời hạn; Admin không đọc hồ sơ, không xem tài chính, không phê duyệt.
+- Audit trail append-only có chuỗi hash SHA-256 và API kiểm tra toàn vẹn.
+- Security headers, CSP, CORS whitelist; API docs tắt khi production.
+
+**PR / TTNS**
+- CRUD, mã `PR-YYYY-NNNN`, đa tiền tệ với tỷ giá chốt.
+- Workflow 14 trạng thái; tạm dừng / tiếp tục, huỷ có lý do.
+- Approval Matrix nhiều bước theo giá trị và loại PR, vòng phê duyệt.
+- Đổi deadline bắt buộc lý do, nguyên nhân chậm và trách nhiệm; optimistic locking; lọc, sắp xếp, phân trang.
+
+**Task**
+- Task / subtask, checklist, bình luận.
+- Giao việc theo phạm vi; Purchaser cập nhật hằng ngày; lịch sử đổi deadline.
+
+**Dashboard** theo phạm vi vai trò: KPI PR / task, PR theo trạng thái, quá hạn theo trách nhiệm, deadline sắp tới, workload.
+
+**Ứng dụng Flutter**
+- Splash, Login (OTP), Đổi mật khẩu, Dashboard, danh sách / chi tiết / form PR, Task (bảng + Kanban kéo thả), Người dùng & Ma trận phân quyền, Giới thiệu.
+- Sáng / tối, Việt / Anh, responsive desktop / mobile, tìm kiếm toàn cục, "Designed by Calvin Tran" ở Login / Footer / About.
+
+**Kiểm thử**: 93 test backend (unit + API với DB thật), 6 test Flutter, E2E Playwright 18 bước.
+
+**Tài liệu**: kiến trúc, ERD, ma trận phân quyền, workflow, roadmap, API, triển khai, báo cáo kiểm thử.
+
+### Sửa lỗi (phát hiện khi kiểm thử, trước phát hành)
+- Thu hồi họ refresh token bị rollback khi phát hiện dùng lại token (**High**).
+- Cờ bắt buộc đổi mật khẩu chưa được thực thi (**High**).
+- Sai mật khẩu hiện tại / OTP khiến app làm mới token và có thể đăng xuất (Medium).
+- Guest được cấp quyền không thấy hồ sơ mật được cấp (Medium).
+- Dashboard lỗi số tham số SQL (Medium).
+- Logo tràn khung sidebar; thiếu glyph mũi tên trong font (Low).

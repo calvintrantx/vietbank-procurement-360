@@ -1,0 +1,97 @@
+# PROJECT STATUS: VIETBANK PROCUREMENT 360
+
+**Cập nhật:** 27/11/2026  |  **Phiên bản:** 0.1.0 (v0.2 đang làm, xem mục 0)  |  **Giai đoạn:** 1 xong, 2 xong phần lõi (theo lộ trình 7 giai đoạn)
+
+> Bộ hồ sơ điều hành: `MASTER_REQUIREMENTS.md`, `REQUIREMENTS_MATRIX.csv`, `DEVELOPMENT_BACKLOG.md`, `ISSUE_REGISTER.md`, `TEST_REPORT.md`, `HANDOVER.md`. Mức hiện tại: **Development In Progress**.
+
+> **Chưa sẵn sàng Go-live.** Đây là bản nền tảng chạy được, dùng dữ liệu giả lập và logo tạm.
+
+## 0. Tiến độ v0.2 (đang làm, chưa phát hành)
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Backend: kế hoạch / danh mục, hợp đồng & thanh toán, tiếp nhận & SLA, bàn giao, thông báo & email (bộ chuyển thư GIẢ LẬP), KPI, Dashboard & Báo cáo | Đã lập trình; **206/206 test backend đạt** (17 file), `tsc` sạch |
+| Giao diện Flutter: Dashboard & Báo cáo, KPI, Thông báo, **Kế hoạch / Ngân sách, TTMS / PO, Hợp đồng & Thanh toán, Gói mua sắm** | Đã lập trình; `flutter analyze` sạch, `flutter test` **12/12 đạt**, build web thành công. Trình duyệt: đã xem 4 màn hình mới với manager / buyer1 / auditor (không lỗi HTTP) và Dashboard/KPI/thông báo/drill-down từ trước. **Chưa kiểm tra trên trình duyệt:** luồng ghi (lập TTMS, tạo hợp đồng, thanh toán, bật/tắt gói), xuất CSV, hộp thoại lọc, trình tạo dashboard, báo cáo, giao diện tối, màn hình hẹp |
+| Giao diện còn thiếu | Tiếp nhận / SLA, bàn giao, quản trị thông báo, người dùng / matrix / MFA / audit, RFQ, tài liệu, nghiệm thu |
+| Ma trận phân quyền | Đã sinh lại từ mã nguồn: 55 quyền, 19 vai trò |
+| E2E (Docker) và bộ cài Windows / Android / iOS | Chưa chạy lại / chưa build |
+
+## 1. Đã hoàn thành và đã kiểm thử
+
+| Hạng mục | Kiểm thử |
+|---|---|
+| Kiến trúc, ERD, Permission Matrix, Workflow, Roadmap, API, Deployment (`docs/`) | Rà soát thủ công; sơ đồ Mermaid đã render thử không lỗi |
+| Docker Compose: db + api + web, migration tự động | Chạy thật, cả 3 container healthy |
+| Xác thực: mật khẩu, khoá tài khoản, rate limit, JWT, refresh xoay vòng, MFA TOTP, bắt buộc đổi mật khẩu | 12 test API + unit |
+| RBAC 4 tầng, SoD, Maker-Checker, hồ sơ mật, cấp quyền theo hồ sơ | 16 test API + unit |
+| PR: CRUD, workflow 14 trạng thái, Approval Matrix, deadline có lý do, đa tiền tệ, optimistic locking | 16 test API + 18 unit |
+| Task / subtask / checklist / bình luận, phân công theo phạm vi | 7 test API |
+| Audit trail chống sửa đổi (trigger + chuỗi hash) | 4 test API + unit |
+| Dashboard theo vai trò | test API + E2E |
+| Ứng dụng Flutter **bản Web**: Login, Đổi mật khẩu, Dashboard, PR, Task (bảng + Kanban), Người dùng & Ma trận quyền, Giới thiệu; sáng/tối; Việt/Anh; responsive | 6 test Flutter + E2E 18/18 |
+
+Kết quả: **93/93 test backend đạt, 6/6 test Flutter đạt, E2E 18/18 đạt.** Coverage logic nghiệp vụ 81–96% (chi tiết: `docs/test-reports/phase1.md`).
+
+## 2. Chưa hoàn thành
+
+### Thuộc Giai đoạn 2 (còn lại)
+- [ ] UI tạo / sửa / khoá người dùng và gán vai trò (API **đã có** và đã test)
+- [ ] UI cấp / thu hồi quyền xem hồ sơ (API đã có)
+- [ ] UI chỉnh Approval Matrix (API đã có)
+- [ ] UI bật MFA (API đã có)
+- [ ] UI xem audit log (API đã có)
+- [ ] Gantt, Calendar
+- [ ] Import Excel/CSV (mapping, preview, kiểm tra trùng, rollback)
+- [ ] Giữ phiên đăng nhập an toàn trên thiết bị (hiện token chỉ nằm trong bộ nhớ; tải lại trang phải đăng nhập lại)
+- [ ] Đính kèm file cho task / PR
+
+### Giai đoạn 3–7 (chưa bắt đầu)
+- [ ] Nhà cung cấp, Due Diligence, Scorecard, Blacklist; RFQ, báo giá, so sánh giá, BOM/SKU, VAT; PO
+- [ ] Hợp đồng, phụ lục, gia hạn, cảnh báo 30/60/90/180 ngày; kho tài liệu, OCR, watermark động, link chia sẻ có hạn, quét mã độc
+- [ ] SLA Engine theo ngày làm việc / ngày lễ, KPI, tài chính (budget, committed, actual, savings), báo cáo, Report Builder, xuất Excel/PDF, lập lịch gửi
+- [ ] Cấu hình Admin: Custom Fields, Workflow, KPI/SLA, VAT, Report Templates, vai trò tuỳ chỉnh qua UI
+- [ ] Thông báo in-app / email / push, escalation
+- [ ] AI tuỳ chọn
+- [ ] Tích hợp ERP, HRM, Microsoft 365, Teams, SharePoint, Power BI
+- [ ] SSO / LDAP / AD; TLS; quản lý secret; backup / restore tự động; DR; monitoring
+- [ ] User Manual, Admin Manual
+
+## 3. Chưa kiểm thử
+
+| Hạng mục | Lý do |
+|---|---|
+| Bản Windows (`ERP_Procurement.exe`, `ERP_Procurement_Setup.exe`) | Môi trường hiện tại là Linux, không có Windows + Visual Studio |
+| Bản Android (APK/AAB) | Không có Android SDK, chưa có keystore |
+| Bản iOS | Không có macOS / Xcode / tài khoản Apple Developer |
+| Hiệu năng / tải | Chưa có kịch bản; dự kiến Giai đoạn 7 |
+| Pentest, DAST, OWASP ASVS đầy đủ | Dự kiến Giai đoạn 7 (nên do bên độc lập thực hiện) |
+| Backup / Restore, DR | Chưa triển khai |
+| UAT với người dùng thật | Cần Phòng Mua sắm tham gia |
+| Coverage frontend | Chưa đo |
+
+Mã nguồn Flutter là một codebase cho cả 4 nền tảng, và tên ứng dụng / tên file thực thi đã được cấu hình sẵn: Windows `ERP_Procurement`, Android "Vietbank Procurement 360", iOS "VB Procurement". Tuy vậy, **chưa build và chưa chạy thử trên các nền tảng này.**
+
+## 4. Bộ cài: cần gì để tạo
+
+| Bộ cài | Cần có |
+|---|---|
+| `ERP_Procurement_Setup.exe` (Windows 10/11) | Máy Windows + Visual Studio 2022 (Desktop C++) + Flutter; chứng chỉ code signing; công cụ đóng gói (Inno Setup / MSIX) |
+| APK / AAB (Android) | Android SDK + keystore phát hành (do Vietbank giữ) |
+| iOS (TestFlight / App Store) | Máy macOS + Xcode; tài khoản Apple Developer của Vietbank; provisioning profile |
+| Web (secure URL) | Máy chủ on-prem + tên miền nội bộ + chứng chỉ TLS |
+
+## 5. Rủi ro và vấn đề mở
+
+| # | Vấn đề | Ảnh hưởng | Đề xuất |
+|:-:|---|---|---|
+| 1 | Chưa có logo chính thức và Brand Guidelines | Chưa thể nghiệm thu nhận diện thương hiệu | Calvin cung cấp file logo (SVG/PNG) và mã màu / font |
+| 2 | Hạn mức Approval Matrix đang là giả định (100 triệu / 1 tỷ) | Phê duyệt sai thẩm quyền nếu dùng thật | Vietbank xác nhận hạn mức theo quy chế |
+| 3 | Rate limit lưu trong bộ nhớ của 1 instance API | Không chính xác khi chạy nhiều instance | Dùng Redis khi mở rộng |
+| 4 | Token chỉ giữ trong bộ nhớ trình duyệt | Tải lại trang phải đăng nhập lại | Giai đoạn 2/6: cookie HttpOnly (Web), Keychain/Keystore (mobile) |
+| 5 | Chưa có kho mã nguồn (Git remote) | Khó cộng tác và theo dõi phiên bản | Gắn repo GitHub/GitLab nội bộ |
+
+## 6. Việc tiếp theo đề xuất
+
+1. Hoàn tất phần UI còn lại của Giai đoạn 2: quản lý người dùng, cấp quyền hồ sơ, Approval Matrix, MFA, audit log, Gantt / Calendar.
+2. Bắt đầu Giai đoạn 3: nhà cung cấp, RFQ, báo giá, PO.
+3. Song song: nhận logo / Brand Guidelines và hạn mức phê duyệt thật từ Vietbank.
