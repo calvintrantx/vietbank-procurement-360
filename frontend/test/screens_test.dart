@@ -11,6 +11,7 @@ import 'package:vietbank_procurement_360/screens/contract_screens.dart';
 import 'package:vietbank_procurement_360/screens/package_screens.dart';
 import 'package:vietbank_procurement_360/screens/plan_screens.dart';
 import 'package:vietbank_procurement_360/screens/ttms_screens.dart';
+import 'package:vietbank_procurement_360/widgets/audit_tab.dart';
 import 'package:vietbank_procurement_360/widgets/forms.dart';
 
 /// Backend giả lập: ghi lại mọi lời gọi (method, path, body) và trả dữ liệu theo bảng route.
@@ -292,5 +293,28 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(f2.where('PATCH', '/master/package-types/EVENT_PACKAGE').single.$3, {'is_active': false});
+  });
+
+  testWidgets('Audit tab: lists entries, filters by entity, reports chain verification', (tester) async {
+    final f = Fake({
+      'GET /audit-logs': (_, q) => {
+        'items': [
+          {'id': '9', 'occurred_at': '2026-11-27T01:00:00Z', 'actor_username': 'manager', 'action': 'PLAN_APPROVE', 'entity': q['entity'] ?? 'plan', 'entity_id': 'p1', 'ip': '10.0.0.1'},
+        ],
+        'total': 1,
+      },
+      'GET /audit-logs/verify': (_, _) => {'valid': true, 'checked': 42},
+    });
+    await pumpScreen(tester, stateFor(f, ['audit.read']), const Scaffold(body: AuditTab()));
+    expect(find.text('PLAN_APPROVE'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('audit-entity')), 'ttms');
+    await tester.tap(find.byKey(const Key('audit-search')));
+    await tester.pumpAndSettle();
+    expect(f.calls.where((c) => c.$2 == '/audit-logs').length, 2);
+    expect(find.text('ttms'), findsWidgets);
+    await tester.tap(find.byKey(const Key('audit-verify')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('42'), findsWidgets);
+    expect(find.byKey(const Key('audit-verify-result')), findsOneWidget);
   });
 }

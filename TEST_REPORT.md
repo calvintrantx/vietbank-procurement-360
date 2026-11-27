@@ -4,13 +4,14 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 
 | Bộ kiểm thử | Lệnh | Kết quả |
 |---|---|---|
-| Backend (unit + API, 17 file) | `cd backend && npm test` | **206/206 đạt**; `tsc` sạch. Kết quả này được ghi nhận từ lần chạy đầy đủ gần nhất trong phiên; **chưa chạy lại** sau tin nhắn này vì không đổi mã backend |
-| Flutter widget (`app_test`, `screens_test`) | `cd frontend && flutter test` | **12/12 đạt** (chạy lại ngày 27/11) |
+| Backend (unit + API, 18 file) | `cd backend && npm test` | **206/206 đạt**; `tsc` sạch. Chạy lại ngày 27/11 lúc 20:06 (58,8 giây) |
+| Flutter widget (`app_test`, `screens_test`) | `cd frontend && flutter test` | **13/13 đạt** (chạy lại ngày 27/11, gồm test tab Nhật ký kiểm toán) |
 | Phân tích tĩnh Flutter | `flutter analyze` | Không có vấn đề |
 | Build web release | `flutter build web --release --no-web-resources-cdn` | Thành công |
 | Kiểm tra trình duyệt (Playwright, Chromium) | Đăng nhập manager, buyer1, auditor; mở Kế hoạch, TTMS, Hợp đồng, Gói mua sắm | Trang hiển thị đúng dữ liệu demo; **không có lỗi HTTP ≥ 400 và không có lỗi trang** trong 3 vai trò. Chụp ảnh đã xem tay |
 | Trình duyệt, luồng ghi (admin) | Mở Gói mua sắm, bật/tắt một loại gói bằng công tắc | Có 10 công tắc; `PATCH /master/package-types/OPENING_PACKAGE` trả 200. Đây là dữ liệu dev (`vbp_ui`), không phải production |
 | Trình duyệt, màn hình hẹp 390px (buyer1) và giao diện tối | Kế hoạch, TTMS, Hợp đồng, Gói (hẹp); TTMS (tối) | Bố cục đọc được, không tràn ngang, không lỗi HTTP/trang; ảnh đã xem tay cho TTMS (hẹp và tối), các màn hình hẹp còn lại chưa xem từng ảnh |
+| Trình duyệt, tab Nhật ký kiểm toán (auditor) | Người dùng & Phân quyền > Nhật ký kiểm toán > Kiểm tra chuỗi hash | Danh sách 41 bản ghi, phân trang 1/2, thông báo "Chuỗi nhật ký toàn vẹn (41 bản ghi)". **Lần đầu hiện lỗi "Route not found"** vì giao diện gọi `/audit` thay vì `/audit-logs`; test widget không bắt được do mock cùng đường dẫn sai. Đã sửa và xem lại ảnh |
 
 ## Chưa kiểm thử (không được ghi Passed)
 

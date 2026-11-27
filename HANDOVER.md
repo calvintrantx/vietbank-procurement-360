@@ -4,7 +4,7 @@ Cập nhật 27/11/2026. Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.
 
 ## Trạng thái
 
-v0.2 đang phát triển, mức **Development In Progress** (chưa Release Candidate). Backend 206/206 test; Flutter 12/12 test, analyze sạch, build web thành công; màn hình Kế hoạch / TTMS / Hợp đồng / Gói mua sắm đã xem trên trình duyệt (chỉ đọc) với 3 vai trò.
+v0.2 đang phát triển, mức **Development In Progress** (chưa Release Candidate). Backend 206/206 test; Flutter 13/13 test, analyze sạch, build web thành công; màn hình Kế hoạch / TTMS / Hợp đồng / Gói mua sắm đã xem trên trình duyệt (chỉ đọc) với 3 vai trò.
 
 ## Việc kế tiếp (theo thứ tự)
 

@@ -5,6 +5,7 @@ import '../core/app_state.dart';
 import '../core/config.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
+import '../widgets/audit_tab.dart';
 import '../widgets/brand_logo.dart';
 import '../widgets/common.dart';
 
@@ -50,8 +51,9 @@ class _UsersScreenState extends State<UsersScreen> {
     final isVi = context.watch<AppState>().isVi;
     final roles = (_roles!['roles'] as List).cast<Map>();
     final perms = (_roles!['permissions'] as List).cast<Map>();
+    final canAudit = context.watch<AppState>().user!.can('audit.read');
     return DefaultTabController(
-      length: 2,
+      length: canAudit ? 3 : 2,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -63,6 +65,7 @@ class _UsersScreenState extends State<UsersScreen> {
               tabs: [
                 Tab(text: context.tr('nav.users')),
                 Tab(text: context.tr('users.matrix')),
+                if (canAudit) Tab(text: context.tr('nav.audit')),
               ],
             ),
             const SizedBox(height: 8),
@@ -146,6 +149,7 @@ class _UsersScreenState extends State<UsersScreen> {
                       ),
                     ),
                   ),
+                  if (canAudit) const AuditTab(),
                 ],
               ),
             ),

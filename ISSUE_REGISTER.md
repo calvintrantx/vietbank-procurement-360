@@ -15,6 +15,7 @@ Cập nhật 27/11/2026. Mức: Critical / High / Medium / Low.
 | I-009 | Medium | Gap | DB đã triển khai trước đó không tự nhận quyền mới cho vai trò cũ (seedReference chỉ cấp quyền mới cho vai trò hiện có) | Ghi nhận, cần ghi vào hướng dẫn nâng cấp |
 | I-010 | Low | Debt | Chưa rõ nguồn gốc nguyên văn các Master/Supplementary Prompt cũ | Mở |
 | I-011 | Low | Thông tin | Tài khoản demo `admin` dùng mật khẩu demo (`Demo@Vbp360!2026`) khi seed `--demo`; mật khẩu `SEED_ADMIN_PASSWORD` chỉ áp dụng khi seed không demo. Chỉ dùng cho dev/test | Ghi nhận |
+| I-013 | Low | Test | Widget test mock có thể trùng đường dẫn sai với code (đã xảy ra với `/audit`). Bắt buộc đối chiếu `docs/06-api.md` khi viết mock và có ít nhất một lần kiểm tra trình duyệt cho màn hình mới | Ghi nhận; I-013 áp dụng cho mọi màn hình mới |
 | I-012 | Low | Test | Widget test Packages từng lỗi do hai cây widget chồng nhau trong cùng test | Đã sửa, 12/12 đạt |
 
 Chưa có lỗi Critical nào được biết, nhưng nhiều khu vực chưa được kiểm thử trình duyệt nên danh sách này **chưa đầy đủ**.
