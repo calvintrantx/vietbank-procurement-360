@@ -4,6 +4,9 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Chặn thanh toán khi chưa nghiệm thu (28/11)
+- Yêu cầu thanh toán loại PARTIAL / FINAL / RETENTION trả 422 `ACCEPTANCE_REQUIRED` nếu mốc chưa có biên bản nghiệm thu ĐÃ CHẤP NHẬN (biên bản gắn đúng mốc hoặc biên bản chung của hợp đồng). ADVANCE, REFUND, ADJUSTMENT không bị chặn. Tắt được bằng cài đặt `payment.require_acceptance` = false. Test trong `ttms-contract.test.ts`, thông báo vi/en.
+
 ### PMO: Master Requirements Register và kế hoạch thực thi (28/11)
 - Thêm `pmo/` (nguồn dữ liệu CSV duy nhất + `generate.py`) sinh 7 file Excel (Register, Master Tracker, RTM, Roadmap, QA & Test, Risk & Issue, Release Checklist) và 2 file Word (Status & Execution Plan, Software Description & System Specification).
 - Register 251 yêu cầu, gồm 55 yêu cầu Menu Restructuring (REQ-MN-001…055) và 35 acceptance test AT-MN-01…35; ánh xạ R-045…R-079 (Admin Studio) và R-080…R-133 (Menu).
