@@ -5,7 +5,8 @@
 ## [Chưa phát hành] - v0.2 (đang làm)
 
 ### Gộp nhánh vào main (28/11, thread merge PR)
-- Merge theo thứ tự PR #1 (bộ cài), #2 (AI Copilot), #3 (Administration Studio), #4 (PMO), #5 (Menu MN-1). Migration không trùng số: 030 AI, 040 Studio, 050 Menu, 051 mới.
+- Đã merge theo thứ tự PR #1 (bộ cài), #2 (AI Copilot), #3 (Administration Studio), #4 (PMO), #5 (Menu MN-1), mỗi PR chỉ merge khi CI (backend + Flutter) xanh. Migration không trùng số: 030 AI, 040 Studio, 050–052 Menu. Backend sau khi gộp đủ: 308/308 test đạt.
+- PR #6: ký APK/AAB bằng keystore qua `VBP_KEYSTORE_*`; `release.yml` giải mã secret `VBP_KEYSTORE_BASE64` ra file tạm và xoá sau build (không có secret thì cảnh báo, ký bằng khoá debug).
 - Migration **052**: thêm `M17_STUDIO` (Administration Studio, `/studio`, quyền `config.read`) dưới Quản trị hệ thống; menu dự phòng phía client cũng có mục này. (Menu AI Copilot do migration 051 của nhánh Menu mở.)
 - Quyết định giữ nguyên: TTMS và PO là một (D-01, Q-17 đã đóng); ADR-001 giữ Modular Monolith (D-16).
 
