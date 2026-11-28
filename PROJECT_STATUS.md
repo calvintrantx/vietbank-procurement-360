@@ -88,7 +88,7 @@ Mã nguồn Flutter là một codebase cho cả 4 nền tảng, và tên ứng d
 | # | Vấn đề | Ảnh hưởng | Đề xuất |
 |:-:|---|---|---|
 | 1 | Logo dùng chữ VB (Calvin chốt 28/11), chưa có Brand Guidelines | Thấp: chỉ ảnh hưởng nhận diện | Không cần hành động; có guideline thì thay `BrandLogo` / `BrandColors` |
-| 2 | Ngưỡng 9 dải đã theo Calvin; số cấp duyệt và chức danh từng dải là giả định | Phê duyệt sai thẩm quyền nếu dùng thật | Calvin nêu số cấp / chức danh từng dải |
+| 2 | Ngưỡng 9 dải theo Calvin; cấp duyệt đặt tên Approver 1..5, số cấp mỗi dải là giả định | Phê duyệt sai thẩm quyền nếu dùng thật | Đổi qua màn hình cấu hình khi có quy chế thật |
 | 3 | Rate limit lưu trong bộ nhớ của 1 instance API | Không chính xác khi chạy nhiều instance | Dùng Redis khi mở rộng |
 | 4 | Token chỉ giữ trong bộ nhớ trình duyệt | Tải lại trang phải đăng nhập lại | Giai đoạn 2/6: cookie HttpOnly (Web), Keychain/Keystore (mobile) |
 | 5 | Chưa có kho mã nguồn (Git remote) | Khó cộng tác và theo dõi phiên bản | Gắn repo GitHub/GitLab nội bộ |

@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Bat buoc de goi REST API (ban release khong tu co quyen nay). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Vietbank Procurement 360"
         android:name="${applicationName}"
