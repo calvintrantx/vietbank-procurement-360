@@ -89,6 +89,46 @@ class _IntakeSlaPanelState extends State<IntakeSlaPanel> {
     await _run(() => api.post('/prs/$_id/sla/milestones/$code/complete', <String, dynamic>{}));
   }
 
+  Future<void> _skip(String code) async {
+    final reason = await askComment(context, title: context.tr('sla.skip'), required: true);
+    if (reason == null || !mounted) return;
+    final api = context.read<AppState>().api;
+    await _run(() => api.post('/prs/$_id/sla/milestones/$code/skip', {'reason': reason}));
+  }
+
+  Future<void> _requestPause() async {
+    final v = await showFormDialog(context, title: context.tr('sla.pause.request'), fields: [
+      FieldSpec('waiting_party', context.tr('sla.pause.party'), type: FieldType.select, required: true, options: [
+        for (final w in ['REQUESTOR', 'VENDOR', 'APPROVER', 'FINANCE', 'LEGAL', 'IT', 'BDA', 'OTHER']) (w, context.label(w)),
+      ]),
+      FieldSpec('reason', context.tr('sla.pause.reason'), type: FieldType.multiline, required: true, maxLength: 2000),
+      FieldSpec('start_date', context.tr('sla.pause.start'), type: FieldType.date),
+    ]);
+    if (v == null || !mounted) return;
+    if (v['reason']!.length < 5) {
+      showSnack(context, context.tr('common.invalid'), error: true);
+      return;
+    }
+    final api = context.read<AppState>().api;
+    await _run(() => api.post('/prs/$_id/sla/pauses', {
+      'waiting_party': v['waiting_party'],
+      'reason': v['reason'],
+      if (v['start_date'] != null) 'start_date': v['start_date'],
+    }));
+  }
+
+  Future<void> _decidePause(String pauseId, String decision) async {
+    final note = await askComment(context, title: context.tr('sla.pause.$decision'), required: decision == 'reject');
+    if (note == null || !mounted) return;
+    final api = context.read<AppState>().api;
+    await _run(() => api.post('/prs/$_id/sla/pauses/$pauseId/decision', {'decision': decision, if (note.isNotEmpty) 'note': note}));
+  }
+
+  Future<void> _endPause(String pauseId) async {
+    final api = context.read<AppState>().api;
+    await _run(() => api.post('/prs/$_id/sla/pauses/$pauseId/end', <String, dynamic>{}));
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AppState>().user!;
@@ -196,8 +236,38 @@ class _IntakeSlaPanelState extends State<IntakeSlaPanel> {
                     title: Text('${m['seq']}. ${isVi ? m['name_vi'] : m['name_en']}'),
                     subtitle: Text('${context.tr('sla.target')}: ${m['target_days']} · ${context.tr('sla.elapsed')}: ${m['elapsed_days'] ?? 0}'),
                     trailing: canReview && open && m['status'] != 'DONE' && m['status'] != 'SKIPPED'
-                        ? TextButton(key: Key('ms-done-${m['code']}'), onPressed: _busy ? null : () => _complete(m['code'] as String), child: Text(context.tr('sla.complete')))
+                        ? Row(mainAxisSize: MainAxisSize.min, children: [
+                            TextButton(key: Key('ms-done-${m['code']}'), onPressed: _busy ? null : () => _complete(m['code'] as String), child: Text(context.tr('sla.complete'))),
+                            TextButton(key: Key('ms-skip-${m['code']}'), onPressed: _busy ? null : () => _skip(m['code'] as String), child: Text(context.tr('sla.skip'))),
+                          ])
                         : null,
+                  ),
+                const Divider(),
+                Row(
+                  children: [
+                    Expanded(child: Text(context.tr('sla.pauses'), style: const TextStyle(fontWeight: FontWeight.w700))),
+                    if (canEdit && open) TextButton.icon(key: const Key('pause-request'), onPressed: _busy ? null : _requestPause, icon: const Icon(Icons.pause_circle_outline, size: 18), label: Text(context.tr('sla.pause.request'))),
+                  ],
+                ),
+                if ((sla['pauses'] as List).isEmpty) Text(context.tr('common.empty'), style: Theme.of(context).textTheme.bodySmall),
+                for (final pz in (sla['pauses'] as List).cast<Map>())
+                  ListTile(
+                    key: Key('pause-${pz['id']}'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Tag(context.label(pz['status'] as String), status: switch (pz['status']) { 'APPROVED' => 'APPROVED', 'REJECTED' => 'REJECTED', _ => 'SUBMITTED' }),
+                    title: Text('${context.label(pz['waiting_party'] as String)} · ${pz['reason']}'),
+                    subtitle: Text('${pz['start_date']}${pz['end_date'] != null ? ' › ${pz['end_date']}' : ''} · ${pz['requested_by_name']}'),
+                    trailing: !open
+                        ? null
+                        : pz['status'] == 'PENDING' && canReview && pz['requested_by'] != user.id
+                            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                                TextButton(key: Key('pause-approve-${pz['id']}'), onPressed: _busy ? null : () => _decidePause(pz['id'] as String, 'approve'), child: Text(context.tr('sla.pause.approve'))),
+                                TextButton(key: Key('pause-reject-${pz['id']}'), onPressed: _busy ? null : () => _decidePause(pz['id'] as String, 'reject'), child: Text(context.tr('sla.pause.reject'))),
+                              ])
+                            : pz['status'] == 'APPROVED' && pz['end_date'] == null && canEdit
+                                ? TextButton(key: Key('pause-end-${pz['id']}'), onPressed: _busy ? null : () => _endPause(pz['id'] as String), child: Text(context.tr('sla.pause.end')))
+                                : null,
                   ),
               ],
             ),

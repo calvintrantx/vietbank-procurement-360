@@ -463,4 +463,41 @@ void main() {
     await pumpScreen(tester, stateFor(f, ['task.read']), const AssignmentsScreen());
     expect(find.byKey(const Key('ho-add')), findsNothing);
   });
+
+  testWidgets('SLA pauses: another user approves a pending pause, requester cannot; approved pause can be ended', (tester) async {
+    Map<String, dynamic> pr(String requester) => {
+      'id': 'pr1', 'status': 'RFQ', 'version': 2,
+      'intake': {'checklist': {'items': [], 'missing_mandatory': 0}, 'latest_decision': null},
+      'sla': {
+        'milestones': [],
+        'pauses': [
+          {'id': 'z1', 'status': 'PENDING', 'waiting_party': 'VENDOR', 'reason': 'Chờ NCC bổ sung báo giá', 'start_date': '2026-11-20', 'end_date': null, 'requested_by': requester, 'requested_by_name': 'A'},
+          {'id': 'z2', 'status': 'APPROVED', 'waiting_party': 'LEGAL', 'reason': 'Chờ ý kiến pháp chế', 'start_date': '2026-11-10', 'end_date': null, 'requested_by': 'ux', 'requested_by_name': 'B'},
+        ],
+        'summary': {'total_lead_time_days': 5, 'target_total_days': 7, 'compliance_pct': null, 'overdue_count': 0},
+      },
+    };
+    final f = Fake({
+      'POST /prs/pr1/sla/pauses/z1/decision': (_, _) => pr('ux'),
+      'POST /prs/pr1/sla/pauses/z2/end': (_, _) => pr('ux'),
+    });
+    await pumpScreen(tester, stateFor(f, ['pr.read', 'pr.transition', 'pr.update']), SingleChildScrollView(child: IntakeSlaPanel(pr: pr('ux'), onChanged: (_) {})));
+    expect(find.byKey(const Key('pause-request')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('pause-approve-z1')));
+    await tester.tap(find.byKey(const Key('pause-approve-z1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xác nhận'));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/prs/pr1/sla/pauses/z1/decision').single.$3, {'decision': 'approve'});
+    await tester.ensureVisible(find.byKey(const Key('pause-end-z2')));
+    await tester.tap(find.byKey(const Key('pause-end-z2')));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/prs/pr1/sla/pauses/z2/end').length, 1);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    // người yêu cầu (u1) không được tự duyệt: nút duyệt bị ẩn
+    await pumpScreen(tester, stateFor(f, ['pr.read', 'pr.transition', 'pr.update']), SingleChildScrollView(child: IntakeSlaPanel(pr: pr('u1'), onChanged: (_) {})));
+    expect(find.byKey(const Key('pause-approve-z1')), findsNothing);
+  });
 }

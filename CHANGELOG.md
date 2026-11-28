@@ -19,6 +19,7 @@
 - Migration 003–009 (kế hoạch, hợp đồng, tiếp nhận, SLA, phân công, danh mục, thông báo, KPI, phân tích & báo cáo, loại gói mua sắm). Changelog đầy đủ của v0.2 sẽ hoàn thiện khi đóng gói.
 
 ### Thêm mới (giao diện Flutter)
+- SLA: tạm dừng (yêu cầu, duyệt / từ chối, kết thúc) và bỏ qua mốc ngay trong chi tiết PR.
 - Màn hình Bàn giao & Khối lượng (quyền `pr.assign`): danh sách bàn giao, tạo bàn giao, xác nhận đã nhận, hoàn nguyên, bảng khối lượng công việc theo người.
 - Chi tiết PR: panel Tiếp nhận hồ sơ (checklist, thêm mục, đổi trạng thái, 4 quyết định tiếp nhận) và SLA theo mốc (tổng quan, hoàn thành mốc); 7 thông báo lỗi nghiệp vụ có bản Việt / Anh.
 - Thêm / sửa / khoá người dùng (quyền `user.manage`); chỉ sửa vai trò khi người dùng có đúng 1 vai trò.
