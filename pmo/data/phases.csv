@@ -1,0 +1,11 @@
+﻿Phase,Name,Objective,Depends on,Exit criteria
+Phase 1,Requirements Reconciliation & Architecture Review,"Một Register duy nhất, kiến trúc mục tiêu, ADR, NFR đề xuất",—,Register được Calvin xác nhận; ADR modular monolith → microservices theo giai đoạn
+Phase 2,Core System Completion & Defect Remediation,"Đóng lỗ hổng nghiệp vụ lõi PR → Closed, sửa DEF-001/002/004, merge PR #1",Phase 1,Luồng PR → TTMS → HĐ → Nghiệm thu → Thanh toán → Closed chạy E2E trên trình duyệt
+Phase 3,Low-code/No-code & Configuration Platform,"Configuration Governance, Dynamic Field, Role/Permission Studio, Master Data, rồi Workflow Builder",Phase 2 (một phần),Cấu hình có Draft→Approve→Publish→Rollback; test đạt
+Phase 4,"Automation, SLA, KPI & Reporting","Automation Engine, XLSX/PDF export, Gantt/Calendar, báo cáo đủ danh mục",Phase 3 (governance),Báo cáo đối chiếu số liệu; job có retry/idempotency
+Phase 5,Enterprise Architecture & Integration,"Event bus/outbox, Integration Hub, SMTP, SSO/AD, OpenAPI chính thức, tách service thí điểm","Phase 1, Phase 4",SMTP/SSO hoạt động ở môi trường thử; 1 service tách thí điểm
+Phase 6,AI Copilot & Business-specific AI,"Merge PR #2, provider được duyệt, AI Studio, trợ lý nghiệp vụ",Phase 2; quyết định provider,LLM thật được duyệt; bộ câu hỏi đánh giá đạt ngưỡng
+Phase 7,Full System Integration,"Ghép các nhánh, hồi quy toàn hệ thống, UX tối/hẹp",Phase 2–6,Hồi quy toàn bộ đạt trên main
+Phase 8,"Security, Performance & Quality Assurance","Pentest/ZAP, tải/đồng thời, backup/restore, coverage",Phase 7,Không còn Critical/High; NFR đạt ngưỡng duyệt
+Phase 9,Cross-platform Build & Testing,"Windows ký số, Android ký, iOS TestFlight, Web HTTPS",Phase 7; chứng thư/tài khoản,4 nền tảng cài & chạy luồng chính
+Phase 10,"Installation, UAT & Final Delivery","Triển khai máy chủ, UAT, tài liệu, bàn giao","Phase 8, Phase 9; hạ tầng",Biên bản UAT; Release checklist đạt; Production Ready

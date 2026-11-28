@@ -43,3 +43,11 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 - Backend: `tsc` sạch; 232/232 test (22 file) đạt, gồm test mới cho 9 dải và biên bao gồm.
 - Frontend: `flutter analyze` sạch; 23/23 test đạt.
 - Chưa chạy lại Docker E2E và CI sau thay đổi này (CI sẽ chạy khi push).
+
+## Rà soát PMO/QA 28/11/2026 (chạy lại độc lập, Linux, Node 22, PostgreSQL 16 cục bộ)
+- main 836250d: `npm run typecheck` sạch; `npx vitest run` 232/232 (22 file) đạt.
+- feature/ai-copilot 7998a3b (PR #2): typecheck sạch; 262/262 (25 file) đạt.
+- feature/admin-studio 43be887 (PR #3): typecheck sạch; 263/263 (25 file) đạt.
+- Coverage backend (main cf6faf5): lines 84,76%, statements 79,18%, branches 70,05%, functions 89,77%.
+- `npm audit --omit=dev`: 0 lỗ hổng.
+- **Không chạy lại**: Flutter (không có SDK trong môi trường rà soát), E2E Playwright, Docker E2E, bộ cài Windows/Android. 35 acceptance test Menu (AT-MN-01…35) chưa chạy.

@@ -1,0 +1,22 @@
+﻿ID,Type,Topic,Earlier requirement,Later requirement,Resolution (effective),Requirement IDs,Needs Calvin
+C-01,Superseded,Chữ ký số cho phê duyệt,MP§5: bảo toàn chữ ký số; phê duyệt điện tử,"CR 28/11: stamp tên + ngày giờ, phiếu ký tay",Phê duyệt dùng stamp + phiếu ký tay; vẫn bảo toàn chữ ký số trên tài liệu tải lên,REQ-CP-024 → REQ-CP-023; REQ-SE-014,Pháp chế xác nhận (Q-14)
+C-02,Conflict,AI tuỳ chọn vs AI tích hợp sẵn,MP§8: AI tùy chọn,STR§11: tích hợp sẵn AI Copilot Framework,Framework AI là bắt buộc (Mandatory); việc bật AI là tuỳ chọn cấu hình; core chạy khi AI tắt. Không hạ thành Optional,REQ-AI-*,Không
+C-03,Conflict,Modular vs Microservices,MP§1: modular architecture,"STR§7: Microservices, không chia nhỏ máy móc, không viết lại nếu chưa chứng minh","Giữ Modular Monolith, lập lộ trình tách theo giai đoạn (Phase 5)",REQ-EA-001; REQ-EA-002,Có (Q-03)
+C-04,Superseded,Lộ trình 7 giai đoạn,MP§13: 7 Phase,REC§8: 10 Phase,Dùng 10 Phase; ánh xạ GĐ1–2 cũ vào Phase 1–2,—,Không
+C-05,Conflict,Quyền Admin,MP§2: Admin không mặc nhiên đọc hồ sơ mật/phê duyệt,"CR 27/11: SUPER_ADMIN toàn quyền, Director toàn quyền","Áp dụng CR 27/11 cho SUPER_ADMIN (vai trò riêng), ADMIN thường vẫn bị chặn; đề xuất kiểm soát bù",REQ-SE-007,Có (Q-02)
+C-06,Duplicate,Custom Roles,MP§2 Custom Roles; REC§5C Custom Roles; REC§5H Custom Roles; STR§4 Dynamic Roles,—,Gộp vào một yêu cầu,REQ-LC-006,Không
+C-07,Duplicate,Approval Matrix Builder,MP§3 Approval Matrix tuỳ chỉnh; CR 28/11 ma trận 5 cấp; STR§2 Approval Matrix Builder; REC§5C,—,Gộp vào REQ-CP-022 (Builder là UI cấu hình của cùng ma trận),REQ-CP-022,Không
+C-08,Duplicate,Dashboard/Report Builder,MP§7 Custom Report Builder; REC§5B; STR§2 Dashboard/Report Builder,—,"Gộp: REQ-MP-018 (Dashboard), REQ-MP-019 (Report)",REQ-MP-018; REQ-MP-019,Không
+C-09,Duplicate,Notification/Email Builder,MP§8; ADV§G; STR§2,—,"Gộp: REQ-LC-013, REQ-LC-014",REQ-LC-013; REQ-LC-014,Không
+C-10,Duplicate,Administration Studio,STR§2 Low-code Studio; STR§15 Centralized Studio; REC§5C,—,Một Administration Studio chứa các Studio con,REQ-LC-001,Không
+C-11,Clarified,TTMS và PO,MP§3: TTMS/PO/Contract,CR 27/11: TTMS chính là PO,TTMS = PO (một đối tượng),REQ-CP-018,Không
+C-12,Unclear,Quy chế biểu quyết HĐQLMS,ADV§E: 5 thành viên,—,Đã làm theo giả định 5 ghế; cần quy chế thật,REQ-CP-021,Có (Q-01)
+C-13,Unclear,Định nghĩa baseline Savings / Cost Avoidance,MP§7: baseline rõ ràng,—,Cần định nghĩa chính thức,REQ-CP-036,Có (Q-11)
+C-14,Unclear,Ngưỡng NFR,STR§17: đề xuất ngưỡng đo được,—,Đề xuất ngưỡng trong Q-09,REQ-EA-015,Có (Q-09)
+C-15,Conditional,"Hybrid, Kubernetes/OpenShift, CRM, BPM/Core Banking/LOS","STR§10, §13, §14: 'nếu phù hợp/được phê duyệt/theo nhu cầu'",—,"Ghi Optional (có điều kiện) đúng theo nguyên văn, không phải hạ cấp",REQ-EA-011; REQ-EA-014; REQ-IN-009; REQ-IN-010,Không
+C-16,Count,Số file xlsx bàn giao,Ghi chú điều phối: 8 xlsx,"REC§16: 7 xlsx (mục 1,2,4,5,6,7,8) + 2 docx",Tạo đúng 7 xlsx + 2 docx theo REC§16,REQ-PM-002,Không
+C-17,Conflict,TTMS và PO,DECISION_LOG D-01: TTMS chính là PO,"Menu §23: TTMS là hồ sơ trình, PO là đơn đặt hàng; không bắt buộc 1-1; có PO con","Áp dụng đặc tả mới (D-10: yêu cầu mới nhất); thêm thực thể PO, migration giữ dữ liệu TTMS cũ",REQ-MN-023; REQ-MN-024; REQ-CP-014,Có (Q-17)
+C-18,Conflict,Gói mua sắm,DECISION_LOG D-03: Gói mua sắm là phân loại (package_types),Menu §29: Gói là đối tượng tổng hợp liên kết PR/TTMS/PO/HĐ/Vendor; phân biệt gói kế hoạch và gói thực hiện,"Giữ package_types làm ""Loại gói""; thêm thực thể Gói mua sắm liên kết nhiều-nhiều",REQ-MN-029…034,Không
+C-19,Change,Thứ tự menu,Sidebar hiện tại theo vai trò,"Menu §2: 8 menu đầu theo thứ tự bắt buộc, menu cấu hình được",Theo đặc tả mới,REQ-MN-002,Không
+C-20,Conflict,iOS,"DECISION_LOG D-15 (đề xuất): tạm không làm iOS, iPhone dùng web","Menu AT-MN-35: kiểm thử Windows, Web, iOS và Android","Chờ Calvin; trong lúc chờ, iOS kiểm bằng bản web",REQ-MN-055; REQ-XP-*,Có (Q-16)
+C-21,Duplicate,Dynamic Fields,"REQ-LC-005 (Strategic, R-051)",Menu §48 Dynamic Field & Form Configuration,"Gộp: REQ-MN-048 phụ thuộc REQ-LC-005, không làm hai lần",REQ-LC-005; REQ-MN-048,Không

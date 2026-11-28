@@ -1,0 +1,29 @@
+﻿ID,Area,Check item,Gate (Must/Should),Status,Evidence,Related
+RC-01,Yêu cầu,Master Requirements Register được Calvin xác nhận,Must,In Progress,pmo/data/requirements.csv,REQ-PM-002
+RC-02,Yêu cầu,Mọi yêu cầu Mandatory đạt Verified hoặc Deferred – Approved,Must,Not Started,Dashboard Register,—
+RC-03,Chất lượng,Không còn lỗi Critical/High mở,Must,Failed,"DEF-001, DEF-002, DEF-006 (High) đang mở",risks.csv
+RC-04,Chất lượng,Backend test 100% đạt trên main,Must,Passed,232/232 trên main 836250d (chạy lại 28/11),—
+RC-05,Chất lượng,Flutter test + analyze đạt,Must,Passed,CI 46120957173 xanh (28/11),—
+RC-06,Chất lượng,E2E trình duyệt luồng ghi chính đạt,Must,Not Started,—,RSK-001
+RC-07,Chất lượng,Coverage logic nghiệp vụ ≥ 80%,Must,In Progress,"Lines 84,76%; branches 70,05%; master 69,9%",REQ-PM-003
+RC-08,Chất lượng,Hồi quy toàn hệ thống sau merge các nhánh,Must,Not Started,—,Phase 7
+RC-09,Bảo mật,Pentest/ZAP không còn High; quét phụ thuộc và container,Must,Not Started,Chỉ npm audit backend,REQ-SE-029
+RC-10,Bảo mật,"TLS bật, chỉ HTTPS",Must,Blocked,BLK-001,REQ-SE-017
+RC-11,Bảo mật,Secret trong vault/biến môi trường Prod; không secret trong repo,Must,In Progress,config.ts,REQ-SE-022
+RC-12,Bảo mật,ClamAV bật và kiểm thử,Must,Not Started,—,RSK-010
+RC-13,Bảo mật,Quyết định SUPER_ADMIN + MFA bắt buộc,Must,Not Started,Q-02,REQ-SE-007
+RC-14,Hiệu năng,NFR được duyệt và đạt,Must,Not Started,Q-09,REQ-EA-015
+RC-15,Vận hành,"Backup/Restore thử thành công, đo RPO/RTO",Must,Not Started,—,REQ-SE-026
+RC-16,Vận hành,Nâng cấp từ bản trước và rollback thử thành công,Must,In Progress,Nâng cấp Docker OK; rollback chưa,REQ-XP-010
+RC-17,Vận hành,"Monitoring/log tập trung, cảnh báo",Should,Not Started,—,REQ-EA-009
+RC-18,Nền tảng,"Windows Setup.exe ký số, cài/gỡ trên máy sạch",Must,Blocked,BLK-002,REQ-XP-001
+RC-19,Nền tảng,"Android APK/AAB ký, cài trên thiết bị thật",Must,Blocked,BLK-003,REQ-XP-005
+RC-20,Nền tảng,iOS TestFlight,Must,Blocked,BLK-004,REQ-XP-006
+RC-21,Nền tảng,Web HTTPS trên máy chủ nội bộ,Must,Blocked,BLK-001,REQ-XP-003
+RC-22,Nghiệp vụ,"Hạn mức phê duyệt, KPI, baseline thật được nạp",Must,Blocked,BLK-006; RSK-008,Q-01; Q-11
+RC-23,Nghiệp vụ,Email thật qua hộp thư được duyệt,Must,Blocked,BLK-005,REQ-IN-006
+RC-24,Thương hiệu,Logo chính thức tại Login/Splash/Dashboard/Icon/báo cáo; Designed by Calvin Tran,Must,In Progress,Credit đạt; logo tạm,REQ-UX-001; REQ-UX-002
+RC-25,Tài liệu,"User Manual, Admin Manual, Technical docs, Master Software Description cập nhật",Must,In Progress,pmo/output docx; USER_MANUAL cũ,REQ-XP-011..014
+RC-26,UAT,Biên bản UAT ký bởi Phòng Mua sắm,Must,Not Started,—,REQ-PM-005
+RC-27,Pháp lý,Pháp chế xác nhận stamp/phiếu ký tay,Should,N/A,"Không cần (DECISION_LOG D-11, Calvin 28/11)",REQ-CP-023
+RC-28,Release,Production deployment được phê duyệt,Must,Not Started,—,—

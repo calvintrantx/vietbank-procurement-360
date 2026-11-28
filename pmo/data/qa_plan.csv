@@ -1,0 +1,46 @@
+﻿ID,Activity,Scope,Status,Evidence / Plan,Owner
+QA-01,Unit + API test backend,"Toàn bộ module backend (vitest, PostgreSQL thật)",Passed,main 836250d 232/232; PR #2 262/262; PR #3 263/263 (chạy lại 28/11),PMO/QA
+QA-02,Typecheck,backend tsc --noEmit,Passed,"main, PR #2, PR #3 sạch",PMO/QA
+QA-03,Flutter analyze + widget test,frontend,Not Started,Không có Flutter SDK trong môi trường PMO; dựa vào CI (xanh trên main),Core
+QA-04,E2E trình duyệt luồng ghi chính,Kế hoạch›PR›…›Thanh toán›Closed (T-QA-001),Not Started,Chưa có kịch bản luồng ghi đầy đủ,PMO/QA
+QA-05,Kiểm thử phân quyền / IDOR,"Scope 404, maker-checker, SoD",In Progress,"security.test, rbac test đạt; chưa thử trên UI mọi vai trò",Core
+QA-06,Hồi quy sau merge,"PR #1, #2, #3, Menu (T-QA-002)",Not Started,Sau merge,PMO/QA
+QA-07,Hiệu năng / tải,NFR (Q-09),Not Started,Chờ duyệt ngưỡng NFR và môi trường UAT,PMO/QA
+QA-08,Pentest / quét bảo mật,"OWASP ASVS, SAST/DAST",Not Started,npm audit prod 0 lỗ hổng; chưa pentest,Security
+QA-09,Kiểm thử đa nền tảng,"Windows, Web, Android, iOS",In Progress,Windows: Calvin cài và đăng nhập v0.2; Android APK chưa thử trên máy; iOS chưa build,Delivery
+QA-10,UAT,Người dùng Phòng Mua sắm,Blocked,Chưa có máy chủ UAT (BLK-001),PMO/QA
+AT-MN-01,Menu đúng thứ tự yêu cầu,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-002; REQ-MN-054; REQ-MN-055,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-02,Tạo và điều chỉnh cơ cấu tổ chức,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-005,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-03,Tạo Dynamic Fields,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-048,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-04,Tạo Excel Template,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-009,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-05,Import Excel chuẩn và không chuẩn,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-009,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-06,Bóc tách ngân sách đến từng Line Item,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-006; REQ-MN-007; REQ-MN-008,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-07,Phân tích ngân sách đa chiều,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-010,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-08,Tạo TTNS/PR chính,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-012,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-09,Tạo và phân bổ PR con,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-013,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-10,Tạo RFx từ PR,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-015; REQ-MN-016; REQ-MN-017,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-11,Tạo RFx khảo sát độc lập,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-015,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-12,Lựa chọn Vendor đủ điều kiện,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-018; REQ-MN-042,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-13,Quản lý nhiều phiên bản báo giá,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-020,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-14,So sánh báo giá,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-021,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-15,Hợp nhất nhiều PR vào TTMS,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-024,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-16,Một PR tạo nhiều PO,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-023; REQ-MN-024; REQ-MN-025,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-17,Phê duyệt TTMS/PO,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-027; REQ-MN-028,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-18,Quản lý gói mua sắm dự án,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-029; REQ-MN-030; REQ-MN-031; REQ-MN-033,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-19,Truy xuất PR/PO từ gói mua sắm,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-032; REQ-MN-034,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-20,Quản lý hợp đồng tự động gia hạn,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-036,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-21,Cảnh báo Renewal Notice Deadline,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-036,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-22,Preview hợp đồng PDF đã ký,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-037,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-23,Tạo Payment Schedule,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-038,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-24,Thanh toán từng phần,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-039,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-25,Planned vs Actual Payment,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-040,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-26,Dự báo dòng tiền,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-040,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-27,Tổng hợp Vendor History,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-043,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-28,Dashboard Show/Hide,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-003,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-29,Dashboard Drag-and-drop,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-003,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-30,Drill-down đến dữ liệu nguồn,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-003; REQ-MN-050,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-31,Kiểm soát không tính trùng ngân sách,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-008; REQ-MN-013; REQ-MN-034; REQ-MN-050; REQ-MN-051,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-32,Kiểm soát không tính trùng Savings,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-026; REQ-MN-051,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-33,Kiểm tra phân quyền,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-052,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-34,Kiểm tra AI Data Governance,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-044; REQ-MN-053,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-35,"Windows, Web, iOS và Android",Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-055,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA

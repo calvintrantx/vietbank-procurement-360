@@ -17,3 +17,28 @@
 | D-13 | 28/11/2026 | Logo: không cần logo chính thức. Dùng chữ **VB** trắng trong khung vàng trên nền xanh Blue (hiện đã là `BrandLogo`), hoặc chỉ chữ VB trắng. Thay yêu cầu "logo chính thức" | Calvin (28/11) |
 | D-14 | 28/11/2026 | Approval Matrix mặc định đổi sang **9 dải**: ≤50 triệu, ≤100 triệu, ≤200 triệu, ≤300 triệu, ≤500 triệu, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ. Biên là **bao gồm** (đúng 50 triệu thuộc dải ≤50 triệu). Số cấp duyệt mỗi dải (1,1,2,2,2,2,3,4,5) và chức danh là GIẢ LẬP vì Calvin chưa nêu, chỉnh qua màn hình cấu hình (Maker-Checker, audit). CSDL đã có ma trận cũ không tự đổi, phải đề xuất thay đổi qua màn hình cấu hình | Calvin (28/11), phần số cấp là giả định |
 | D-15 | 28/11/2026 | Tạm không làm iOS (Apple Developer 99 USD/năm); iPhone dùng bản web. Android: keystore tự tạo miễn phí. Windows: chưa có chứng chỉ ký thì cài được nhưng Windows cảnh báo | Đề xuất của Claude, chờ Calvin xác nhận |
+
+
+## Câu hỏi chờ quyết định (Q-xx, chưa phải quyết định)
+
+Nguồn: `pmo/data/decisions.csv`. Khi Calvin trả lời, thêm dòng D-nn ở bảng trên và đổi trạng thái câu hỏi.
+
+| ID | Câu hỏi | Khuyến nghị | Trạng thái |
+|---|---|---|---|
+| Q-01 | Xác nhận số cấp duyệt và chức danh cho từng dải trong Approval Matrix 9 dải (DECISION_LOG D-14) | Gửi quy chế thẩm quyền; UAT có thể dùng tạm ngưỡng giả lập | Chờ Calvin |
+| Q-02 | SUPER_ADMIN có giữ toàn quyền? Có bắt buộc MFA và tạo tài khoản demo? | Giữ theo CR 27/11 nhưng bắt buộc MFA, break-glass có lý do, cảnh báo Auditor; không tạo tài khoản demo SUPER_ADMIN | Chờ Calvin |
+| Q-03 | Chấp thuận kiến trúc: Modular Monolith hiện tại + tách service theo giai đoạn (strangler), không viết lại | Theo giai đoạn: tách Notification/Automation, Document, AI, Integration trước | Chờ Calvin |
+| Q-04 | Thứ tự bàn giao Low-code (không bỏ yêu cầu, chỉ sắp thứ tự) | Đợt 1: Config Governance, Dynamic Field, Role/Permission, Master Data, Notification/SLA/KPI config; Đợt 2: Visual Workflow Builder, Form Builder, Document Template | Chờ Calvin |
+| Q-05 | Hạ tầng: cấu hình máy chủ/VM, tên miền nội bộ, chứng chỉ TLS, môi trường UAT/Prod/DR | On-prem VM Linux + Docker Compose cho UAT; HA/DR theo quy chuẩn CNTT | Chờ Calvin |
+| Q-06 | Mua chứng thư ký mã Windows, keystore Android, Apple Developer Account | Mua đứng tên Vietbank; UAT nội bộ tạm dùng bản chưa ký | Chờ Calvin |
+| Q-07 | Cấp hộp thư muasam@ / hoidongquanlymuasam@ và SMTP/Graph | SMTP relay nội bộ, chỉ gửi nội bộ | Chờ Calvin |
+| Q-08 | Chọn AI provider (on-prem LLM hay dịch vụ được duyệt) | Release 1 bật User Guide dạng truy xuất; chọn on-prem LLM cho Phase 6 | Chờ Calvin |
+| Q-09 | Duyệt ngưỡng NFR đề xuất (p95 API < 500 ms, 200 người dùng đồng thời, Availability 99,5%, RPO 15 phút, RTO 4 giờ) | Duyệt làm ngưỡng UAT, điều chỉnh theo quy mô thật | Chờ Calvin |
+| Q-10 | Logo chính thức + Brand Guidelines | Dùng chữ VB trắng trong khung vàng trên nền xanh; không cần logo chính thức | Đã quyết (DECISION_LOG D-13) |
+| Q-11 | Xác nhận chỉ tiêu KPI, trọng số, định nghĩa baseline savings | Phòng Mua sắm xác nhận trước UAT | Chờ Calvin |
+| Q-12 | Có cần dashboard theo chiều Loại gói? | Đặc tả Menu yêu cầu dashboard và lọc theo gói mua sắm | Đã bao hàm (đặc tả Menu §3.5, §33) |
+| Q-13 | Review và merge PR #1 (bộ cài Windows) và PR #2 (AI Copilot) vào main | Merge PR #1 sau khi cài thử bản mới; PR #2 sau review, AI vẫn tắt mặc định | Chờ Calvin |
+| Q-14 | Pháp chế xác nhận stamp + phiếu ký tay thay chữ ký số | Không cần Pháp chế xác nhận; in để ký tay hoặc dùng stamp họ tên + thời gian | Đã quyết (DECISION_LOG D-11) |
+| Q-15 | Cung cấp thông tin hệ thống đích (AD/SSO, ERP, HRM, Finance, Data Warehouse) | Cung cấp AD/SSO trước (bảo mật), các hệ thống khác Phase 5 | Chờ Calvin |
+| Q-16 | Xác nhận tạm không làm iOS (DECISION_LOG D-15 đang chờ) trong khi đặc tả Menu AT-MN-35 yêu cầu kiểm thử Windows, Web, iOS và Android | B cho UAT; A trước Production nếu cần app iOS | Chờ Calvin |
+| Q-17 | Đặc tả Menu §23 tách TTMS (hồ sơ trình) và PO (đơn đặt hàng), không bắt buộc 1-1; trước đây DECISION_LOG D-01 "TTMS chính là PO". Áp dụng đặc tả mới? | A (yêu cầu mới nhất của Calvin, theo DECISION_LOG D-10); migration giữ nguyên dữ liệu cũ | Đang áp dụng khuyến nghị A, chờ Calvin xác nhận |

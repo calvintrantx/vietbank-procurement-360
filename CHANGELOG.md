@@ -4,6 +4,12 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### PMO: Master Requirements Register và kế hoạch thực thi (28/11)
+- Thêm `pmo/` (nguồn dữ liệu CSV duy nhất + `generate.py`) sinh 7 file Excel (Register, Master Tracker, RTM, Roadmap, QA & Test, Risk & Issue, Release Checklist) và 2 file Word (Status & Execution Plan, Software Description & System Specification).
+- Register 251 yêu cầu, gồm 55 yêu cầu Menu Restructuring (REQ-MN-001…055) và 35 acceptance test AT-MN-01…35; ánh xạ R-045…R-079 (Admin Studio) và R-080…R-133 (Menu).
+- Thêm `SECURITY_REVIEW.md`, `MASTER_EXECUTION_PLAN.md`, `RISK_REGISTER.md`, `PLATFORM_COMPATIBILITY.md`; cập nhật các tài liệu điều hành. Không đổi mã ứng dụng.
+- Chạy lại kiểm thử: main 836250d 232/232, nhánh AI 262/262, nhánh Admin Studio 263/263, npm audit production 0 lỗ hổng.
+
 ### Approval Matrix 9 dải, bỏ chờ Pháp chế (28/11)
 - Ma trận PR mặc định mới (chỉ nạp khi bảng trống): 9 dải ≤50tr, ≤100tr, ≤200tr, ≤300tr, ≤500tr, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ với 1,1,2,2,2,2,3,4,5 cấp (số cấp là giả lập). **Đổi quy tắc biên**: dải là "≤ ngưỡng" (bao gồm), trước đây loại trừ ngưỡng trên. Cơ sở dữ liệu đã có ma trận cũ giữ nguyên, đổi qua màn hình cấu hình.
 - Test cập nhật: unit biên bao gồm, test seed 9 dải, test thêm cấp ở dải >2 tỷ, test PR đổi ngân sách 1,5 tỷ để còn 3 cấp.
