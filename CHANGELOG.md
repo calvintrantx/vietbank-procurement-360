@@ -41,6 +41,9 @@
 - Tài liệu: `docs/11-enterprise-gap-analysis.md` (35 yêu cầu R-045…R-079), `docs/12-architecture-roadmap.md` (9 sơ đồ), `docs/13-administration-studio.md`, `docs/adr/ADR-001…004`, `docs/test-reports/admin-studio-phase-a.md`.
 - Test: 17 unit + 14 API mới; toàn bộ backend **261/261 đạt**. Chưa làm: giao diện Studio (Flutter), Form Builder, Workflow canvas, Role Builder.
 
+### Chặn thanh toán khi chưa nghiệm thu (28/11)
+- Yêu cầu thanh toán loại PARTIAL / FINAL / RETENTION trả 422 `ACCEPTANCE_REQUIRED` nếu mốc chưa có biên bản nghiệm thu ĐÃ CHẤP NHẬN (biên bản gắn đúng mốc hoặc biên bản chung của hợp đồng). ADVANCE, REFUND, ADJUSTMENT không bị chặn. Tắt được bằng cài đặt `payment.require_acceptance` = false. Test trong `ttms-contract.test.ts`, thông báo vi/en.
+
 ### AI Copilot (28/11, nhánh `feature/ai-copilot`)
 - Đánh giá khả thi, so sánh provider, kiến trúc, phân kỳ, blocker: `docs/10-ai-copilot.md`.
 - Migration 030 (bảng `ai_*`, `ai_requests` append-only). AI **tắt mặc định**; khi bật chỉ có Hướng dẫn sử dụng.

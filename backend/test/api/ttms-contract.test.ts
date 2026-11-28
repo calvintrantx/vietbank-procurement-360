@@ -396,6 +396,23 @@ describe('Contract, payment milestones and payments', () => {
     const after = (await ctx.api('buyer1', 'GET', `${D}/contract/${contract.id}`)).body;
     expect(after.lines[0]).toMatchObject({ received: '6.000', remaining: '4.000' });
     expect(after.deliveries.map((x: any) => x.status).sort()).toEqual(['CANCELLED', 'RECORDED']);
+    // chặn thanh toán khi mốc chưa nghiệm thu: mốc 2 chưa có biên bản đã chấp nhận
+    const m2Id = contract.milestones[1].id;
+    const pay = { payment_type: 'PARTIAL', request_date: isoDate(0), amount: '1000' };
+    const blocked = await ctx.api('buyer1', 'POST', `${CT}/milestones/${m2Id}/payments`, pay);
+    expect(blocked.status, JSON.stringify(blocked.body)).toBe(422);
+    expect(blocked.body.error.code).toBe('ACCEPTANCE_REQUIRED');
+    // hoàn tiền không bị chặn bởi nghiệm thu (bị chặn vì lý do khác)
+    expect((await ctx.api('buyer1', 'POST', `${CT}/milestones/${m2Id}/payments`, { ...pay, payment_type: 'REFUND' })).body.error.code).toBe('REFUND_EXCEEDS_PAID');
+    // tắt cài đặt thì yêu cầu được tạo, rồi huỷ để không ảnh hưởng bước đóng hợp đồng
+    await ctx.pool.query(`UPDATE system_settings SET value = 'false'::jsonb WHERE key = 'payment.require_acceptance'`);
+    const allowed = await ctx.api('buyer1', 'POST', `${CT}/milestones/${m2Id}/payments`, pay);
+    await ctx.pool.query(`UPDATE system_settings SET value = 'true'::jsonb WHERE key = 'payment.require_acceptance'`);
+    expect(allowed.status, JSON.stringify(allowed.body)).toBe(201);
+    const pid = allowed.body.payment_id;
+    expect(pid).toBeTruthy();
+    const pv = (await ctx.pool.query('SELECT version FROM payments WHERE id = $1', [pid])).rows[0].version;
+    expect((await ctx.api('buyer1', 'POST', `${CT}/payments/${pid}/actions`, { action: 'cancel', version: pv, comment: 'Huỷ yêu cầu thử nghiệm' })).status).toBe(200);
     // audit
     const audit = await ctx.pool.query(`SELECT action FROM audit_logs WHERE entity_id IN ($1,$2) ORDER BY id`, [d1.body.id, a1.body.id]);
     expect(audit.rows.map((x) => x.action)).toEqual(['delivery.recorded', 'acceptance.submitted', 'acceptance.accepted']);
