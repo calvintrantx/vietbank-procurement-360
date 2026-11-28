@@ -378,11 +378,13 @@ export async function requestPayment(c: DbClient, p: Principal, milestoneId: str
   if (ct.status !== 'ACTIVE') throw conflict('CONTRACT_NOT_ACTIVE', 'Payments can only be requested on ACTIVE contracts');
   if (m.is_cancelled) throw conflict('MILESTONE_CANCELLED', 'Milestone is cancelled');
   if (m.is_on_hold) throw conflict('MILESTONE_ON_HOLD', 'Milestone is on hold');
-  // Chặn thanh toán khi mốc chưa nghiệm thu: PARTIAL / FINAL / RETENTION cần một biên bản nghiệm thu đã CHẤP NHẬN cho mốc này
-  // (hoặc biên bản chung cả hợp đồng, không gắn mốc). ADVANCE / REFUND / ADJUSTMENT không cần. Tắt bằng cài đặt payment.require_acceptance = false.
+  // Chặn thanh toán khi mốc chưa nghiệm thu: PARTIAL / FINAL / RETENTION cần biên bản nghiệm thu ĐÃ CHẤP NHẬN gắn đúng mốc này.
+  // Biên bản chung của cả hợp đồng (không gắn mốc) chỉ mở khoá mốc thanh toán cuối FINAL. ADVANCE / REFUND / ADJUSTMENT không cần.
+  // Cài đặt payment.require_acceptance chỉ đổi được qua đề xuất Maker-Checker (master /control-settings), có audit.
   if (['PARTIAL', 'FINAL', 'RETENTION'].includes(input.payment_type) && (await getSetting<boolean>(c, 'payment.require_acceptance', true))) {
     const acc = await c.query(
-      `SELECT 1 FROM acceptances WHERE contract_id = $1 AND status = 'ACCEPTED' AND (milestone_id = $2 OR milestone_id IS NULL) LIMIT 1`, [ct.id, milestoneId]);
+      `SELECT 1 FROM acceptances WHERE contract_id = $1 AND status = 'ACCEPTED' AND (milestone_id = $2 OR (milestone_id IS NULL AND $3::boolean)) LIMIT 1`,
+      [ct.id, milestoneId, input.payment_type === 'FINAL']);
     if (!acc.rowCount) throw unprocessable('ACCEPTANCE_REQUIRED', 'This milestone has no accepted acceptance record; payment cannot be requested yet');
   }
   // Kiểm soát vượt kế hoạch: tổng ròng (yêu cầu còn hiệu lực + yêu cầu mới) ≤ giá trị mốc, trừ ADJUSTMENT có lý do

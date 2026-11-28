@@ -404,15 +404,40 @@ describe('Contract, payment milestones and payments', () => {
     expect(blocked.body.error.code).toBe('ACCEPTANCE_REQUIRED');
     // hoàn tiền không bị chặn bởi nghiệm thu (bị chặn vì lý do khác)
     expect((await ctx.api('buyer1', 'POST', `${CT}/milestones/${m2Id}/payments`, { ...pay, payment_type: 'REFUND' })).body.error.code).toBe('REFUND_EXCEEDS_PAID');
-    // tắt cài đặt thì yêu cầu được tạo, rồi huỷ để không ảnh hưởng bước đóng hợp đồng
-    await ctx.pool.query(`UPDATE system_settings SET value = 'false'::jsonb WHERE key = 'payment.require_acceptance'`);
+    // đổi cài đặt qua Maker-Checker: người đề xuất không tự duyệt, người khác duyệt mới có hiệu lực
+    const MS = '/api/v1/master/control-settings';
+    expect((await ctx.api('buyer1', 'POST', `${MS}/proposals`, { setting_key: 'payment.require_acceptance', new_value: false, reason: 'Thử nghiệm' })).status).toBe(403);
+    expect((await ctx.api('admin', 'POST', `${MS}/proposals`, { setting_key: 'committee.threshold_vnd', new_value: false, reason: 'Không được phép' })).body.error.code).toBe('SETTING_NOT_CONTROLLED');
+    expect((await ctx.api('admin', 'POST', `${MS}/proposals`, { setting_key: 'payment.require_acceptance', new_value: true, reason: 'Không đổi gì' })).body.error.code).toBe('NO_CHANGE');
+    const prop = await ctx.api('admin', 'POST', `${MS}/proposals`, { setting_key: 'payment.require_acceptance', new_value: false, reason: 'Kiểm thử luồng tắt kiểm soát' });
+    expect(prop.status, JSON.stringify(prop.body)).toBe(200);
+    expect((await ctx.api('admin', 'POST', `${MS}/proposals/${prop.body.id}/decision`, { decision: 'approve' })).status).toBe(403);
+    expect((await ctx.api('buyer1', 'POST', `${CT}/milestones/${m2Id}/payments`, pay)).body.error.code).toBe('ACCEPTANCE_REQUIRED');
+    const okp = await ctx.api('director', 'POST', `${MS}/proposals/${prop.body.id}/decision`, { decision: 'approve', comment: 'Đồng ý để thử' });
+    expect(okp.status, JSON.stringify(okp.body)).toBe(200);
     const allowed = await ctx.api('buyer1', 'POST', `${CT}/milestones/${m2Id}/payments`, pay);
-    await ctx.pool.query(`UPDATE system_settings SET value = 'true'::jsonb WHERE key = 'payment.require_acceptance'`);
     expect(allowed.status, JSON.stringify(allowed.body)).toBe(201);
+    // bật lại qua Maker-Checker
+    const back = await ctx.api('admin', 'POST', `${MS}/proposals`, { setting_key: 'payment.require_acceptance', new_value: true, reason: 'Bật lại kiểm soát' });
+    expect((await ctx.api('director', 'POST', `${MS}/proposals/${back.body.id}/decision`, { decision: 'approve' })).status).toBe(200);
+    expect((await ctx.api('buyer1', 'POST', `${CT}/milestones/${m2Id}/payments`, pay)).body.error.code).toBe('ACCEPTANCE_REQUIRED');
+    // huỷ yêu cầu thử nghiệm để không ảnh hưởng bước đóng hợp đồng
     const pid = allowed.body.payment_id;
-    expect(pid).toBeTruthy();
     const pv = (await ctx.pool.query('SELECT version FROM payments WHERE id = $1', [pid])).rows[0].version;
     expect((await ctx.api('buyer1', 'POST', `${CT}/payments/${pid}/actions`, { action: 'cancel', version: pv, comment: 'Huỷ yêu cầu thử nghiệm' })).status).toBe(200);
+    // biên bản chung (không gắn mốc) chỉ mở khoá thanh toán FINAL, không mở PARTIAL
+    const d3 = await ctx.api('buyer1', 'POST', `${D}/contract/${contract.id}/deliveries`, { delivery_date: isoDate(-1), lines: [{ contract_line_id: lineId, quantity: '4', condition: 'GOOD' }] });
+    expect(d3.status, JSON.stringify(d3.body)).toBe(201);
+    const a3 = await ctx.api('manager', 'POST', `${D}/contract/${contract.id}/acceptances`, { acceptance_type: 'GOODS', delivery_ids: [d3.body.id], note: 'Nghiệm thu chung' });
+    expect(a3.status, JSON.stringify(a3.body)).toBe(201);
+    expect((await ctx.api('director', 'POST', `${D}/acceptances/${a3.body.id}/decision`, { decision: 'accept', comment: 'Đạt' })).status).toBe(200);
+    expect((await ctx.api('buyer1', 'POST', `${CT}/milestones/${m2Id}/payments`, pay)).body.error.code).toBe('ACCEPTANCE_REQUIRED');
+    const fin = await ctx.api('buyer1', 'POST', `${CT}/milestones/${m2Id}/payments`, { ...pay, payment_type: 'FINAL' });
+    expect(fin.status, JSON.stringify(fin.body)).toBe(201);
+    const fv = (await ctx.pool.query('SELECT version FROM payments WHERE id = $1', [fin.body.payment_id])).rows[0].version;
+    expect((await ctx.api('buyer1', 'POST', `${CT}/payments/${fin.body.payment_id}/actions`, { action: 'cancel', version: fv, comment: 'Huỷ yêu cầu thử nghiệm' })).status).toBe(200);
+    const sa = await ctx.pool.query(`SELECT action FROM audit_logs WHERE action LIKE 'config.control_setting%' ORDER BY id`);
+    expect(sa.rows.map((x) => x.action)).toEqual(expect.arrayContaining(['config.control_setting_proposed', 'config.control_setting_changed', 'config.control_setting_proposal_approved']));
     // audit
     const audit = await ctx.pool.query(`SELECT action FROM audit_logs WHERE entity_id IN ($1,$2) ORDER BY id`, [d1.body.id, a1.body.id]);
     expect(audit.rows.map((x) => x.action)).toEqual(['delivery.recorded', 'acceptance.submitted', 'acceptance.accepted']);
