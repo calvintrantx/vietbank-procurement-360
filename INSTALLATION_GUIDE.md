@@ -27,7 +27,7 @@ Cần máy Windows 10/11, Visual Studio 2022 (Desktop C++), Flutter, chứng ch�
 ```
 flutter build windows --release   # tạo ERP_Procurement.exe
 ```
-Sau đó đóng gói bằng Inno Setup thành `ERP_Procurement_Setup.exe` (shortcut, Start Menu, uninstaller). Script Inno chưa được viết; việc này nằm trong WP-E.
+Sau đó đóng gói bằng Inno Setup thành `ERP_Procurement_Setup.exe` (shortcut, Start Menu, uninstaller). Script Inno đã soạn (`installer/windows/ERP_Procurement.iss`) nhưng chưa biên dịch.
 
 ## Android / iOS (CHƯA BUILD, Blocked)
 
