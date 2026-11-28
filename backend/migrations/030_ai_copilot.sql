@@ -17,7 +17,8 @@ CREATE TABLE ai_settings (
   updated_by          uuid REFERENCES users(id),
   updated_at          timestamptz NOT NULL DEFAULT now()
 );
-INSERT INTO ai_settings (id) VALUES (1);
+-- Mặc định: AI tắt (enabled=false); khi Admin bật, chỉ có Hướng dẫn sử dụng (Knowledge Base) được bật sẵn.
+INSERT INTO ai_settings (id, features) VALUES (1, '{"USER_GUIDE": true}'::jsonb);
 
 -- AI Provider (provider-independent gateway). Bật dùng phải qua phê duyệt Maker-Checker.
 CREATE TABLE ai_providers (

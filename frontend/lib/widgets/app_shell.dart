@@ -2,6 +2,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../ai/copilot_controller.dart';
+import '../ai/copilot_panel.dart';
 import '../core/app_state.dart';
 import '../core/i18n.dart';
 import '../screens/notification_screens.dart';
@@ -29,6 +31,7 @@ const _items = [
   _NavItem('/kpi', Icons.emoji_events_outlined, 'nav.kpi', 'kpi.read'),
   _NavItem('/packages', Icons.inventory_2_outlined, 'nav.packages', 'master.read'),
   _NavItem('/users', Icons.admin_panel_settings_outlined, 'nav.users', 'user.read'),
+  _NavItem('/ai-admin', Icons.auto_awesome_outlined, 'nav.ai_admin', 'ai.admin|ai.monitor|ai.kb_manage'),
   _NavItem('/about', Icons.info_outline, 'nav.about', null),
 ];
 
@@ -42,7 +45,7 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final user = state.user;
-    final visible = _items.where((i) => i.permission == null || (user?.can(i.permission!) ?? false)).toList();
+    final visible = _items.where((i) => i.permission == null || i.permission!.split('|').any((p) => user?.can(p) ?? false)).toList();
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final selected = visible.indexWhere((i) => location.startsWith(i.path));
 
@@ -82,6 +85,7 @@ class AppShell extends StatelessWidget {
             offset: const Offset(0, 48),
             onSelected: (v) async {
               if (v == 'logout') {
+                context.read<CopilotController>().reset();
                 await state.logout();
               } else if (v == 'about') {
                 if (context.mounted) context.go('/about');
@@ -120,15 +124,25 @@ class AppShell extends StatelessWidget {
           if (wide) SizedBox(width: 240, child: Material(elevation: 0, child: nav(drawer: false))),
           if (wide) const VerticalDivider(width: 1),
           Expanded(
-            child: Column(
+            child: Stack(
               children: [
-                Expanded(child: child),
-                const _Footer(),
+                Positioned.fill(
+                  child: Column(
+                    children: [
+                      Expanded(child: child),
+                      const _Footer(),
+                    ],
+                  ),
+                ),
+                // Màn hình hẹp: khung Copilot phủ vùng nội dung (màn hình nghiệp vụ vẫn giữ trạng thái bên dưới).
+                if (!wide && user != null) Positioned.fill(child: CopilotSidePanel(location: location, fullWidth: true)),
               ],
             ),
           ),
+          if (wide && user != null) CopilotSidePanel(location: location),
         ],
       ),
+      floatingActionButton: user == null ? null : CopilotFab(location: location),
     );
   }
 

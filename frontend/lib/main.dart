@@ -2,10 +2,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'ai/copilot_controller.dart';
 import 'core/api_client.dart';
 import 'core/app_state.dart';
 import 'core/config.dart';
 import 'core/theme.dart';
+import 'screens/ai_admin_screen.dart';
 import 'screens/assignment_screens.dart';
 import 'screens/analytics_screens.dart';
 import 'screens/dashboard_screen.dart';
@@ -42,7 +44,14 @@ class VbpApp extends StatefulWidget {
 
 class _VbpAppState extends State<VbpApp> {
   late final GoRouter _router;
+  late final CopilotController _copilot = CopilotController(widget.state.api);
   bool _splashDone = false;
+
+  @override
+  void dispose() {
+    _copilot.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -114,6 +123,7 @@ class _VbpAppState extends State<VbpApp> {
             GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
             GoRoute(path: '/users', builder: (_, _) => const UsersScreen()),
             GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),
+            GoRoute(path: '/ai-admin', builder: (_, _) => const AiAdminScreen()),
           ],
         ),
       ],
@@ -130,8 +140,12 @@ class _VbpAppState extends State<VbpApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider.value(
-      value: widget.state,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: widget.state),
+        // AI Copilot: trạng thái riêng, lỗi AI không ảnh hưởng các màn hình nghiệp vụ.
+        ChangeNotifierProvider.value(value: _copilot),
+      ],
       child: Consumer<AppState>(
         builder: (context, state, _) => MaterialApp.router(
           title: AppConfig.appName,
