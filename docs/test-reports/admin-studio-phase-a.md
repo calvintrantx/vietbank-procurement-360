@@ -56,7 +56,7 @@ Chưa kiểm thử: giao diện tiếng Anh / giao diện tối / màn hình h�
 | Loại kiểm thử | Số ca | Kết quả |
 |---|:-:|---|
 | `flutter analyze` | — | **0 lỗi** |
-| Flutter widget test (toàn bộ) | 53 | **53/53 đạt**; mới: 11 test ở `frontend/test/custom_fields_test.dart`, 1 test ở `studio_test.dart` |
+| Flutter widget test (toàn bộ) | 59 | **59/59 đạt** sau khi gộp main mới nhất (53/53 trước khi gộp); mới: 11 test ở `frontend/test/custom_fields_test.dart`, 1 test ở `studio_test.dart` |
 | E2E trình duyệt `e2e/dynamic-form.mjs` (Flutter Web build release + API + PostgreSQL thật, dữ liệu demo) | 15 bước | **15/15 đạt** (chạy 1 lần) |
 | Backend | — | Không đổi mã backend trong nhánh này nên không chạy lại; lần chạy gần nhất trên main: 294/294 |
 

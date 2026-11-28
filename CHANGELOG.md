@@ -9,7 +9,7 @@
 - Nhập liệu: TEXT, LONG_TEXT, NUMBER, CURRENCY, PERCENTAGE, DATE, DATETIME, CHECKBOX, DROPDOWN, RADIO, MULTI_SELECT. Chỉ gửi trường sửa được và có thay đổi, kèm `version` (khoá lạc quan). Trường công thức chỉ hiển thị, server tự tính. ATTACHMENT / LOOKUP / DYNAMIC_TABLE chỉ xem (chưa nhập được trên giao diện).
 - Lỗi kiểm tra từ server (422) hiện ngay trong hộp thoại kèm nhãn trường, giữ nguyên dữ liệu đã nhập; xung đột phiên bản (409) thì tải lại dữ liệu mới nhất.
 - Studio: bộ CUSTOM_FIELD_SET soạn bằng **bảng trường** (mã, nhãn vi/en, loại, bắt buộc, lựa chọn, công thức, điều kiện hiển thị, thứ tự) thay cho sửa JSON; thuộc tính nâng cao được giữ nguyên; vẫn còn nút "Sửa JSON".
-- Test: 12 widget test mới (Flutter **53/53 đạt**), E2E mới `e2e/dynamic-form.mjs` **15/15 đạt** (phát hành bộ trường qua 3 người › manager nhập trong chi tiết PR › server tính công thức 21 × 2 = 42). Chưa làm: bố cục kéo-thả / nhóm trường / xem trước theo vai trò (phần còn lại của R-053).
+- Test: 12 widget test mới (Flutter **59/59 đạt** sau khi gộp main), E2E mới `e2e/dynamic-form.mjs` **15/15 đạt** (phát hành bộ trường qua 3 người › manager nhập trong chi tiết PR › server tính công thức 21 × 2 = 42). Chưa làm: bố cục kéo-thả / nhóm trường / xem trước theo vai trò (phần còn lại của R-053).
 
 ### Gộp nhánh vào main (28/11, thread merge PR)
 - Đã merge theo thứ tự PR #1 (bộ cài), #2 (AI Copilot), #3 (Administration Studio), #4 (PMO), #5 (Menu MN-1), mỗi PR chỉ merge khi CI (backend + Flutter) xanh. Migration không trùng số: 030 AI, 040 Studio, 050–052 Menu. Backend sau khi gộp đủ: 308/308 test đạt.
