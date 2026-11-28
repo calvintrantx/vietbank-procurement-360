@@ -20,6 +20,19 @@ Cập nhật 27/11/2026. Ưu tiên theo Critical Path: luồng PR → TTMS → H
 5. WP-E Hạ tầng bàn giao: chạy lại Docker E2E, backup/restore, monitoring, update/rollback, script bộ cài (R-029…R-032)
 6. WP-F Bảo mật & hiệu năng: npm audit, ZAP, tải, đồng thời, TLS/SSO (R-033, R-034)
 
+## Tái cấu trúc Menu (REQ-MN, nhánh `feature/menu-restructure`)
+
+| Phase | Việc | Trạng thái |
+|---|---|---|
+| MN-1 | Menu động + Cấu hình Menu + Cơ cấu tổ chức động | Xong (API, widget, E2E đạt); còn xem màn hẹp / tối |
+| MN-2 | Budget Master có phiên bản, Package kế hoạch, Line Items, Excel Template 8 sheet, Import chuẩn / không chuẩn, Reconcile | Kế tiếp |
+| MN-3 | TTNS ↔ nhiều PR, trường §12, PR con kế thừa / riêng, tiến độ PR chính | Chưa làm |
+| MN-4 | RFI, RFx độc lập, phiên bản báo giá, TCO / trọng số, Financial Calculation Dictionary, Savings / Cost Avoidance, PO riêng | Chưa làm |
+| MN-5 | Thực thể Gói mua sắm, HĐ auto-renewal + notice deadline, Payment Schedule theo sự kiện, Cash Flow | Chưa làm (phối hợp thread Core) |
+| MN-6 | Vendor contacts / uỷ quyền / lịch sử, kho tài liệu tập trung | Chưa làm |
+| MN-7 | Dashboard Tổng quan theo §3, bảng nâng cao, trang chi tiết chuẩn | Chưa làm |
+| MN-8 | Regression, E2E, build, tài liệu §54 | Chưa làm |
+
 ## Việc đang làm / kế tiếp ngay (P0)
 
 | # | Việc | WP | Trạng thái |

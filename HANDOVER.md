@@ -13,6 +13,14 @@
 
 Cập nhật 28/11/2026 (lúc 07:30 UTC). Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.md, PROJECT_STATUS.md, DEVELOPMENT_BACKLOG.md, ISSUE_REGISTER.md, TEST_REPORT.md.
 
+## Cập nhật 28/11 (~12:40 UTC): Tái cấu trúc Menu, Phase MN-1 (nhánh `feature/menu-restructure`)
+
+- Đặc tả Menu Restructuring 56 mục của Calvin: mã REQ-MN-002…055 = §2…§55, R-080…R-133, AT-MN-01…35 (thống nhất với thread PMO). Gap Analysis + Menu Catalogue + Master Execution Plan (Phase MN-1…MN-8, Critical Path MN-2 › MN-3 › MN-4 › MN-5): `docs/14-menu-restructure-gap-analysis.md`.
+- Đã làm (Phase MN-1, có test chạy thật): menu động `nav_menus` (8 menu bắt buộc khoá vị trí; Admin đổi tên / icon / quyền / ẩn hiện / thứ tự menu 9+), sidebar Flutter dựng từ API, màn hình Cấu hình Menu và Cơ cấu tổ chức động (loại đơn vị do Admin tạo, cây nhiều cấp, di chuyển chặn vòng, ngày hiệu lực, lịch sử). Backend 244/244, Flutter 29/29, E2E `e2e/menu-restructure.mjs` 13/13.
+- Quy ước mới: **mỗi màn hình mới phải có dòng `nav_menus`** (migration dải 050–069) và route trong `frontend/lib/main.dart`; test `every available menu route is a known application route` sẽ báo nếu thiếu. Mục chưa xong để `availability = 'PLANNED'` (bị ẩn với người dùng) rồi chuyển AVAILABLE khi xong.
+- Việc kế tiếp: Phase MN-2 (Budget Master có phiên bản, Package kế hoạch + Line Items, Excel Template 8 sheet, Import chuẩn / không chuẩn, Reconcile). Menu 06 Gói mua sắm đang PLANNED (ẩn) tới Phase MN-5.
+- Phối hợp: thread Core đang sửa thanh toán / nghiệm thu trên `main`; trước khi đụng Contract / Payment (Phase MN-5) phải nhắn thread Core. Dynamic Fields theo mảng (MN-2) dùng Custom Field của PR #3 khi merge.
+
 ## Trạng thái
 
 v0.2 đang phát triển, mức **Development In Progress** (chưa Release Candidate). Backend 206/206 test; Flutter 17/17 test, analyze sạch, build web thành công; màn hình Kế hoạch / TTMS / Hợp đồng / Gói mua sắm đã xem trên trình duyệt (chỉ đọc) với 3 vai trò.

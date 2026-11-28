@@ -22,6 +22,9 @@ ERD đầy đủ: `docs/02-erd.md`. Quy tắc: tiền `numeric`; xoá mềm bằ
 | 007_kpi | KPI, kỳ, kết quả |
 | 008_analytics | dashboard, báo cáo |
 | 009_package_types | loại gói mua sắm, cột `package_type` trên PR |
+| 010–014 | cấu hình Approval Matrix, thẩm định NCC, RFQ, bảo mật tài liệu, giao hàng / nghiệm thu |
+| 050_navigation_org_structure | `nav_menus` (menu động), `org_unit_types`, `org_unit_history`; `departments` thêm `effective_from/to`, `version`, khoá ngoại `unit_type` |
+| 051_nav_ai_admin | mở menu 15 AI Copilot – Quản trị (`/ai-admin`), quyền kết hợp `ai.admin\|ai.monitor\|ai.kb_manage` |
 
 Ghi chú: danh sách bảng/cột chính xác nằm trong các file SQL; tài liệu này chưa liệt kê từng bảng và cần bổ sung khi ERD thay đổi.
 

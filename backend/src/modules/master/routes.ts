@@ -13,7 +13,7 @@ const routes: FastifyPluginAsync = async (app) => {
   /** Toàn bộ master data dùng cho dropdown/autocomplete (1 lần gọi). */
   app.get('/all', { schema: { tags: ['master'] } }, async (req) => {
     requirePerm(me(req), 'master.read');
-    const [departments, teams, categories, projects, currencies, holidays, purchaseTypes, packageTypes] = await Promise.all([
+    const [departments, teams, categories, projects, currencies, holidays, purchaseTypes, packageTypes, unitTypes] = await Promise.all([
       db.query('SELECT id, code, name_vi, name_en, unit_type, parent_id, sort_order FROM departments WHERE is_active ORDER BY sort_order, code'),
       db.query('SELECT id, code, name_vi, name_en, department_id, lead_user_id FROM teams WHERE is_active ORDER BY code'),
       db.query('SELECT id, code, name_vi, name_en, parent_id, sort_order FROM categories WHERE is_active ORDER BY sort_order, code'),
@@ -22,10 +22,11 @@ const routes: FastifyPluginAsync = async (app) => {
       db.query(`SELECT holiday_date, name_vi, name_en FROM holidays WHERE holiday_date >= date_trunc('year', CURRENT_DATE) - interval '1 year' ORDER BY holiday_date`),
       db.query('SELECT code, name_vi, name_en, sort_order FROM purchase_types WHERE is_active ORDER BY sort_order, code'),
       db.query('SELECT code, name_vi, name_en, pricing_mode, sort_order FROM package_types WHERE is_active ORDER BY sort_order, code'),
+      db.query('SELECT code, name_vi, name_en, is_branch, sort_order FROM org_unit_types WHERE is_active ORDER BY sort_order, code'),
     ]);
     return {
       departments: departments.rows, teams: teams.rows, categories: categories.rows, projects: projects.rows,
-      currencies: currencies.rows, holidays: holidays.rows, purchase_types: purchaseTypes.rows, package_types: packageTypes.rows,
+      currencies: currencies.rows, holidays: holidays.rows, purchase_types: purchaseTypes.rows, package_types: packageTypes.rows, unit_types: unitTypes.rows,
       enums: {
         package_pricing_modes: ['ITEMIZED', 'LUMP_SUM', 'MIXED'],
         pr_types: ['goods', 'services', 'it', 'construction', 'other'],
@@ -33,7 +34,7 @@ const routes: FastifyPluginAsync = async (app) => {
         priorities: ['low', 'normal', 'high', 'critical'],
         delay_responsibilities: ['procurement', 'requestor', 'bda', 'it', 'finance', 'approval', 'vendor', 'other'],
         task_statuses: ['todo', 'in_progress', 'blocked', 'done', 'cancelled'],
-        unit_types: ['DIVISION', 'CENTER', 'DEPARTMENT', 'BU', 'BOARD'],
+        unit_types: unitTypes.rows.map((t) => t.code as string),
         plan_statuses: ['DRAFT', 'SUBMITTED', 'APPROVED', 'DEFERRED', 'CANCELLED', 'CARRIED_FORWARD', 'CLOSED'],
         vendor_types: ['OEM', 'DISTRIBUTOR', 'SI', 'SERVICE', 'CONTRACTOR', 'OTHER'],
         ttms_statuses: ['DRAFT', 'INTERNAL_REVIEW', 'RETURNED', 'INTERNAL_APPROVED', 'COMMITTEE_REVIEW', 'APPROVED', 'REJECTED', 'CANCELLED'],

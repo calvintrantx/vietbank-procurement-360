@@ -14,6 +14,13 @@
 
 > **Chưa sẵn sàng Go-live.** Đây là bản nền tảng chạy được, dùng dữ liệu giả lập và logo tạm.
 
+## 0a. Tái cấu trúc Menu & module (nhánh `feature/menu-restructure`, 28/11)
+
+| Phase | Nội dung | Trạng thái |
+|---|---|---|
+| MN-1 | Menu động (8 menu bắt buộc + 10 menu, 46 submenu), Cấu hình Menu, Cơ cấu tổ chức động | **Xong, đã test** (backend 244/244, Flutter 29/29, E2E trình duyệt 13/13, nâng cấp DB có dữ liệu OK) |
+| MN-2 … MN-8 | Budget/Plan/Line Items/Import › PR › RFx/Savings › Gói/HĐ/Thanh toán › Vendor › Dashboard › Regression/Build | Chưa bắt đầu. Kế hoạch và Gap: `docs/14-menu-restructure-gap-analysis.md` |
+
 ## 0. Tiến độ v0.2 (đang làm, chưa phát hành)
 
 | Hạng mục | Trạng thái |

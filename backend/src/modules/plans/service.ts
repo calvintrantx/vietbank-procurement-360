@@ -66,7 +66,7 @@ export async function resolveCatalogueItem(c: DbClient, year: number, department
        JOIN catalog_items ci ON ci.id = pci.catalog_item_id AND ci.is_active
        JOIN departments d ON d.id = $3
       WHERE pc.fiscal_year = $1 AND pci.catalog_item_id = $2
-        AND (pci.unit_scope = 'ALL' OR pci.unit_scope = CASE WHEN d.unit_type = 'BU' THEN 'BRANCH' ELSE 'HEAD_OFFICE' END)
+        AND (pci.unit_scope = 'ALL' OR pci.unit_scope = CASE WHEN EXISTS (SELECT 1 FROM org_unit_types ut WHERE ut.code = d.unit_type AND ut.is_branch) THEN 'BRANCH' ELSE 'HEAD_OFFICE' END)
       ORDER BY (pci.unit_scope = 'ALL') LIMIT 1`, [year, catalogItemId, departmentId]);
   if (!r.rowCount) throw unprocessable('ITEM_NOT_IN_CATALOGUE', 'The item is not in the procurement catalogue of this year for this unit level');
   if (r.rows[0].status !== 'APPROVED') throw unprocessable('CATALOGUE_NOT_APPROVED', 'The procurement catalogue of this year is not approved yet');

@@ -80,6 +80,7 @@ const routes: FastifyPluginAsync = async (app) => {
         overdue: Type.Optional(Type.Boolean()),
         parent_id: Type.Optional(Uuid),
         root_only: Type.Optional(Type.Boolean({ description: 'Only parent/standalone PRs' })),
+        children_only: Type.Optional(Type.Boolean({ description: 'Only child PRs (split from a parent PR)' })),
         purchase_type: Type.Optional(Type.String({ maxLength: 30 })),
         package_type: Type.Optional(Type.String({ maxLength: 30 })),
         mine: Type.Optional(Type.Boolean()),
@@ -111,6 +112,7 @@ const routes: FastifyPluginAsync = async (app) => {
     if (q.category_id) where.push(`pr.category_id = ${params.add(q.category_id)}`);
     if (q.parent_id) where.push(`pr.parent_id = ${params.add(q.parent_id)}`);
     if (q.root_only) where.push('pr.parent_id IS NULL');
+    if (q.children_only) where.push('pr.parent_id IS NOT NULL');
     if (q.purchase_type) where.push(`pr.purchase_type = ${params.add(q.purchase_type)}`);
     if (q.package_type) where.push(`pr.package_type = ${params.add(q.package_type)}`);
     if (q.overdue) where.push(`pr.deadline < CURRENT_DATE AND pr.status NOT IN ('CLOSED','CANCELLED')`);
