@@ -339,7 +339,7 @@ def diagrams():
           [('u', 'lb', ''), ('lb', 'w1', ''), ('lb', 'w2', ''), ('w1', 'db', ''), ('w2', 'db', ''), ('w1', 'st', ''), ('db', 'bk', ''), ('w2', 'mon', '')],
           note='Hiện trạng: Docker Compose 1 máy (db/api/web) đã chạy thử; chưa có HA, TLS, backup, DR.')
     # critical path
-    cp = [('Register\nduyệt', G), ('DEF-001/002\n+ PR Closed', Y), ('E2E luồng\nghi chính', Y), ('Merge PR #1/#2\n+ hồi quy', Y),
+    cp = [('Register\nduyệt', G), ('DEF-002\n+ PR Closed', Y), ('E2E luồng\nghi chính', Y), ('Merge PR #3/#5\n+ hồi quy', Y),
           ('Backup · Pentest\n· Tải (NFR)', R_), ('Máy chủ UAT\nHTTPS (BLK-001)', R_), ('Bộ cài ký số\n4 nền tảng', R_), ('UAT', R_), ('Bàn giao /\nProduction', B_)]
     nodes = {}; edges = []
     for i, (lab, c) in enumerate(cp):
@@ -1100,7 +1100,7 @@ def docx_status():
         'Development Completion %.1f%% (Implemented), Integration %.1f%%, có test chạy đạt %.1f%%, Verified %.1f%% (%d yêu cầu), Completed 0%%.' %
         (pct(a['impl'], a['total']), pct(a['integ'], a['total']), pct(a['tested'], a['total']), pct(a['verified'], a['total']), a['verified']),
         'Kiểm thử do rà soát này chạy lại ngày 28/11: backend main 836250d 232/232 đạt, tsc sạch, line coverage 84,76% (đo trên cf6faf5; branches 70,05%); nhánh AI 262/262 đạt; nhánh Admin Studio (PR #3) 263/263 đạt; npm audit production 0 lỗ hổng. Flutter không chạy lại được (không có SDK), dùng kết quả CI xanh.',
-        'Lỗi mở: %d defect (%d mức High), %d blocker bên ngoài. Release bị chặn bởi DEF-001, DEF-002, DEF-006 và các blocker hạ tầng/chứng thư.' % (len(open_def), len(ch_def), sum(1 for k in RISKS if k['Type'] == 'Blocker' and k['Status'] == 'Open')),
+        'Lỗi mở: %d defect (%d mức High), %d blocker bên ngoài. Release bị chặn bởi DEF-002 và các blocker hạ tầng/chứng thư (DEF-001 đã sửa trên main 9b5c86d).' % (len(open_def), len(ch_def), sum(1 for k in RISKS if k['Type'] == 'Blocker' and k['Status'] == 'Open')),
         'Nền tảng: Windows đã build và cài/đăng nhập được (bản v0.2, chưa ký); Android đã build APK, chưa thử trên điện thoại; Web build được, chưa có HTTPS/máy chủ thật; iOS chưa build.',
         'Effort còn lại ước tính %d–%d ngày công (range theo task, không phải deadline).' % (EFF_MIN, EFF_MAX),
         'Yêu cầu chiến lược mới (Low-code, Workflow Builder, Microservices, Integration Hub) gần như chưa có mã trên main; PR #3 (Admin Studio, draft) có backend lõi Configuration Governance, Custom Fields, Formula, Automation, Workflow (định nghĩa + mô phỏng).',
@@ -1177,7 +1177,7 @@ def docx_status():
     doc.table(['Task', 'REQ', 'Mô tả', 'Trạng thái', 'Effort', 'Phase'], [[t['Task ID'], t['Related Requirement ID'], t['Task Description'][:110], t['Current Status'],
                                                                          '%s–%s' % (t['Effort Min (ngày công)'], t['Effort Max (ngày công)']), t['Target Milestone']] for t in crit],
               [1.8, 2.2, 7.6, 1.8, 1.4, 1.6], status_col=3, size=7)
-    doc.p('Song song (không chặn lõi): Low-code Platform, AI, Integration, UX nâng cao. Quick wins: DEF-001 (1–2 ngày), phiếu trình ký TTMS/HĐ, UI cấp quyền hồ sơ, xuất XLSX, dashboard theo Loại gói.', size=9)
+    doc.p('Song song (không chặn lõi): Low-code Platform, AI, Integration, UX nâng cao. Quick wins: DEF-001 (đã sửa 28/11), phiếu trình ký TTMS/HĐ, UI cấp quyền hồ sơ, xuất XLSX, dashboard theo Loại gói.', size=9)
     doc.h('M. Công việc sẽ thực hiện tiếp theo')
     nxt = [t for t in TASKS if t['Target Milestone'] in ('Phase 1', 'Phase 2') and t['Current Status'] != 'Blocked'][:20]
     doc.table(['Seq', 'Task', 'Mô tả', 'Effort'], [[t['Implementation Sequence'], t['Task ID'], t['Task Description'][:130], '%s–%s' % (t['Effort Min (ngày công)'], t['Effort Max (ngày công)'])] for t in nxt],
@@ -1322,7 +1322,7 @@ def md_files():
     plan = ['# MASTER EXECUTION PLAN – VIETBANK PROCUREMENT 360', '', GEN, 'Designed by Calvin Tran.', '',
             '## Tóm tắt', '',
             '- Effort còn lại: **%d–%d ngày công** (%d task). Tuần tương đối tính với giả định 2 FTE/phase; không phải deadline.' % (EFF_MIN, EFF_MAX, len(TASKS)),
-            '- Critical Path: Register duyệt → DEF-001/002 + PR Closed → E2E luồng ghi → merge PR #1/#2 + hồi quy → backup/pentest/tải → máy chủ UAT HTTPS → bộ cài ký số → UAT → bàn giao.', '',
+            '- Critical Path: Register duyệt → DEF-002 + PR Closed → E2E luồng ghi → merge PR #3/#5 + hồi quy → backup/pentest/tải → máy chủ UAT HTTPS → bộ cài ký số → UAT → bàn giao.', '',
             '## Phase', '', md_table(['Phase', 'Tên', 'Tasks', 'Effort (ngày công)', 'Phụ thuộc', 'Tuần min', 'Tuần max', 'Điều kiện ra'],
                                      [['Phase %d' % i, PHASES[i - 1]['Name'], SCHED[i]['n'], '%d–%d' % (SCHED[i]['lo'], SCHED[i]['hi']),
                                        ', '.join('P%d' % d for d in SCHED[i]['deps']) or '—', '%d–%d' % (SCHED[i]['smin'], SCHED[i]['emin']),

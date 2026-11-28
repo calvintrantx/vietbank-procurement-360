@@ -5,7 +5,7 @@
 
 | ID | Loại | Mức | Tiêu đề | Trạng thái | Chủ trì | Hành động | Chặn phát hành |
 |---|---|---|---|---|---|---|---|
-| DEF-001 | Defect | High | Thanh toán không bị chặn khi mốc chưa nghiệm thu | Open | Core | Thêm kiểm tra trong payments service + test API 422 | Yes |
+| DEF-001 | Defect | High | Thanh toán không bị chặn khi mốc chưa nghiệm thu | Closed | Core (thread Xây dựng Vietbank Procurement 360, đang sửa 28/11) | Đã sửa main 9b5c86d: PARTIAL/FINAL/RETENTION cần biên bản nghiệm thu ACCEPTED (lỗi 422 ACCEPTANCE_REQUIRED); test API ttms-contract; PMO chạy lại backend 263/263 sau merge | Yes |
 | DEF-002 | Defect | High | TTMS chưa dùng Approval Matrix cấu hình (9 dải) | Open | Core | Hợp nhất về một ma trận; migration chuyển dữ liệu; test | Yes |
 | DEF-003 | Defect | Medium | Phiếu trình ký/stamp chưa có cho TTMS và hợp đồng | Open | Core | Dùng lại approval-sheet cho TTMS/HĐ | No |
 | DEF-004 | Defect | Medium | Token chỉ giữ trong bộ nhớ | Open | Core | HttpOnly cookie (Web), flutter_secure_storage (mobile/desktop) | No |
@@ -37,9 +37,10 @@
 | RSK-012 | Risk | Medium | Bản build Windows mới nhất chưa cài thử | Open | Build Windows | Cài thử bản mới, nâng cấp CSDL, đăng nhập | No |
 | RSK-013 | Risk | Medium | Android APK chưa thử trên điện thoại | Open | Build Windows | Cài APK trên thiết bị thật trỏ tới API truy cập được | No |
 | RSK-014 | Risk | Low | Coverage nhánh (branches) 70%, module master 69,9% lines | Open | Core | Bổ sung test master, users, contracts | No |
-| ISS-001 | Issue | Medium | PR #2 (AI), #3 (Admin Studio), #5 (Menu) còn draft (PR #1 đã merge 28/11) | Open | Calvin | Review và merge (Q-13) | No |
+| ISS-001 | Issue | Medium | PR #3 (Admin Studio), #5 (Menu) còn draft (PR #1, #2 đã merge 28/11) | Open | Calvin | Review và merge (Q-13) | No |
 | ISS-002 | Issue | Low | Chưa có nguyên văn các Master/Supplementary Prompt cũ trước phiên đầu | Open | Calvin | Calvin cung cấp nếu có tài liệu khác | No |
 | ISS-003 | Issue | Low | Chưa trả lời: tài khoản demo SUPER_ADMIN; MFA bắt buộc SUPER_ADMIN (dashboard theo gói đã có trong đặc tả Menu) | Open | Calvin | Quyết định Q-02, Q-12 | No |
+| RSK-015 | Risk | Medium | Kiểm soát nghiệm thu trước thanh toán có thể nới lỏng | Open | Core / Calvin | Giới hạn ai được đổi cài đặt (Maker-Checker, audit); cân nhắc chỉ cho biên bản chung mở mốc FINAL | No |
 
 ## Quyết định cần Calvin
 
@@ -57,8 +58,8 @@
 | Q-10 | Logo chính thức + Brand Guidelines | Dùng chữ VB trắng trong khung vàng trên nền xanh; không cần logo chính thức |
 | Q-11 | Xác nhận chỉ tiêu KPI, trọng số, định nghĩa baseline savings | Phòng Mua sắm xác nhận trước UAT |
 | Q-12 | Có cần dashboard theo chiều Loại gói? | Đặc tả Menu yêu cầu dashboard và lọc theo gói mua sắm |
-| Q-13 | Review và merge PR #2 (AI Copilot), PR #3 (Admin Studio), PR #5 (Menu) vào main (PR #1 đã merge 28/11) | Merge PR #1 sau khi cài thử bản mới; PR #2 sau review, AI vẫn tắt mặc định |
+| Q-13 | Review và merge PR #3 (Admin Studio), PR #5 (Menu) vào main (PR #1, #2 đã merge 28/11) | Merge sau khi hoàn thiện UI và hồi quy đạt |
 | Q-14 | Pháp chế xác nhận stamp + phiếu ký tay thay chữ ký số | Không cần Pháp chế xác nhận; in để ký tay hoặc dùng stamp họ tên + thời gian |
 | Q-15 | Cung cấp thông tin hệ thống đích (AD/SSO, ERP, HRM, Finance, Data Warehouse) | Cung cấp AD/SSO trước (bảo mật), các hệ thống khác Phase 5 |
 | Q-16 | Xác nhận tạm không làm iOS (DECISION_LOG D-15 đang chờ) trong khi đặc tả Menu AT-MN-35 yêu cầu kiểm thử Windows, Web, iOS và Android | UAT: bản web (PWA) trên Safari iPhone; app iOS thật sau UAT khi có Mac + Apple Developer |
-| Q-17 | Đặc tả Menu §23 tách TTMS (hồ sơ trình) và PO (đơn đặt hàng), không bắt buộc 1-1; trước đây DECISION_LOG D-01 "TTMS chính là PO". Áp dụng đặc tả mới? | A (yêu cầu mới nhất của Calvin, theo DECISION_LOG D-10); migration giữ nguyên dữ liệu cũ |
+| Q-17 | Đặc tả Menu §23 tách TTMS (hồ sơ trình) và PO (đơn đặt hàng), không bắt buộc 1-1; trước đây DECISION_LOG D-01 "TTMS chính là PO". Áp dụng đặc tả mới? | Một thực thể TTMS/PO; "1 PR nhiều PO" làm bằng nhiều TTMS lấy dòng từ cùng một PR |
