@@ -57,3 +57,11 @@ Vẫn **không có provider LLM thật**. Các test có "LLM" dùng máy chủ H
 - Bedrock và Vertex với tài khoản thật (chưa có phê duyệt, khoá, service account).
 - Thẻ đề xuất hành động trên trình duyệt thật (cần LLM để sinh đề xuất; đã có widget test và test API).
 - Đánh giá với bộ câu hỏi chính thức và LLM thật.
+
+### Chạy lại sau khi gộp `main` (28/11/2026, 22:04)
+
+| Bộ test | Lệnh | Kết quả |
+|---|---|---|
+| Backend typecheck | `npm run typecheck` | Sạch |
+| Backend unit + API | `npm test` | 325/325 passed, 32 file (gồm migration 015, 040, 050–052 của main cùng 031–033) |
+| Flutter | `flutter analyze && flutter test` | Không lỗi; 49/49 passed |
