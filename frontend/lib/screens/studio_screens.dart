@@ -9,6 +9,7 @@ import '../core/app_state.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
 import '../widgets/common.dart';
+import '../widgets/field_set_editor.dart';
 import '../widgets/forms.dart';
 
 /// Administration Studio (Phase B): danh sách cấu hình, vòng đời phiên bản Maker › Checker › Approver,
@@ -480,6 +481,20 @@ class _StudioVersionScreenState extends State<StudioVersionScreen> {
   String get _base => '/config/versions/${widget.id}';
 
   Future<void> _edit() async {
+    if (_v!['kind'] == 'CUSTOM_FIELD_SET' && _v!['payload'] is Map) {
+      final p = await editFieldSet(context, (_v!['payload'] as Map).cast<String, dynamic>());
+      if (p == null || !mounted) return;
+      return _savePayload(p);
+    }
+    return _editJson();
+  }
+
+  Future<void> _savePayload(Object p) => _act(() async {
+    final r = await _api.put(_base, {'payload': p}) as Map;
+    _validation = (r['validation'] as Map?)?.cast<String, dynamic>();
+  });
+
+  Future<void> _editJson() async {
     final p = await editJson(context, title: context.tr('studio.edit'), initial: _pretty.convert(_v!['payload']));
     if (p == null || !mounted) return;
     await _act(() async {
@@ -560,6 +575,7 @@ class _StudioVersionScreenState extends State<StudioVersionScreen> {
     final validation = _validation ?? (v['validation'] as Map?)?.cast<String, dynamic>();
     final buttons = <Widget>[
       if (status == 'DRAFT' && user.can('config.design')) FilledButton.icon(key: const Key('studio-edit'), onPressed: _edit, icon: const Icon(Icons.edit_outlined), label: Text(context.tr('studio.edit'))),
+      if (status == 'DRAFT' && user.can('config.design') && v['kind'] == 'CUSTOM_FIELD_SET') OutlinedButton.icon(key: const Key('studio-edit-json'), onPressed: _editJson, icon: const Icon(Icons.data_object), label: Text(context.tr('studio.edit_json'))),
       OutlinedButton.icon(key: const Key('studio-validate'), onPressed: _validate, icon: const Icon(Icons.fact_check_outlined), label: Text(context.tr('studio.validate'))),
       OutlinedButton.icon(key: const Key('studio-test'), onPressed: _test, icon: const Icon(Icons.science_outlined), label: Text(context.tr('studio.test'))),
       OutlinedButton.icon(key: const Key('studio-diff'), onPressed: _loadDiff, icon: const Icon(Icons.compare_arrows), label: Text(context.tr('studio.diff'))),
