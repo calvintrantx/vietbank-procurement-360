@@ -89,6 +89,8 @@ class AppShell extends StatelessWidget {
                 await state.logout();
               } else if (v == 'about') {
                 if (context.mounted) context.go('/about');
+              } else if (v == 'security') {
+                if (context.mounted) context.go('/security');
               } else if (v == 'password') {
                 if (context.mounted) context.go('/change-password');
               }
@@ -106,6 +108,7 @@ class AppShell extends StatelessWidget {
               ),
               const PopupMenuDivider(),
               PopupMenuItem(value: 'password', child: Text(context.tr('pwd.title'))),
+              PopupMenuItem(value: 'security', child: Text(context.tr('mfa.title'))),
               PopupMenuItem(value: 'about', child: Text(context.tr('nav.about'))),
               PopupMenuItem(value: 'logout', child: Text(context.tr('nav.logout'))),
             ],

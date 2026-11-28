@@ -94,6 +94,28 @@ const routes: FastifyPluginAsync = async (app) => {
     return reply.status(201).send({ ...user, roles: b.roles });
   });
 
+  /** Quản trị đặt lại MFA khi người dùng mất thiết bị. Không tự đặt lại cho mình; chỉ SUPER_ADMIN mới đặt lại cho SUPER_ADMIN. */
+  app.post('/users/:id/mfa-reset', {
+    schema: { tags: ['users'], params: Type.Object({ id: Uuid }), body: Type.Object({ reason: Type.String({ minLength: 5, maxLength: 300 }) }) },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'user.manage');
+    const { id } = req.params;
+    if (id === p.id) throw forbidden('Use the account security page to turn off your own MFA', 'SELF_MFA_RESET');
+    return withTx(db, async (c) => {
+      const cur = await c.query(
+        `SELECT u.id, u.mfa_enabled, EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'SUPER_ADMIN') AS is_super
+           FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL FOR UPDATE`, [id]);
+      if (!cur.rowCount) throw notFound('User');
+      if (cur.rows[0].is_super && !p.roles.includes('SUPER_ADMIN')) throw forbidden('Only a super administrator can reset the MFA of a super administrator', 'SUPER_ADMIN_PROTECTED');
+      if (!cur.rows[0].mfa_enabled) throw badRequest('MFA_NOT_ENABLED', 'MFA is not enabled for this user');
+      await c.query('UPDATE users SET mfa_enabled = false, mfa_secret = NULL, updated_at = now() WHERE id = $1', [id]);
+      await c.query('UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [id]);
+      await writeAudit(c, { ...auditCtx(req), action: 'user.mfa_reset', entity: 'user', entityId: id, after: { reason: req.body.reason } });
+      return { ok: true };
+    });
+  });
+
   app.patch('/users/:id', {
     schema: {
       tags: ['users'],

@@ -15,6 +15,7 @@ import 'package:vietbank_procurement_360/screens/ttms_screens.dart';
 import 'package:vietbank_procurement_360/screens/rfq_screens.dart';
 import 'package:vietbank_procurement_360/screens/users_about_screens.dart';
 import 'package:vietbank_procurement_360/screens/vendor_screens.dart';
+import 'package:vietbank_procurement_360/screens/security_screen.dart';
 import 'package:vietbank_procurement_360/widgets/approval_matrix_tab.dart';
 import 'package:vietbank_procurement_360/widgets/audit_tab.dart';
 import 'package:vietbank_procurement_360/widgets/delivery_panel.dart';
@@ -704,5 +705,33 @@ void main() {
     await tester.pumpAndSettle();
     await pumpScreen(tester, stateFor(f2, []), const DeliveryPanel(contractId: 'c1', contractStatus: 'ACTIVE'));
     expect(find.textContaining('6.000 / 10.000'), findsNothing);
+  });
+
+  testWidgets('Security screen: setup shows QR and key, enabling sends the 6-digit code; when on, disabling needs password and code', (tester) async {
+    var enabled = false;
+    final f = Fake({
+      'GET /auth/me': (_, _) => {'mfaEnabled': enabled},
+      'POST /auth/mfa/setup': (_, _) => {'secret': 'JBSWY3DPEHPK3PXP', 'otpauthUrl': 'otpauth://totp/VB:x?secret=JBSWY3DPEHPK3PXP&issuer=VB'},
+      'POST /auth/mfa/enable': (_, _) { enabled = true; return {}; },
+      'POST /auth/mfa/disable': (_, _) { enabled = false; return {}; },
+    });
+    await pumpScreen(tester, stateFor(f, []), const SecurityScreen());
+    expect(find.textContaining('đang TẮT'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('mfa-start')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('mfa-qr')), findsOneWidget);
+    expect(find.text('JBSWY3DPEHPK3PXP'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('mfa-otp')), '123456');
+    await tester.tap(find.byKey(const Key('mfa-enable')));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/auth/mfa/enable').single.$3, {'otp': '123456'});
+    expect(find.textContaining('đang BẬT'), findsOneWidget);
+    expect(find.byKey(const Key('mfa-qr')), findsNothing);
+    await tester.enterText(find.byKey(const Key('mfa-password')), 'Mat-khau-hien-tai-1!');
+    await tester.enterText(find.byKey(const Key('mfa-otp')), '654321');
+    await tester.tap(find.byKey(const Key('mfa-disable')));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/auth/mfa/disable').single.$3, {'password': 'Mat-khau-hien-tai-1!', 'otp': '654321'});
+    expect(find.textContaining('đang TẮT'), findsOneWidget);
   });
 }

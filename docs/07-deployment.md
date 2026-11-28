@@ -60,6 +60,8 @@ Lệnh này tạo 16 người dùng demo, 2 nhóm, 30 PR và 54 task. Mật kh�
 |---|:-:|---|---|
 | `DATABASE_URL` | ✔ | — | Compose tự ghép từ `POSTGRES_*` |
 | `JWT_SECRET` | ✔ | — | ≥ 32 ký tự. Production từ chối giá trị có chữ "change", "example", "placeholder". |
+| `CLAMAV_HOST`, `CLAMAV_PORT` | Khuyến nghị | — / 3310 | Địa chỉ clamd để quét mã độc file tải lên. Không đặt thì chỉ có kiểm tra cơ bản tích hợp sẵn. Đã đặt mà không kết nối được thì từ chối tải lên (503). |
+| `DOCUMENT_STORAGE_DIR` | Không | `/data/documents` (trong ảnh Docker) | Thư mục lưu tài liệu; compose gắn volume `doc_data`. Cần được sao lưu cùng DB. |
 | `DATA_ENCRYPTION_KEY` | Cần cho MFA | — | 32 byte dạng base64. Thiếu thì API MFA trả 503 `MFA_NOT_CONFIGURED`. |
 | `NODE_ENV` | | `production` (Compose) | |
 | `ENABLE_API_DOCS` | | `false` khi production, `true` khi khác | Bật Swagger tại `/docs` |
