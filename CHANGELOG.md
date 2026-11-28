@@ -4,6 +4,17 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### AI Copilot (28/11, nhánh `feature/ai-copilot`)
+- Đánh giá khả thi, so sánh provider, kiến trúc, phân kỳ, blocker: `docs/10-ai-copilot.md`.
+- Migration 030 (bảng `ai_*`, `ai_requests` append-only). AI **tắt mặc định**; khi bật chỉ có Hướng dẫn sử dụng.
+- 4 quyền mới `ai.use` (mọi vai trò, gồm Khách), `ai.admin`, `ai.monitor`, `ai.kb_manage` (tổng 63 quyền); ma trận sinh lại.
+- Gateway độc lập provider (OpenAI-compatible, Azure OpenAI, Anthropic, Gemini), fallback, chế độ RETRIEVAL_ONLY khi chưa có provider được duyệt (trích đoạn KB thật, không giả lập câu trả lời).
+- Công cụ Level 1 chỉ đọc chạy dưới quyền người hỏi: tìm KB, điều hướng, giải thích chỉ số, tra cứu dữ liệu qua Reporting Engine (nguồn, thời điểm, phạm vi, bộ lọc), tìm hồ sơ, xem PR.
+- Bảo mật: phân loại dữ liệu theo provider, giữ lại kết quả vượt mức, DLP, phát hiện prompt injection, kiểm tra đầu ra, GUARDRAILS cố định, quota / ngân sách, audit, xoá hội thoại hết hạn.
+- Provider, KB, prompt đều qua Maker-Checker. Khoá API chỉ lưu tên biến môi trường `AI_*`.
+- Giao diện: nút Copilot nổi, khung chat (bên phải hoặc toàn màn hình khi hẹp), lịch sử, gợi ý theo màn hình, thẻ dữ liệu có nguồn, AI Search, màn hình **Quản trị AI** (Cấu hình, Provider, Knowledge Base, Giám sát, Mẫu prompt). i18n riêng `lib/core/i18n_ai.dart`.
+- Chưa làm: gọi LLM thật (chưa có provider được duyệt), AI tạo báo cáo, Phase 3–5.
+
 ### RFQ / RFP (28/11)
 - Migration 012; 3 quyền mới `rfq.read`, `rfq.manage`, `rfq.award` (tổng 59 quyền). Luồng: tạo theo PR › mời NCC (chặn danh sách đen) › phát hành › ghi nhận báo giá › đóng › so sánh giá › chọn NCC (Maker-Checker, lý do khi không chọn giá thấp nhất hoặc dưới 3 báo giá) › tạo TTMS nháp từ RFQ.
 - Màn hình RFQ / RFP (danh sách, chi tiết, bảng so sánh). Báo giá do Phòng Mua sắm nhập thay NCC; cổng NCC tự nộp báo giá chưa làm.

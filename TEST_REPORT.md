@@ -20,9 +20,12 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 | Trình duyệt, Ma trận phê duyệt (admin đề xuất, director duyệt; DB dev dựng lại bằng seed) | Người dùng & Phân quyền › Ma trận phê duyệt; sửa ngưỡng; gửi đề xuất; director bấm Duyệt | 5 dải, tối đa 5 cấp, không lỗi trang. `POST proposals` 200 rồi `POST decision` 200, hiện "Đã áp dụng ma trận mới". Đã thử với nội dung không đổi; chưa thử thêm cấp / đổi người chỉ định / từ chối trên trình duyệt (có test API cho các trường hợp lỗi) |
 | Trình duyệt, Nhà cung cấp (proc.admin, dữ liệu dev) | Mở danh sách, chi tiết NCC-00001, ghi nhận thẩm định, chấm điểm kỳ 2026-Q4 | `POST due-diligence` 201 và `POST scorecards` 201; hiện thẩm định "Pháp chế · Đạt", điểm 60/100 (đúng với 5 tiêu chí mặc định 3). Chưa thử đổi trạng thái / danh sách đen và thêm NCC trên trình duyệt (có test backend và widget) |
 | Trình duyệt, RFQ (manager; RFQ tạo và nhập báo giá bằng API, dữ liệu dev) | Mở RFQ đã đóng với 3 báo giá; bấm "Chọn nhà cung cấp"; bấm "Lập TTMS từ RFQ này" | Bảng so sánh đúng (giá thấp nhất tô xanh, xếp hạng #1, #2 +5,26%); `POST award` 200; `POST /ttms` 201. Chưa thử trên trình duyệt: tạo RFQ, mời NCC, phát hành, nhập báo giá, đóng, huỷ (có test backend; widget test chỉ kiểm tra hiển thị, nút chọn NCC và chặn gửi form thiếu NCC) |
+| AI Copilot (28/11, nhánh `feature/ai-copilot`) | `npm test`; `flutter test`; `node e2e/ai-copilot.mjs` | Backend **253/253 đạt** (24 file, gồm 31 test AI), `tsc` sạch; Flutter **26/26 đạt**, analyze sạch, build web thành công; E2E trình duyệt với API thật **20/20 đạt**. Chi tiết: `docs/test-reports/ai-copilot.md`. Chưa kiểm thử với LLM thật |
 | Kiểm tra phụ thuộc backend | `cd backend && npm audit --omit=dev --audit-level=high` (28/11) | **0 vulnerabilities** (chỉ phụ thuộc production của backend; chưa kiểm tra phụ thuộc dev, Flutter / pub, và chưa quét container) |
 
 ## Chưa kiểm thử (không được ghi Passed)
+
+- AI Copilot với provider LLM thật (chưa có provider được duyệt / khoá API); red-team prompt injection; độ chính xác; tải đồng thời của /ai/chat.
 
 - RFQ: các thao tác tạo / mời / phát hành / nhập báo giá / đóng / huỷ trên trình duyệt; cổng NCC tự nộp báo giá (chưa làm); gắn tài liệu báo giá (chờ WP-D).
 - Phiếu trình ký cho TTMS / hợp đồng (chưa làm); in thật ra giấy; Pháp chế xác nhận stamp.
