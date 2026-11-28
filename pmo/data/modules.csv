@@ -1,0 +1,28 @@
+﻿Module ID,Module,Workstream,Code location,Owner thread
+M01,"Identity & Access (Auth, MFA, SSO)",Core,backend/src/modules/auth,Core
+M02,"RBAC, Roles & Permissions",Core,"backend/src/core/rbac, modules/users",Core / Admin Studio
+M03,Organization & Users,Core,backend/src/modules/users,Core
+M04,Master Data & Configuration,Core,"backend/src/modules/master, catalogue",Core / Admin Studio
+M05,Budget & Procurement Planning,Core,backend/src/modules/plans,Core
+M06,PR/TTNS & Intake,Core,backend/src/modules/pr,Core
+M07,SLA Engine & Milestones,Core,"backend/src/modules/sla, pr/intake-sla.ts",Core
+M08,"Assignment, Workload & Capacity",Core,backend/src/modules/assignments,Core
+M09,Vendor Management,Core,backend/src/modules/vendors,Core
+M10,"RFQ, Quotation & Negotiation",Core,backend/src/modules/rfq,Core
+M11,TTMS/PO & Approval,Core,"backend/src/modules/ttms, pr/approval.ts",Core
+M12,Contract & Appendix,Core,backend/src/modules/contracts,Core
+M13,Delivery & Acceptance,Core,backend/src/modules/deliveries,Core
+M14,"Payment, Budget Control & Finance",Core,"backend/src/modules/contracts, finance",Core
+M15,Document Management & Security,Core,backend/src/modules/documents,Core
+M16,Task Management,Core,backend/src/modules/tasks,Core
+M17,KPI & Performance,Core,backend/src/modules/kpi,Core
+M18,Dashboard & Reporting,Core,"backend/src/modules/analytics, dashboard",Core
+M19,Notification & Automation,Core,backend/src/modules/notifications,Core / Admin Studio
+M20,Low-code Administration Studio,Platform,"(nhánh feature/admin-studio, chưa có trên remote)",Admin Studio
+M21,AI Copilot & AI Studio,AI,backend/src/modules/ai (nhánh feature/ai-copilot),AI Copilot
+M22,Integration Hub & Open Ecosystem,Platform,—,Chưa giao
+M23,Audit & Compliance,Core,"backend/src/core/audit.ts, modules/audit",Core
+M24,"Enterprise Architecture, Infra & NFR",Platform,"deploy/, backend/src/app.ts",Core / Admin Studio
+M25,"UI/UX, Branding & i18n",Core,frontend/lib,Core
+M26,Cross-platform Build & Delivery,Delivery,"installer/, scripts/, .github/workflows",Build Windows
+M27,"Documentation, PMO & Handover",PMO,"*.md, docs/, pmo/",PMO (thread này)

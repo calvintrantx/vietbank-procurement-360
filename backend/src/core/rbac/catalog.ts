@@ -2,6 +2,8 @@
  * Danh mục quyền & vai trò mặc định (nguồn sự thật cho seed + Permission Matrix).
  * Admin có thể chỉnh role_permissions trong DB; file này là cấu hình khởi tạo.
  */
+import { AI_PERMISSIONS, AI_ROLE_GRANTS } from '../../modules/ai/permissions.js';
+
 export type Scope = 'granted' | 'own' | 'team' | 'department' | 'all';
 export const SCOPE_RANK: Record<Scope, number> = { granted: 0, own: 1, team: 2, department: 3, all: 4 };
 
@@ -80,7 +82,15 @@ export const PERMISSIONS: PermissionDef[] = [
   // Tái cấu trúc Menu & cơ cấu tổ chức động (REQ-MN-002, REQ-MN-005; migration 050)
   { code: 'nav.configure', module: 'nav', action: 'configure', description: 'Cấu hình Menu / Submenu: tên, icon, thứ tự, quyền, Show/Hide (trong phạm vi cho phép)' },
   { code: 'org.manage', module: 'org', action: 'manage', description: 'Tạo / đổi tên / di chuyển / ngừng đơn vị và loại đơn vị trong cơ cấu tổ chức' },
+  // Administration Studio - Configuration Governance (Maker / Checker / Approver là 3 người khác nhau)
+  { code: 'config.read', module: 'config', action: 'read', description: 'Xem cấu hình Low-code, lịch sử phiên bản, giám sát Automation' },
+  { code: 'config.design', module: 'config', action: 'design', description: 'Soạn cấu hình (Custom Field, Workflow, Automation), chạy thử, trình duyệt, xuất / nhập cấu hình (Maker)' },
+  { code: 'config.review', module: 'config', action: 'review', description: 'Kiểm tra cấu hình đã trình (Checker), khác người soạn' },
+  { code: 'config.approve', module: 'config', action: 'approve', description: 'Phê duyệt & publish, đặt ngày hiệu lực, rollback, bật / tắt khẩn cấp cấu hình (khác người soạn và người kiểm tra)' },
 ];
+
+// AI Copilot: quyền khai báo trong module ai (xem src/modules/ai/permissions.ts)
+PERMISSIONS.push(...AI_PERMISSIONS);
 
 export interface RoleDef { code: string; name_vi: string; name_en: string; description: string; permissions: Record<string, Scope> }
 
@@ -117,6 +127,7 @@ export const ROLES: RoleDef[] = [
       'notification.manage': 'all', 'notification.send': 'all',
       'kpi.read': 'all', 'kpi.manage': 'all', 'kpi.evaluate': 'all', 'kpi.approve': 'all',
       'report.export': 'all', 'dashboard.manage': 'all',
+      'config.read': 'all', 'config.review': 'all',
     },
   },
   {
@@ -187,6 +198,7 @@ export const ROLES: RoleDef[] = [
     permissions: {
       'user.read': 'all', 'user.manage': 'all', 'role.manage': 'all', 'master.read': 'all', 'master.manage': 'all', 'notification.manage': 'all',
       'nav.configure': 'all', 'org.manage': 'all',
+      'config.read': 'all', 'config.design': 'all',
     },
   },
   {
@@ -225,7 +237,7 @@ export const ROLES: RoleDef[] = [
     permissions: {
       'delivery.read': 'all',
       'dashboard.read': 'all', 'pr.read': 'all', 'pr.view_financial': 'all', 'pr.read_confidential': 'all',
-      'task.read': 'all', 'user.read': 'all', 'master.read': 'all', 'audit.read': 'all',
+      'task.read': 'all', 'user.read': 'all', 'master.read': 'all', 'audit.read': 'all', 'config.read': 'all',
       'plan.read': 'all', 'ttms.read': 'all', 'rfq.read': 'all', 'vendor.read': 'all', 'contract.read': 'all', 'contract.view_value': 'all', 'payment.read': 'all',
       'kpi.read': 'all',
       'report.export': 'all',
@@ -258,6 +270,11 @@ export const ROLES: RoleDef[] = [
     permissions: { 'pr.read': 'all', 'master.read': 'all', 'user.read': 'all', 'contract.read': 'all', 'vendor.read': 'all' },
   },
   {
+    code: 'BUSINESS_ADMIN', name_vi: 'Quản trị cấu hình nghiệp vụ', name_en: 'Business Configuration Administrator',
+    description: 'Soạn cấu hình Low-code (trường động, quy trình, tự động hoá) trong Administration Studio. Không đọc hồ sơ, không phê duyệt cấu hình của mình',
+    permissions: { 'config.read': 'all', 'config.design': 'all', 'master.read': 'all', 'user.read': 'all' },
+  },
+  {
     code: 'CONTRACT_OWNER', name_vi: 'Chủ sở hữu hợp đồng', name_en: 'Contract Owner', description: 'Theo dõi hợp đồng được giao',
     permissions: {
       'pr.read': 'granted', 'pr.view_financial': 'granted', 'master.read': 'all', 'user.read': 'all',
@@ -265,6 +282,11 @@ export const ROLES: RoleDef[] = [
     },
   },
 ];
+
+for (const [role, grants] of Object.entries(AI_ROLE_GRANTS)) {
+  const r = ROLES.find((x) => x.code === role);
+  if (r) Object.assign(r.permissions, grants);
+}
 
 // Giám đốc và Siêu quản trị có toàn bộ quyền ở phạm vi ALL (theo yêu cầu của Calvin 27/11/2026).
 // Mọi thao tác vẫn ghi audit (audit_logs không sửa / xoá được) và maker-checker vẫn chặn tự duyệt.
@@ -293,6 +315,7 @@ export const SOD_CONFLICTS: [string, string][] = [
   ['AUDITOR', 'PAYMENT_ADMIN'], ['AUDITOR', 'COMMITTEE_VICE_CHAIR'], ['AUDITOR', 'COMMITTEE_CHAIR'],
   ['PURCHASER', 'COMMITTEE_VICE_CHAIR'], ['PURCHASER', 'COMMITTEE_CHAIR'], ['PURCHASER', 'PAYMENT_ADMIN'],
   ['SUPER_ADMIN', 'AUDITOR'],
+  ['BUSINESS_ADMIN', 'AUDITOR'],
   ['COMMITTEE', 'COMMITTEE_VICE_CHAIR'], ['COMMITTEE', 'COMMITTEE_CHAIR'], ['COMMITTEE_VICE_CHAIR', 'COMMITTEE_CHAIR'],
 ];
 

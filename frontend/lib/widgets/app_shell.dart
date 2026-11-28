@@ -2,6 +2,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../ai/copilot_controller.dart';
+import '../ai/copilot_panel.dart';
 import '../core/app_state.dart';
 import '../core/i18n.dart';
 import '../screens/notification_screens.dart';
@@ -35,6 +37,8 @@ const _fallback = <(String, String, IconData, String, String?)>[
   ('M12_KPI', '/kpi', Icons.emoji_events_outlined, 'nav.kpi', 'kpi.read'),
   ('M16_REPORTS', '/analytics', Icons.insights_outlined, 'nav.analytics', 'dashboard.read'),
   ('M17_USERS', '/users', Icons.admin_panel_settings_outlined, 'nav.users', 'user.read'),
+  ('M15_AI', '/ai-admin', Icons.auto_awesome_outlined, 'nav.ai_admin', 'ai.admin|ai.monitor|ai.kb_manage'),
+  ('M17_STUDIO', '/studio', Icons.tune_outlined, 'nav.studio', 'config.read'),
   ('M18_ABOUT', '/about', Icons.info_outline, 'nav.about', null),
 ];
 
@@ -53,7 +57,7 @@ List<NavEntry> buildNavEntries(BuildContext context, AppState state) {
   final user = state.user;
   return [
     for (final f in _fallback)
-      if (f.$5 == null || (user?.can(f.$5!) ?? false)) NavEntry(code: f.$1, label: context.tr(f.$4), icon: f.$3, route: f.$2),
+      if (f.$5 == null || f.$5!.split('|').any((p) => user?.can(p) ?? false)) NavEntry(code: f.$1, label: context.tr(f.$4), icon: f.$3, route: f.$2),
   ];
 }
 
@@ -129,6 +133,7 @@ class AppShell extends StatelessWidget {
             offset: const Offset(0, 48),
             onSelected: (v) async {
               if (v == 'logout') {
+                context.read<CopilotController>().reset();
                 await state.logout();
               } else if (v == 'about') {
                 if (context.mounted) context.go('/about');
@@ -170,15 +175,25 @@ class AppShell extends StatelessWidget {
           if (wide) SizedBox(width: 280, child: Material(elevation: 0, child: nav(drawer: false))),
           if (wide) const VerticalDivider(width: 1),
           Expanded(
-            child: Column(
+            child: Stack(
               children: [
-                Expanded(child: child),
-                const _Footer(),
+                Positioned.fill(
+                  child: Column(
+                    children: [
+                      Expanded(child: child),
+                      const _Footer(),
+                    ],
+                  ),
+                ),
+                // Màn hình hẹp: khung Copilot phủ vùng nội dung (màn hình nghiệp vụ vẫn giữ trạng thái bên dưới).
+                if (!wide && user != null) Positioned.fill(child: CopilotSidePanel(location: location, fullWidth: true)),
               ],
             ),
           ),
+          if (wide && user != null) CopilotSidePanel(location: location),
         ],
       ),
+      floatingActionButton: user == null ? null : CopilotFab(location: location),
     );
   }
 

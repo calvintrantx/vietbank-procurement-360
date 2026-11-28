@@ -48,9 +48,9 @@ describe('Navigation (REQ-MN-002)', () => {
     expect(ac).toContain('M17_ADMIN');
     const admin = adm.body.items.find((x: any) => x.code === 'M17_ADMIN');
     expect(admin.children.map((c: any) => c.code)).toEqual(expect.arrayContaining(['M17_USERS', 'M17_MENU', 'M17_ORG']));
-    // Auditor sees the administration group only for the audit trail.
+    // Auditor sees the administration group only for the audit trail and the read-only Administration Studio (config.read).
     const aud = await ctx.api('auditor', 'GET', N);
-    expect(aud.body.items.find((x: any) => x.code === 'M17_ADMIN').children.map((c: any) => c.code)).toEqual(['M17_AUDIT']);
+    expect(aud.body.items.find((x: any) => x.code === 'M17_ADMIN').children.map((c: any) => c.code)).toEqual(['M17_AUDIT', 'M17_STUDIO']);
   });
 
   it('only nav.configure may read or change the configuration', async () => {
@@ -111,10 +111,22 @@ describe('Navigation (REQ-MN-002)', () => {
     expect((await ctx.api('admin', 'POST', `${N}/config/reorder`, { parent_code: null, codes: unlocked })).status).toBe(200);
   });
 
+  it('AI Copilot and Administration Studio screens are in the menu for the right roles only (migration 051)', async () => {
+    const codesOf = (b: any) => b.items.flatMap((x: any) => [x.code, ...x.children.map((c: any) => c.code)]);
+    const admin = codesOf((await ctx.api('admin', 'GET', N)).body);
+    expect(admin).toEqual(expect.arrayContaining(['M15_AI', 'M15_AI_ADMIN', 'M17_STUDIO']));
+    const mgr = codesOf((await ctx.api('manager', 'GET', N)).body);
+    expect(mgr).toEqual(expect.arrayContaining(['M15_AI', 'M15_AI_MONITOR', 'M15_AI_KB']));
+    expect(mgr).not.toContain('M15_AI_ADMIN');
+    const req = codesOf((await ctx.api('requestor', 'GET', N)).body);
+    expect(req).not.toContain('M15_AI');
+    expect(req).not.toContain('M17_STUDIO');
+  });
+
   it('every available menu route is a known application route', async () => {
     // Keep in sync with GoRouter in frontend/lib/main.dart.
     const known = ['/dashboard', '/analytics', '/analytics/reports', '/plans', '/org-structure', '/prs', '/rfqs', '/ttms', '/packages', '/contracts',
-      '/vendors', '/tasks', '/assignments', '/kpi', '/notifications', '/users', '/admin/menus', '/security', '/about'];
+      '/vendors', '/tasks', '/assignments', '/kpi', '/notifications', '/users', '/admin/menus', '/security', '/about', '/ai-admin', '/studio'];
     const cfg = await ctx.api('admin', 'GET', `${N}/config`);
     const bad = cfg.body.items.filter((x: any) => x.availability === 'AVAILABLE' && x.route && !known.includes(x.route.split('?')[0]));
     expect(bad.map((x: any) => `${x.code} ${x.route}`)).toEqual([]);

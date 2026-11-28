@@ -1,5 +1,14 @@
 # TEST PLAN
 
+## PMO 28/11/2026 (Master Requirements Reconciliation)
+
+- Nguồn sự thật duy nhất cho yêu cầu, task, rủi ro, quyết định, kiểm thử: `pmo/data/*.csv`. Sinh lại toàn bộ báo cáo: `python3 pmo/generate.py` (cần openpyxl, python-docx, matplotlib).
+- Register: **251 yêu cầu** (1 Superseded), trong đó 55 yêu cầu Menu Restructuring `REQ-MN-001…055` (ID cũ R-080…R-133), 16 yêu cầu Verified. WBS 243 task, effort còn lại **811–1674 ngày công** (range, không phải deadline).
+- Báo cáo: pmo/output/ (7 xlsx: Master_Requirements_Register, Project_Master_Tracker, Requirements_Traceability_Matrix, Development_Roadmap, Quality_Assurance_and_Test_Tracker, Risk_and_Issue_Register, Final_Release_Checklist; 2 docx: Project_Status_and_Execution_Plan, Master_Software_Description_and_System_Specification).
+- Lỗi mở: 7 defect (2 High: DEF-001, DEF-002). Release checklist Must đạt 2/26. Mức hiện tại: **Development In Progress**, chưa Release Candidate.
+- Câu hỏi chờ Calvin: 13 mục (Q-01, Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-13, Q-15, Q-17), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
+- Quality Plan QA-01…QA-10 và 35 acceptance test Menu AT-MN-01…35 (tất cả Not Started) ở `Quality_Assurance_and_Test_Tracker.xlsx`. Chỉ ghi Passed khi có bằng chứng thật.
+
 Nguyên tắc: không ghi Passed khi chưa chạy; kết quả thật ghi ở `TEST_REPORT.md`; không dùng dữ liệu thật Vietbank; không gửi email thật.
 
 | Lớp | Công cụ | Phạm vi | Trạng thái |
@@ -12,9 +21,13 @@ Nguyên tắc: không ghi Passed khi chưa chạy; kết quả thật ghi ở `T
 | Phân quyền / SoD / IDOR | API test | mọi endpoint mới phải có test 403/404 | Có cho phần đã làm |
 | Tài chính | API/unit | không tính trùng ngân sách, thanh toán ≤ giá trị HĐ | Có cho TTMS/HĐ |
 | KPI / SLA | unit + API | không tính trùng, ngày làm việc | Có |
+| Administration Studio (cấu hình, Custom Field, Workflow Designer, Automation) | Vitest unit + API | Maker-Checker 3 người, bất biến sau publish, impact assessment, rollback, export/import checksum, phạm vi 404, quyền từng trường, công thức server, tấn công biểu thức, idempotency, retry/FAILED, chặn hành động thẩm quyền con người | **Có**: 17 unit + 14 API (28/11) |
+| Administration Studio UI | flutter test + Playwright | Studio, Form Builder, Workflow canvas | Chưa (UI chưa làm) |
+| NFR chiến lược (docs/11 mục 4) | k6, diễn tập DR | p95, đồng thời, độ trễ sự kiện, RPO/RTO | Chưa; ngưỡng là đề xuất |
 | Bảo mật | npm audit, OWASP ZAP, rà soát thủ công | dependency, XSS, injection, rate limit, header | Chưa |
 | Hiệu năng / đồng thời | k6 hoặc autocannon | 100 người dùng đồng thời, báo cáo lớn | Chưa |
 | Backup/Restore, nâng cấp | script | restore thành công, nâng cấp không mất dữ liệu | Chưa |
+| AI Copilot | Vitest (unit, hợp đồng HTTP provider, API) + flutter test + Playwright | RBAC qua AI, giữ lại dữ liệu vượt mức, DLP, injection, Maker-Checker, quota, tắt AI không ảnh hưởng lõi | Có (31 backend, 6 widget, E2E 20 bước); chưa có red-team và đánh giá độ chính xác với LLM thật |
 | Cài đặt | Windows sạch | Setup.exe, gỡ cài đặt | Blocked (không có Windows) |
 | UAT | người dùng Phòng Mua sắm | kịch bản nghiệp vụ | Chưa; không tự xác nhận thay người dùng |
 

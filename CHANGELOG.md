@@ -4,6 +4,11 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Gộp nhánh vào main (28/11, thread merge PR)
+- Merge theo thứ tự PR #1 (bộ cài), #2 (AI Copilot), #3 (Administration Studio), #4 (PMO), #5 (Menu MN-1). Migration không trùng số: 030 AI, 040 Studio, 050 Menu, 051 mới.
+- Migration **051**: đưa màn hình AI và Studio vào menu động: M15 AI Copilot thành nhóm (Quản trị AI / Giám sát AI / Knowledge Base AI theo `ai.admin` / `ai.monitor` / `ai.kb_manage`), thêm `M17_STUDIO` (`/studio`, `config.read`) dưới Quản trị hệ thống. Menu dự phòng phía client cũng có hai mục này.
+- Quyết định giữ nguyên: TTMS và PO là một (D-01, Q-17 đã đóng); ADR-001 giữ Modular Monolith (D-16).
+
 ### Tái cấu trúc Menu và Cơ cấu tổ chức động, Phase MN-1 (28/11, nhánh `feature/menu-restructure`)
 - Đặc tả "Master Menu Restructuring" của Calvin (56 mục), mã REQ-MN-002…055 / R-080…R-133 / AT-MN-01…35 (thống nhất với thread PMO). Gap Analysis, Menu Catalogue và Master Execution Plan: `docs/14-menu-restructure-gap-analysis.md`.
 - Migration **050**: bảng `nav_menus` (18 menu + 46 submenu; 8 menu đầu theo thứ tự bắt buộc, khoá vị trí, không ẩn được; mục chưa triển khai đánh dấu PLANNED và không hiện với người dùng), `org_unit_types` (12 loại mặc định: Khối, Trung tâm, Phòng, Bộ phận, Văn phòng HĐQT, Văn phòng TGĐ, Ban, Ban Dự án, Dự án, Chi nhánh, Đơn vị kinh doanh, Đơn vị khác; Admin thêm được), `departments` thêm ngày hiệu lực + version, `org_unit_history`. Bỏ CHECK cứng 5 loại đơn vị (thay bằng khoá ngoại). Không xoá dữ liệu.
@@ -12,6 +17,40 @@
 - Phạm vi danh mục mua sắm theo chi nhánh dùng cờ `org_unit_types.is_branch` (trước đây so cứng `unit_type = 'BU'`).
 - Giao diện: sidebar dựng từ `/navigation` (nhóm mở rộng có submenu, tô sáng submenu đang mở, menu dự phòng khi API lỗi), màn hình **Cấu hình Menu** (`/admin/menus`) và **Cơ cấu tổ chức** (`/org-structure`), danh sách PR chính / PR con.
 - Test: 12 test API mới, 6 test Flutter mới, E2E `e2e/menu-restructure.mjs` (13 kiểm tra). Toàn bộ: backend 244/244, Flutter 29/29, E2E 13/13.
+
+### PMO: Master Requirements Register và kế hoạch thực thi (28/11)
+- Thêm `pmo/` (nguồn dữ liệu CSV duy nhất + `generate.py`) sinh 7 file Excel (Register, Master Tracker, RTM, Roadmap, QA & Test, Risk & Issue, Release Checklist) và 2 file Word (Status & Execution Plan, Software Description & System Specification).
+- Register 251 yêu cầu, gồm 55 yêu cầu Menu Restructuring (REQ-MN-001…055) và 35 acceptance test AT-MN-01…35; ánh xạ R-045…R-079 (Admin Studio) và R-080…R-133 (Menu).
+- Thêm `SECURITY_REVIEW.md`, `MASTER_EXECUTION_PLAN.md`, `RISK_REGISTER.md`, `PLATFORM_COMPATIBILITY.md`; cập nhật các tài liệu điều hành. Không đổi mã ứng dụng.
+- Chạy lại kiểm thử: main 836250d 232/232, nhánh AI 262/262, nhánh Admin Studio 263/263, npm audit production 0 lỗ hổng.
+
+### Administration Studio - Phase B: giao diện (28/11, nhánh `feature/admin-studio`)
+- Màn hình **Administration Studio** (`/studio`, quyền `config.read`): danh sách cấu hình theo loại, tạo cấu hình từ mẫu JSON, lịch sử phiên bản (người soạn / kiểm tra / phê duyệt, ngày hiệu lực).
+- Vòng đời phiên bản trên giao diện: sửa nháp, kiểm tra, chạy thử (sandbox), so sánh với bản hiệu lực, trình, rút, kiểm tra đạt / từ chối (bắt buộc lý do), phê duyệt có ngày hiệu lực, rollback, tắt / bật khẩn cấp. Nút hiện theo quyền; SoD vẫn do backend chặn.
+- Giám sát Automation (lọc trạng thái, chạy lại run lỗi, xử lý ngay) và Formula tester.
+- Test: 12 widget test mới (Flutter 35/35 đạt); E2E `e2e/admin-studio.mjs` với API + PostgreSQL thật: admin soạn › manager kiểm tra › director phê duyệt (20 bước). Chưa làm: trình soạn trực quan (form / workflow canvas), hiện vẫn sửa nội dung dạng JSON.
+- ADR-001 (giữ Modular Monolith) được Calvin chấp thuận 28/11 (D-16).
+
+### Administration Studio - Phase A: nền tảng cấu hình Low-code (28/11, nhánh `feature/admin-studio`)
+- Migration 040. Module mới `backend/src/modules/config/`, API `/api/v1/config` (23 endpoint). 4 quyền mới `config.read`, `config.design`, `config.review`, `config.approve`; vai trò mới BUSINESS_ADMIN; SoD BUSINESS_ADMIN × AUDITOR. Ma trận quyền sinh lại bằng script mới `backend/scripts/gen-permission-matrix.ts`.
+- **Configuration Governance**: phiên bản DRAFT › IN_REVIEW › REVIEWED › PUBLISHED / REJECTED / WITHDRAWN; người soạn, người kiểm tra, người phê duyệt phải khác nhau (service + CHECK DB); phiên bản đã publish bất biến và không xoá được (trigger); ngày hiệu lực hẹn trước; rollback tạo phiên bản mới; tắt khẩn cấp; đánh giá ảnh hưởng (chặn xoá / đổi loại trường đang có dữ liệu); xuất / nhập cấu hình có checksum, nhập chỉ tạo bản nháp; audit mọi bước.
+- **Safe Expression Engine**: parser tự viết, không eval, 20 hàm danh sách trắng, chặn prototype, giới hạn kích thước / độ sâu / số bước, số thập phân cố định BigInt.
+- **Custom Field** (CUSTOM_FIELD_SET) cho 9 đối tượng, 16 loại trường, điều kiện hiển thị / bắt buộc, quyền xem / sửa từng trường, công thức do server tính, Dynamic Table, deprecated giữ lịch sử. Nhập dữ liệu cho PR và Task (`/config/custom-data`), phạm vi 404, khoá lạc quan, audit trước / sau.
+- **Workflow Designer** (WORKFLOW): bước START / TASK / APPROVAL / CONDITION / PARALLEL_SPLIT / PARALLEL_JOIN / END, liên kết NORMAL / RETURN / REJECT, SLA, phê duyệt tuần tự / song song / bất kỳ, Maker-Checker, leo thang; kiểm tra ngõ cụt / deadlock / vòng lặp / nhánh mặc định; mô phỏng đường đi + tổng SLA. **Chưa điều khiển hồ sơ PR thật** (engine thực thi là Phase C).
+- **Automation Engine** (AUTOMATION_RULE): `emit()` của Notification Engine ghi thêm sự kiện vào outbox `domain_events` trong cùng transaction; WHEN sự kiện › IF điều kiện › THEN NOTIFY / CREATE_TASK / LOG; idempotency, retry backoff, FAILED + giám sát + chạy lại; hành động phê duyệt / thanh toán bị cấm. Tiến trình nền `AUTOMATION_INTERVAL_SEC` (mặc định 30 giây).
+- Tài liệu: `docs/11-enterprise-gap-analysis.md` (35 yêu cầu R-045…R-079), `docs/12-architecture-roadmap.md` (9 sơ đồ), `docs/13-administration-studio.md`, `docs/adr/ADR-001…004`, `docs/test-reports/admin-studio-phase-a.md`.
+- Test: 17 unit + 14 API mới; toàn bộ backend **261/261 đạt**. Chưa làm: giao diện Studio (Flutter), Form Builder, Workflow canvas, Role Builder.
+
+### AI Copilot (28/11, nhánh `feature/ai-copilot`)
+- Đánh giá khả thi, so sánh provider, kiến trúc, phân kỳ, blocker: `docs/10-ai-copilot.md`.
+- Migration 030 (bảng `ai_*`, `ai_requests` append-only). AI **tắt mặc định**; khi bật chỉ có Hướng dẫn sử dụng.
+- 4 quyền mới `ai.use` (mọi vai trò, gồm Khách), `ai.admin`, `ai.monitor`, `ai.kb_manage` (tổng 66 quyền sau khi gộp main); ma trận sinh lại.
+- Gateway độc lập provider (OpenAI-compatible, Azure OpenAI, Anthropic, Gemini), fallback, chế độ RETRIEVAL_ONLY khi chưa có provider được duyệt (trích đoạn KB thật, không giả lập câu trả lời).
+- Công cụ Level 1 chỉ đọc chạy dưới quyền người hỏi: tìm KB, điều hướng, giải thích chỉ số, tra cứu dữ liệu qua Reporting Engine (nguồn, thời điểm, phạm vi, bộ lọc), tìm hồ sơ, xem PR.
+- Bảo mật: phân loại dữ liệu theo provider, giữ lại kết quả vượt mức, DLP, phát hiện prompt injection, kiểm tra đầu ra, GUARDRAILS cố định, quota / ngân sách, audit, xoá hội thoại hết hạn.
+- Provider, KB, prompt đều qua Maker-Checker. Khoá API chỉ lưu tên biến môi trường `AI_*`.
+- Giao diện: nút Copilot nổi, khung chat (bên phải hoặc toàn màn hình khi hẹp), lịch sử, gợi ý theo màn hình, thẻ dữ liệu có nguồn, AI Search, màn hình **Quản trị AI** (Cấu hình, Provider, Knowledge Base, Giám sát, Mẫu prompt). i18n riêng `lib/core/i18n_ai.dart`.
+- Chưa làm: gọi LLM thật (chưa có provider được duyệt), AI tạo báo cáo, Phase 3–5.
 
 ### Bộ cài Windows / Android: build và cài thử thật (28/11)
 - Build trên Windows 11 (Flutter 3.50.1, VS Build Tools 2026 C++, Inno Setup 6): `ERP_Procurement_Setup.exe` tạo được, cài được, mở app và đăng nhập được.
