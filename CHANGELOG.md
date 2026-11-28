@@ -4,6 +4,12 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Bộ cài Windows / Android: build và cài thử thật (28/11)
+- Build trên Windows 11 (Flutter 3.50.1, VS Build Tools 2026 C++, Inno Setup 6): `ERP_Procurement_Setup.exe` tạo được, cài được, mở app và đăng nhập được.
+- Sửa `ERP_Procurement.iss`: Inno Setup không có sẵn `Vietnamese.isl` (lỗi biên dịch) nên đóng gói kèm `installer/windows/Languages/`; thêm icon, `PrivilegesRequiredOverridesAllowed` (cài không cần Admin), tên gỡ cài đặt.
+- Sửa `scripts/build-windows.ps1`: tự tìm Flutter / ISCC (kể cả Inno Setup cài theo người dùng), dừng khi một bước lỗi, `--build-name`.
+- Android: thêm quyền `INTERNET` (bản release thiếu quyền này nên không gọi được API). APK build được, chưa chạy thử trên thiết bị.
+
 ### RFQ / RFP (28/11)
 - Migration 012; 3 quyền mới `rfq.read`, `rfq.manage`, `rfq.award` (tổng 59 quyền). Luồng: tạo theo PR › mời NCC (chặn danh sách đen) › phát hành › ghi nhận báo giá › đóng › so sánh giá › chọn NCC (Maker-Checker, lý do khi không chọn giá thấp nhất hoặc dưới 3 báo giá) › tạo TTMS nháp từ RFQ.
 - Màn hình RFQ / RFP (danh sách, chi tiết, bảng so sánh). Báo giá do Phòng Mua sắm nhập thay NCC; cổng NCC tự nộp báo giá chưa làm.

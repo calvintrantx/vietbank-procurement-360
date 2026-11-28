@@ -6,7 +6,8 @@ param(
   [string]$Version = "0.2.0",
   [switch]$SkipTests
 )
-$ErrorActionPreference = "Stop"
+# PowerShell 5.1 bien stderr cua lenh ngoai (flutter, iscc) thanh loi; kiem tra bang $LASTEXITCODE thay vi "Stop".
+$ErrorActionPreference = "Continue"
 
 function Find-Tool([string]$name, [string[]]$candidates) {
   $cmd = Get-Command $name -ErrorAction SilentlyContinue
