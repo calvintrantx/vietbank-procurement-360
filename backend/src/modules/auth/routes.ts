@@ -199,6 +199,24 @@ const routes: FastifyPluginAsync = async (app) => {
     });
     return reply.status(204).send();
   });
+
+  /** Tắt MFA: cần mật khẩu hiện tại VÀ mã OTP hợp lệ (tránh phiên bị chiếm quyền tự tắt MFA). */
+  app.post('/mfa/disable', {
+    onRequest: [app.authenticate],
+    schema: { tags: ['auth'], body: Type.Object({ password: Type.String({ minLength: 1, maxLength: 200 }), otp: Type.String({ minLength: 6, maxLength: 6 }) }) },
+  }, async (req, reply) => {
+    const p = me(req);
+    const key = encKey();
+    const u = (await db.query('SELECT password_hash, mfa_secret, mfa_enabled FROM users WHERE id = $1', [p.id])).rows[0];
+    if (!u.mfa_enabled) throw badRequest('MFA_NOT_ENABLED', 'MFA is not enabled');
+    if (!(await verifyPassword(req.body.password, u.password_hash))) throw new AppError(401, 'INVALID_CREDENTIALS', 'Current password is incorrect');
+    if (!verifyTotp(decrypt(u.mfa_secret, key), req.body.otp)) throw new AppError(401, 'INVALID_OTP', 'Invalid one-time code');
+    await withTx(db, async (c) => {
+      await c.query('UPDATE users SET mfa_enabled = false, mfa_secret = NULL, updated_at = now() WHERE id = $1', [p.id]);
+      await writeAudit(c, { ...auditCtx(req), action: 'auth.mfa_disabled', entity: 'user', entityId: p.id });
+    });
+    return reply.status(204).send();
+  });
 };
 
 export default routes;

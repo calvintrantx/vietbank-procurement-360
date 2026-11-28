@@ -18,10 +18,21 @@ describe('Approval matrix 5 levels, Maker-Checker', () => {
     expect(items[4].level_name).toMatch(/Cấp 5/);
   });
 
+  it('seed has 9 default bands (≤50tr ... >2 tỷ) and chains grow with the amount', async () => {
+    const items = (await ctx.api('admin', 'GET', M)).body.items.filter((x: any) => x.pr_type === null);
+    const bands = [...new Set(items.map((x: any) => `${x.min_amount_vnd}|${x.max_amount_vnd}`))];
+    expect(bands).toHaveLength(9);
+    const maxes = bands.map((b: any) => b.split('|')[1]);
+    expect(maxes).toEqual(['50000000', '100000000', '200000000', '300000000', '500000000', '1000000000', '1500000000', '2000000000', 'null']);
+    const count = (b: string) => items.filter((x: any) => `${x.min_amount_vnd}|${x.max_amount_vnd}` === b).length;
+    const counts = bands.map((b: any) => count(b));
+    expect(counts).toEqual([1, 1, 2, 2, 2, 2, 3, 4, 5]);
+  });
+
   it('admin proposes, same person cannot approve, director approves, matrix changes, then restore', async () => {
     const original = (await ctx.api('admin', 'GET', M)).body.items.map(strip);
-    // Thêm cấp 6 ở dải cuối (chỉ ảnh hưởng PR >= 20 tỷ), đổi ngưỡng dải cuối không làm thay đổi các test khác.
-    const changed = [...original, { pr_type: null, min_amount_vnd: '20000000000', max_amount_vnd: null, step_no: 6, required_role_code: 'DIRECTOR', level_name: 'Cấp 6 - thử nghiệm', approver_user_id: null }];
+    // Thêm cấp 6 ở dải cuối (chỉ ảnh hưởng PR > 2 tỷ), đổi ngưỡng dải cuối không làm thay đổi các test khác.
+    const changed = [...original, { pr_type: null, min_amount_vnd: '2000000000', max_amount_vnd: null, step_no: 6, required_role_code: 'DIRECTOR', level_name: 'Cấp 6 - thử nghiệm', approver_user_id: null }];
     const prop = await ctx.api('admin', 'POST', `${M}/proposals`, { items: changed, reason: 'Thêm cấp 6 để kiểm thử' });
     expect(prop.status, JSON.stringify(prop.body)).toBe(200);
     const id = prop.body.id;
@@ -61,7 +72,7 @@ describe('Approval matrix 5 levels, Maker-Checker', () => {
     expect((await ctx.api('admin', 'POST', `${M}/proposals`, { items: admin, reason: 'kiểm thử' })).body.error.code).toBe('INVALID_APPROVER_ROLE');
   });
 
-  it('a 5-level PR (>= 20 tỷ) creates 5 approval steps with level names', async () => {
+  it('a 5-level PR (> 2 tỷ) creates 5 approval steps with level names', async () => {
     const cat = (await ctx.pool.query(`SELECT id FROM categories WHERE code = 'IT-HW'`)).rows[0].id;
     const r = await ctx.api('buyer1', 'POST', '/api/v1/prs', { title: 'PR giá trị lớn', pr_type: 'it', expense_type: 'CAPEX', category_id: cat, budget_amount: '30000000000', currency: 'VND', deadline: new Date(Date.now() + 864e5 * 30).toISOString().slice(0, 10) });
     expect(r.status, JSON.stringify(r.body)).toBe(201);

@@ -12,10 +12,10 @@
 |---|---|
 | Backend: kế hoạch / danh mục, hợp đồng & thanh toán, tiếp nhận & SLA, bàn giao, thông báo & email (bộ chuyển thư GIẢ LẬP), KPI, Dashboard & Báo cáo | Đã lập trình; **206/206 test backend đạt** (18 file), `tsc` sạch |
 | Giao diện Flutter: Dashboard & Báo cáo, KPI, Thông báo, **Kế hoạch / Ngân sách, TTMS / PO, Hợp đồng & Thanh toán, Gói mua sắm** | Đã lập trình; `flutter analyze` sạch, `flutter test` **17/17 đạt**, build web thành công. Trình duyệt: đã xem 4 màn hình mới với manager / buyer1 / auditor (không lỗi HTTP) và Dashboard/KPI/thông báo/drill-down từ trước. **Chưa kiểm tra trên trình duyệt:** luồng ghi (lập TTMS, tạo hợp đồng, thanh toán, bật/tắt gói), xuất CSV, hộp thoại lọc, trình tạo dashboard, báo cáo, giao diện tối, màn hình hẹp |
-| Giao diện còn thiếu | Tiếp nhận / SLA, bàn giao, quản trị thông báo, người dùng / matrix / MFA / audit, RFQ, tài liệu, nghiệm thu |
+| Giao diện còn thiếu | Quản trị thông báo, cấp quyền hồ sơ, chứng từ thanh toán (tải lên), cổng NCC |
 | Ma trận phân quyền | Đã sinh lại từ mã nguồn: 62 quyền, 19 vai trò |
 | Stamp + phiếu trình ký PDF (PR) | Đã làm, đã test backend và xem PDF; chưa cho TTMS |
-| Approval Matrix 5 cấp cấu hình, Maker-Checker | Đã làm (backend, UI, test); ngưỡng tiền giả lập |
+| Approval Matrix cấu hình, Maker-Checker | Đã làm (backend, UI, test). Mặc định 9 dải theo Calvin 28/11; số cấp mỗi dải giả lập |
 | E2E (Docker) và bộ cài Windows / Android / iOS | Chưa chạy lại / chưa build |
 
 ## 0b. Administration Studio, Phase A (nhánh `feature/admin-studio`, PR nháp, chưa merge)
@@ -51,7 +51,7 @@ Kết quả: **93/93 test backend đạt, 6/6 test Flutter đạt, E2E 18/18 đ�
 - [ ] UI tạo / sửa / khoá người dùng và gán vai trò (API **đã có** và đã test)
 - [ ] UI cấp / thu hồi quyền xem hồ sơ (API đã có)
 - [ ] UI chỉnh Approval Matrix (API đã có)
-- [ ] UI bật MFA (API đã có)
+- [x] UI bật / tắt MFA, quản trị đặt lại MFA (28/11)
 - [ ] UI xem audit log (API đã có)
 - [ ] Gantt, Calendar
 - [ ] Import Excel/CSV (mapping, preview, kiểm tra trùng, rollback)
@@ -97,8 +97,8 @@ Mã nguồn Flutter là một codebase cho cả 4 nền tảng, và tên ứng d
 
 | # | Vấn đề | Ảnh hưởng | Đề xuất |
 |:-:|---|---|---|
-| 1 | Chưa có logo chính thức và Brand Guidelines | Chưa thể nghiệm thu nhận diện thương hiệu | Calvin cung cấp file logo (SVG/PNG) và mã màu / font |
-| 2 | Hạn mức Approval Matrix đang là giả định (100 triệu / 1 tỷ) | Phê duyệt sai thẩm quyền nếu dùng thật | Vietbank xác nhận hạn mức theo quy chế |
+| 1 | Logo dùng chữ VB (Calvin chốt 28/11), chưa có Brand Guidelines | Thấp: chỉ ảnh hưởng nhận diện | Không cần hành động; có guideline thì thay `BrandLogo` / `BrandColors` |
+| 2 | Ngưỡng 9 dải đã theo Calvin; số cấp duyệt và chức danh từng dải là giả định | Phê duyệt sai thẩm quyền nếu dùng thật | Calvin nêu số cấp / chức danh từng dải |
 | 3 | Rate limit lưu trong bộ nhớ của 1 instance API | Không chính xác khi chạy nhiều instance | Dùng Redis khi mở rộng |
 | 4 | Token chỉ giữ trong bộ nhớ trình duyệt | Tải lại trang phải đăng nhập lại | Giai đoạn 2/6: cookie HttpOnly (Web), Keychain/Keystore (mobile) |
 | 5 | Chưa có kho mã nguồn (Git remote) | Khó cộng tác và theo dõi phiên bản | Gắn repo GitHub/GitLab nội bộ |

@@ -17,7 +17,9 @@ Cập nhật 27/11/2026. Mức: Critical / High / Medium / Low.
 | I-011 | Low | Thông tin | Tài khoản demo `admin` dùng mật khẩu demo (`Demo@Vbp360!2026`) khi seed `--demo`; mật khẩu `SEED_ADMIN_PASSWORD` chỉ áp dụng khi seed không demo. Chỉ dùng cho dev/test | Ghi nhận |
 | I-013 | Low | Test | Widget test mock có thể trùng đường dẫn sai với code (đã xảy ra với `/audit`). Bắt buộc đối chiếu `docs/06-api.md` khi viết mock và có ít nhất một lần kiểm tra trình duyệt cho màn hình mới | Ghi nhận; I-013 áp dụng cho mọi màn hình mới |
 | I-014 | Medium | Gap | Ma trận 5 cấp và quyền `master.approve_config`, `pr.approve` cho Phó Chủ tịch / Chủ tịch chỉ có trong seed. DB cũ: phải cấp quyền thủ công và nhập lại ma trận qua màn hình cấu hình. Ngưỡng tiền là giả lập | Mở |
-| I-015 | Medium | Rủi ro | Giá trị pháp lý của stamp thay chữ ký số chưa được Pháp chế xác nhận; phiếu trình ký mới có cho PR (chưa có cho TTMS / hợp đồng) | Mở |
+| I-015 | Medium | Rủi ro | Calvin đã chốt (28/11) không cần Pháp chế xác nhận stamp. Còn lại: phiếu trình ký mới có cho PR, chưa có cho TTMS / hợp đồng | Mở (phần còn lại)|
+| I-016 | High | Triển khai | Tìm thấy qua Docker E2E: (1) ảnh API chạy user `vbp` nhưng không có thư mục tài liệu ghi được và không có volume, nên tải lên lỗi trong Docker và mất file khi tạo lại container; (2) nginx giới hạn body 2 MB trong khi tối đa upload là 25 MB | Đã sửa 28/11 (Dockerfile tạo `/data/documents`, compose thêm volume `doc_data`, nginx `/api/` cho 30 MB), đã kiểm tra lại bằng Docker |
+| I-017 | Medium | Rủi ro | Quét mã độc tích hợp sẵn chỉ là kiểm tra cơ bản (EICAR, PDF Launch, macro Office); ClamAV chưa được thử. Nên bật ClamAV (`CLAMAV_HOST`) trước Go-live | Mở |
 | I-012 | Low | Test | Widget test Packages từng lỗi do hai cây widget chồng nhau trong cùng test | Đã sửa, 12/12 đạt |
 
 Chưa có lỗi Critical nào được biết, nhưng nhiều khu vực chưa được kiểm thử trình duyệt nên danh sách này **chưa đầy đủ**.

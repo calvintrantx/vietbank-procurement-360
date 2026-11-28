@@ -92,6 +92,20 @@ class _UsersScreenState extends State<UsersScreen> {
     }
   }
 
+  Future<void> _resetMfa(Map<String, dynamic> u) async {
+    final app = context.read<AppState>();
+    final reason = await askComment(context, title: '${context.tr('mfa.reset')}: ${u['username']}', required: true, label: context.tr('common.reason'));
+    if (reason == null || !mounted) return;
+    try {
+      await app.api.post('/users/${u['id']}/mfa-reset', {'reason': reason});
+      if (!mounted) return;
+      showSnack(context, context.tr('mfa.reset_ok'));
+      await _load();
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+    }
+  }
+
   Future<void> _edit(Map<String, dynamic> u) async {
     final app = context.read<AppState>();
     final roles = (u['roles'] as List).cast<String>();
@@ -192,7 +206,12 @@ class _UsersScreenState extends State<UsersScreen> {
                                   DataCell(Text(u['status'] as String)),
                                   DataCell(Icon(u['mfa_enabled'] == true ? Icons.verified_user : Icons.remove, size: 16)),
                                   DataCell(Text(formatDateTime(u['last_login_at'] as String?))),
-                                  if (canManage) DataCell(IconButton(key: Key('user-edit-${u['username']}'), tooltip: context.tr('common.edit'), icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _edit(u))),
+                                  if (canManage)
+                                    DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
+                                      IconButton(key: Key('user-edit-${u['username']}'), tooltip: context.tr('common.edit'), icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _edit(u)),
+                                      if (u['mfa_enabled'] == true && u['id'] != context.read<AppState>().user?.id)
+                                        IconButton(key: Key('user-mfa-reset-${u['username']}'), tooltip: context.tr('mfa.reset'), icon: const Icon(Icons.phonelink_erase, size: 18), onPressed: () => _resetMfa(u)),
+                                    ])),
                                 ],
                               ),
                           ],
