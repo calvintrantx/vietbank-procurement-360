@@ -29,11 +29,25 @@ android {
         versionName = flutter.versionName
     }
 
+    // Ky ban phat hanh bang keystore cua Vietbank, doc tu bien moi truong (khong luu mat khau trong repo):
+    // VBP_KEYSTORE_FILE, VBP_KEYSTORE_PASSWORD, VBP_KEY_ALIAS, VBP_KEY_PASSWORD.
+    // CI: dat keystore (base64) va mat khau trong GitHub Secrets. Thieu bien -> ky bang khoa debug (chi de thu).
+    val releaseKeystore = System.getenv("VBP_KEYSTORE_FILE")?.takeIf { it.isNotBlank() && file(it).exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("VBP_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("VBP_KEY_ALIAS") ?: "vietbank-procurement"
+                keyPassword = System.getenv("VBP_KEY_PASSWORD") ?: System.getenv("VBP_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (releaseKeystore != null) signingConfigs.getByName("release")
+                            else signingConfigs.getByName("debug")
         }
     }
 }

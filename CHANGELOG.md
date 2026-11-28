@@ -11,6 +11,27 @@
 - Studio: bộ CUSTOM_FIELD_SET soạn bằng **bảng trường** (mã, nhãn vi/en, loại, bắt buộc, lựa chọn, công thức, điều kiện hiển thị, thứ tự) thay cho sửa JSON; thuộc tính nâng cao được giữ nguyên; vẫn còn nút "Sửa JSON".
 - Test: 12 widget test mới (Flutter **53/53 đạt**), E2E mới `e2e/dynamic-form.mjs` **15/15 đạt** (phát hành bộ trường qua 3 người › manager nhập trong chi tiết PR › server tính công thức 21 × 2 = 42). Chưa làm: bố cục kéo-thả / nhóm trường / xem trước theo vai trò (phần còn lại của R-053).
 
+### Gộp nhánh vào main (28/11, thread merge PR)
+- Đã merge theo thứ tự PR #1 (bộ cài), #2 (AI Copilot), #3 (Administration Studio), #4 (PMO), #5 (Menu MN-1), mỗi PR chỉ merge khi CI (backend + Flutter) xanh. Migration không trùng số: 030 AI, 040 Studio, 050–052 Menu. Backend sau khi gộp đủ: 308/308 test đạt.
+- PR #6: ký APK/AAB bằng keystore qua `VBP_KEYSTORE_*`; `release.yml` giải mã secret `VBP_KEYSTORE_BASE64` ra file tạm và xoá sau build (không có secret thì cảnh báo, ký bằng khoá debug).
+- Migration **052**: thêm `M17_STUDIO` (Administration Studio, `/studio`, quyền `config.read`) dưới Quản trị hệ thống; menu dự phòng phía client cũng có mục này. (Menu AI Copilot do migration 051 của nhánh Menu mở.)
+- Quyết định giữ nguyên: TTMS và PO là một (D-01, Q-17 đã đóng); ADR-001 giữ Modular Monolith (D-16).
+
+### Tái cấu trúc Menu và Cơ cấu tổ chức động, Phase MN-1 (28/11, nhánh `feature/menu-restructure`)
+- Đặc tả "Master Menu Restructuring" của Calvin (56 mục), mã REQ-MN-002…055 / R-080…R-133 / AT-MN-01…35 (thống nhất với thread PMO). Gap Analysis, Menu Catalogue và Master Execution Plan: `docs/14-menu-restructure-gap-analysis.md`.
+- Migration **050**: bảng `nav_menus` (18 menu + 46 submenu; 8 menu đầu theo thứ tự bắt buộc, khoá vị trí, không ẩn được; mục chưa triển khai đánh dấu PLANNED và không hiện với người dùng), `org_unit_types` (12 loại mặc định: Khối, Trung tâm, Phòng, Bộ phận, Văn phòng HĐQT, Văn phòng TGĐ, Ban, Ban Dự án, Dự án, Chi nhánh, Đơn vị kinh doanh, Đơn vị khác; Admin thêm được), `departments` thêm ngày hiệu lực + version, `org_unit_history`. Bỏ CHECK cứng 5 loại đơn vị (thay bằng khoá ngoại). Không xoá dữ liệu.
+- API mới: `GET /navigation` (menu theo quyền), `GET/PATCH /navigation/config`, `POST /navigation/config/reorder`; `/org/unit-types`, `/org/units` (cây, `as_of`), tạo / sửa / di chuyển (chặn vòng) / ngừng / kích hoạt lại, `/org/units/:id/history`. PR: bộ lọc `children_only`. `master/all` trả `unit_types` từ DB.
+- Quyền mới `nav.configure`, `org.manage` (64 quyền). Migration tự cấp cho ADMIN, DIRECTOR, SUPER_ADMIN trên DB đã có dữ liệu.
+- Phạm vi danh mục mua sắm theo chi nhánh dùng cờ `org_unit_types.is_branch` (trước đây so cứng `unit_type = 'BU'`).
+- Giao diện: sidebar dựng từ `/navigation` (nhóm mở rộng có submenu, tô sáng submenu đang mở, menu dự phòng khi API lỗi), màn hình **Cấu hình Menu** (`/admin/menus`) và **Cơ cấu tổ chức** (`/org-structure`), danh sách PR chính / PR con.
+- Test: 12 test API mới, 6 test Flutter mới, E2E `e2e/menu-restructure.mjs` (13 kiểm tra). Toàn bộ: backend 244/244, Flutter 29/29, E2E 13/13.
+
+### PMO: Master Requirements Register và kế hoạch thực thi (28/11)
+- Thêm `pmo/` (nguồn dữ liệu CSV duy nhất + `generate.py`) sinh 7 file Excel (Register, Master Tracker, RTM, Roadmap, QA & Test, Risk & Issue, Release Checklist) và 2 file Word (Status & Execution Plan, Software Description & System Specification).
+- Register 251 yêu cầu, gồm 55 yêu cầu Menu Restructuring (REQ-MN-001…055) và 35 acceptance test AT-MN-01…35; ánh xạ R-045…R-079 (Admin Studio) và R-080…R-133 (Menu).
+- Thêm `SECURITY_REVIEW.md`, `MASTER_EXECUTION_PLAN.md`, `RISK_REGISTER.md`, `PLATFORM_COMPATIBILITY.md`; cập nhật các tài liệu điều hành. Không đổi mã ứng dụng.
+- Chạy lại kiểm thử: main 836250d 232/232, nhánh AI 262/262, nhánh Admin Studio 263/263, npm audit production 0 lỗ hổng.
+
 ### Administration Studio - Phase B: giao diện (28/11, nhánh `feature/admin-studio`)
 - Màn hình **Administration Studio** (`/studio`, quyền `config.read`): danh sách cấu hình theo loại, tạo cấu hình từ mẫu JSON, lịch sử phiên bản (người soạn / kiểm tra / phê duyệt, ngày hiệu lực).
 - Vòng đời phiên bản trên giao diện: sửa nháp, kiểm tra, chạy thử (sandbox), so sánh với bản hiệu lực, trình, rút, kiểm tra đạt / từ chối (bắt buộc lý do), phê duyệt có ngày hiệu lực, rollback, tắt / bật khẩn cấp. Nút hiện theo quyền; SoD vẫn do backend chặn.
@@ -27,6 +48,7 @@
 - **Automation Engine** (AUTOMATION_RULE): `emit()` của Notification Engine ghi thêm sự kiện vào outbox `domain_events` trong cùng transaction; WHEN sự kiện › IF điều kiện › THEN NOTIFY / CREATE_TASK / LOG; idempotency, retry backoff, FAILED + giám sát + chạy lại; hành động phê duyệt / thanh toán bị cấm. Tiến trình nền `AUTOMATION_INTERVAL_SEC` (mặc định 30 giây).
 - Tài liệu: `docs/11-enterprise-gap-analysis.md` (35 yêu cầu R-045…R-079), `docs/12-architecture-roadmap.md` (9 sơ đồ), `docs/13-administration-studio.md`, `docs/adr/ADR-001…004`, `docs/test-reports/admin-studio-phase-a.md`.
 - Test: 17 unit + 14 API mới; toàn bộ backend **261/261 đạt**. Chưa làm: giao diện Studio (Flutter), Form Builder, Workflow canvas, Role Builder.
+- Migration **051**: sau khi AI Copilot vào main, mở menu 15 "AI Copilot – Quản trị" (`/ai-admin`), hiện khi có một trong `ai.admin`, `ai.monitor`, `ai.kb_manage` (cột `permission` hỗ trợ dạng `a|b`).
 
 ### Chặn thanh toán khi chưa nghiệm thu (28/11)
 - Yêu cầu thanh toán loại PARTIAL / FINAL / RETENTION trả 422 `ACCEPTANCE_REQUIRED` nếu mốc chưa có biên bản nghiệm thu ĐÃ CHẤP NHẬN (biên bản gắn đúng mốc hoặc biên bản chung của hợp đồng). ADVANCE, REFUND, ADJUSTMENT không bị chặn. Tắt được bằng cài đặt `payment.require_acceptance` = false. Test trong `ttms-contract.test.ts`, thông báo vi/en.

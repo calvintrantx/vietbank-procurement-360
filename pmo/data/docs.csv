@@ -1,0 +1,19 @@
+﻿Document,Status,Notes,Updated
+CLAUDE.md,Passed,"Thêm mục PMO: nguồn dữ liệu duy nhất pmo/data, lệnh sinh tài liệu, quy ước ID",28/11/2026
+MASTER_REQUIREMENTS.md,Passed,Trỏ tới Register 251 yêu cầu; nhóm L Menu,28/11/2026
+REQUIREMENTS_MATRIX.csv,In Progress,"Giữ nguyên R-001…R-038 trên main; R-039…R-044 (PR #2), R-045…R-079 (PR #3), R-080…R-133 (Menu) nằm ở nhánh tương ứng; Register là nguồn đầy đủ",28/11/2026
+ARCHITECTURE.md,Passed,"Bổ sung hiện trạng và mục tiêu, liên kết ADR",28/11/2026
+DATABASE_SCHEMA.md,Passed,"14 migration main, 90 bảng; 040 (PR #3); dải 050–069 (Menu)",28/11/2026
+DEVELOPMENT_BACKLOG.md,Passed,Trỏ tới WBS 243 task,28/11/2026
+MASTER_EXECUTION_PLAN.md,Passed,Sinh từ generate.py,28/11/2026
+PROJECT_STATUS.md,Passed,Cập nhật số liệu thật 28/11,28/11/2026
+CHANGELOG.md,Passed,Mục docs/PMO,28/11/2026
+DECISION_LOG.md,Passed,Thêm danh sách câu hỏi Q-01…Q-17 (chưa phải quyết định),28/11/2026
+ISSUE_REGISTER.md,Passed,Liên kết Risk & Issue Register,28/11/2026
+RISK_REGISTER.md,Passed,Sinh từ generate.py,28/11/2026
+TEST_PLAN.md,Passed,Quality Plan + AT-MN-01…35,28/11/2026
+TEST_REPORT.md,Passed,Kết quả chạy lại 28/11,28/11/2026
+PLATFORM_COMPATIBILITY.md,Passed,Sinh từ generate.py,28/11/2026
+SECURITY_REVIEW.md,Passed,"Tạo mới: kiểm soát hiện có, lỗ hổng, việc còn lại",28/11/2026
+RELEASE_CHECKLIST.md,Passed,"28 tiêu chí, trạng thái thật",28/11/2026
+HANDOVER.md,Passed,Checkpoint PMO cho session sau,28/11/2026
