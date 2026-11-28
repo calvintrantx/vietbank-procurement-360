@@ -45,7 +45,7 @@
 
 | ID | Câu hỏi | Đề xuất |
 |---|---|---|
-| Q-01 | Xác nhận số cấp duyệt và chức danh cho từng dải trong Approval Matrix 9 dải (DECISION_LOG D-14) | Gửi quy chế thẩm quyền; UAT có thể dùng tạm ngưỡng giả lập |
+| Q-01 | Xác nhận số cấp duyệt cho từng dải trong Approval Matrix 9 dải (tên cấp đã chốt Approver 1…9, DECISION_LOG D-14) | Gửi quy chế thẩm quyền; UAT có thể dùng tạm ngưỡng giả lập |
 | Q-02 | SUPER_ADMIN có giữ toàn quyền? Có bắt buộc MFA và tạo tài khoản demo? | Giữ theo CR 27/11 nhưng bắt buộc MFA, break-glass có lý do, cảnh báo Auditor; không tạo tài khoản demo SUPER_ADMIN |
 | Q-03 | Chấp thuận kiến trúc: Modular Monolith hiện tại + tách service theo giai đoạn (strangler), không viết lại | Theo giai đoạn: tách Notification/Automation, Document, AI, Integration trước |
 | Q-04 | Thứ tự bàn giao Low-code (không bỏ yêu cầu, chỉ sắp thứ tự) | Đợt 1: Config Governance, Dynamic Field, Role/Permission, Master Data, Notification/SLA/KPI config; Đợt 2: Visual Workflow Builder, Form Builder, Document Template |
@@ -60,5 +60,5 @@
 | Q-13 | Review và merge PR #1 (bộ cài Windows) và PR #2 (AI Copilot) vào main | Merge PR #1 sau khi cài thử bản mới; PR #2 sau review, AI vẫn tắt mặc định |
 | Q-14 | Pháp chế xác nhận stamp + phiếu ký tay thay chữ ký số | Không cần Pháp chế xác nhận; in để ký tay hoặc dùng stamp họ tên + thời gian |
 | Q-15 | Cung cấp thông tin hệ thống đích (AD/SSO, ERP, HRM, Finance, Data Warehouse) | Cung cấp AD/SSO trước (bảo mật), các hệ thống khác Phase 5 |
-| Q-16 | Xác nhận tạm không làm iOS (DECISION_LOG D-15 đang chờ) trong khi đặc tả Menu AT-MN-35 yêu cầu kiểm thử Windows, Web, iOS và Android | B cho UAT; A trước Production nếu cần app iOS |
+| Q-16 | Xác nhận tạm không làm iOS (DECISION_LOG D-15 đang chờ) trong khi đặc tả Menu AT-MN-35 yêu cầu kiểm thử Windows, Web, iOS và Android | UAT: bản web (PWA) trên Safari iPhone; app iOS thật sau UAT khi có Mac + Apple Developer |
 | Q-17 | Đặc tả Menu §23 tách TTMS (hồ sơ trình) và PO (đơn đặt hàng), không bắt buộc 1-1; trước đây DECISION_LOG D-01 "TTMS chính là PO". Áp dụng đặc tả mới? | A (yêu cầu mới nhất của Calvin, theo DECISION_LOG D-10); migration giữ nguyên dữ liệu cũ |

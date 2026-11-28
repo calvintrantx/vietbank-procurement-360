@@ -15,9 +15,8 @@
 | D-11 | 28/11/2026 | Không dùng chữ ký số. Xác nhận phê duyệt bằng **stamp** ghi tên người duyệt + ngày giờ; có phiếu trình ký PDF để in và ký tay bằng bút. Giữ Maker-Checker, SoD và audit. Calvin xác nhận (28/11): không cần Pháp chế xác nhận vì sẽ in PO / báo cáo để ký tay bằng bút hoặc dùng stamp (họ tên đầy đủ người duyệt + thời gian) | Calvin (Change Request 28/11, xác nhận 28/11) |
 | D-12 | 28/11/2026 | Approval Matrix mặc định 5 cấp (Trưởng phòng, Giám đốc Mua sắm, HĐQLMS, Phó Chủ tịch, Chủ tịch); thêm cấp, đổi ngưỡng tiền, đổi vai trò / người chỉ định qua màn hình cấu hình. Thay đổi đi theo Maker-Checker: `master.manage` đề xuất, `master.approve_config` (Director) khác người đề xuất mới duyệt. Ngưỡng tiền là GIẢ LẬP, chờ số liệu thật của Vietbank | Calvin (28/11) |
 | D-13 | 28/11/2026 | Logo: không cần logo chính thức. Dùng chữ **VB** trắng trong khung vàng trên nền xanh Blue (hiện đã là `BrandLogo`), hoặc chỉ chữ VB trắng. Thay yêu cầu "logo chính thức" | Calvin (28/11) |
-| D-14 | 28/11/2026 | Approval Matrix mặc định đổi sang **9 dải**: ≤50 triệu, ≤100 triệu, ≤200 triệu, ≤300 triệu, ≤500 triệu, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ. Biên là **bao gồm** (đúng 50 triệu thuộc dải ≤50 triệu). Số cấp duyệt mỗi dải (1,1,2,2,2,2,3,4,5) và chức danh là GIẢ LẬP vì Calvin chưa nêu, chỉnh qua màn hình cấu hình (Maker-Checker, audit). CSDL đã có ma trận cũ không tự đổi, phải đề xuất thay đổi qua màn hình cấu hình | Calvin (28/11), phần số cấp là giả định |
-| D-15 | 28/11/2026 | Tạm không làm iOS (Apple Developer 99 USD/năm); iPhone dùng bản web. Android: keystore tự tạo miễn phí. Windows: chưa có chứng chỉ ký thì cài được nhưng Windows cảnh báo | Đề xuất của Claude, chờ Calvin xác nhận |
-
+| D-14 | 28/11/2026 | Approval Matrix mặc định đổi sang **9 dải**: ≤50 triệu, ≤100 triệu, ≤200 triệu, ≤300 triệu, ≤500 triệu, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ. Biên là **bao gồm** (đúng 50 triệu thuộc dải ≤50 triệu). Số cấp duyệt mỗi dải (1,1,2,2,2,2,3,4,5) là GIẢ LẬP; tên cấp mặc định **Approver 1 đến Approver 5** (Calvin 28/11: không cần chức danh thật, cứ đặt Approver 1...9). Vẫn gắn tạm 5 vai trò sẵn có; thêm cấp đến Approver 9, đổi tên, vai trò, người chỉ định qua màn hình cấu hình (Maker-Checker, audit). CSDL đã có ma trận cũ không tự đổi, phải đề xuất thay đổi qua màn hình cấu hình | Calvin (28/11), phần số cấp là giả định |
+| D-15 | 28/11/2026 | iOS: giai đoạn UAT dùng **bản web (PWA) trên Safari iPhone**, không cần Mac / Apple Developer. App iOS thật vẫn trong kế hoạch, làm sau UAT khi có Mac và Apple Developer (99 USD/năm). Android: keystore tự tạo miễn phí. Windows: chưa có chứng chỉ ký thì cài được nhưng Windows cảnh báo | Calvin (28/11) cho iOS; phần còn lại là đề xuất |
 
 ## Câu hỏi chờ quyết định (Q-xx, chưa phải quyết định)
 
@@ -25,7 +24,7 @@ Nguồn: `pmo/data/decisions.csv`. Khi Calvin trả lời, thêm dòng D-nn ở 
 
 | ID | Câu hỏi | Khuyến nghị | Trạng thái |
 |---|---|---|---|
-| Q-01 | Xác nhận số cấp duyệt và chức danh cho từng dải trong Approval Matrix 9 dải (DECISION_LOG D-14) | Gửi quy chế thẩm quyền; UAT có thể dùng tạm ngưỡng giả lập | Chờ Calvin |
+| Q-01 | Xác nhận số cấp duyệt cho từng dải trong Approval Matrix 9 dải (tên cấp đã chốt Approver 1…9, DECISION_LOG D-14) | Gửi quy chế thẩm quyền; UAT có thể dùng tạm ngưỡng giả lập | Chờ Calvin |
 | Q-02 | SUPER_ADMIN có giữ toàn quyền? Có bắt buộc MFA và tạo tài khoản demo? | Giữ theo CR 27/11 nhưng bắt buộc MFA, break-glass có lý do, cảnh báo Auditor; không tạo tài khoản demo SUPER_ADMIN | Chờ Calvin |
 | Q-03 | Chấp thuận kiến trúc: Modular Monolith hiện tại + tách service theo giai đoạn (strangler), không viết lại | Theo giai đoạn: tách Notification/Automation, Document, AI, Integration trước | Chờ Calvin |
 | Q-04 | Thứ tự bàn giao Low-code (không bỏ yêu cầu, chỉ sắp thứ tự) | Đợt 1: Config Governance, Dynamic Field, Role/Permission, Master Data, Notification/SLA/KPI config; Đợt 2: Visual Workflow Builder, Form Builder, Document Template | Chờ Calvin |
@@ -40,5 +39,5 @@ Nguồn: `pmo/data/decisions.csv`. Khi Calvin trả lời, thêm dòng D-nn ở 
 | Q-13 | Review và merge PR #1 (bộ cài Windows) và PR #2 (AI Copilot) vào main | Merge PR #1 sau khi cài thử bản mới; PR #2 sau review, AI vẫn tắt mặc định | Chờ Calvin |
 | Q-14 | Pháp chế xác nhận stamp + phiếu ký tay thay chữ ký số | Không cần Pháp chế xác nhận; in để ký tay hoặc dùng stamp họ tên + thời gian | Đã quyết (DECISION_LOG D-11) |
 | Q-15 | Cung cấp thông tin hệ thống đích (AD/SSO, ERP, HRM, Finance, Data Warehouse) | Cung cấp AD/SSO trước (bảo mật), các hệ thống khác Phase 5 | Chờ Calvin |
-| Q-16 | Xác nhận tạm không làm iOS (DECISION_LOG D-15 đang chờ) trong khi đặc tả Menu AT-MN-35 yêu cầu kiểm thử Windows, Web, iOS và Android | B cho UAT; A trước Production nếu cần app iOS | Chờ Calvin |
+| Q-16 | Xác nhận tạm không làm iOS (DECISION_LOG D-15 đang chờ) trong khi đặc tả Menu AT-MN-35 yêu cầu kiểm thử Windows, Web, iOS và Android | UAT: bản web (PWA) trên Safari iPhone; app iOS thật sau UAT khi có Mac + Apple Developer | Đã quyết (DECISION_LOG D-15) |
 | Q-17 | Đặc tả Menu §23 tách TTMS (hồ sơ trình) và PO (đơn đặt hàng), không bắt buộc 1-1; trước đây DECISION_LOG D-01 "TTMS chính là PO". Áp dụng đặc tả mới? | A (yêu cầu mới nhất của Calvin, theo DECISION_LOG D-10); migration giữ nguyên dữ liệu cũ | Đang áp dụng khuyến nghị A, chờ Calvin xác nhận |

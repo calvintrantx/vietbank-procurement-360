@@ -6,7 +6,7 @@
 - Register: **251 yêu cầu** (1 Superseded), trong đó 55 yêu cầu Menu Restructuring `REQ-MN-001…055` (ID cũ R-080…R-133), 16 yêu cầu Verified. WBS 243 task, effort còn lại **811–1674 ngày công** (range, không phải deadline).
 - Báo cáo: pmo/output/ (7 xlsx: Master_Requirements_Register, Project_Master_Tracker, Requirements_Traceability_Matrix, Development_Roadmap, Quality_Assurance_and_Test_Tracker, Risk_and_Issue_Register, Final_Release_Checklist; 2 docx: Project_Status_and_Execution_Plan, Master_Software_Description_and_System_Specification).
 - Lỗi mở: 7 defect (2 High: DEF-001, DEF-002). Release checklist Must đạt 2/26. Mức hiện tại: **Development In Progress**, chưa Release Candidate.
-- Câu hỏi chờ Calvin: 14 mục (Q-01, Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-13, Q-15, Q-16, Q-17), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
+- Câu hỏi chờ Calvin: 13 mục (Q-01, Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-13, Q-15, Q-17), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
 - Bản đầy đủ 28 tiêu chí (RC-01…RC-28) có trạng thái thật ở `Final_Release_Checklist.xlsx`. Logo VB đã chốt (DECISION_LOG D-13), không còn chờ logo chính thức; không cần Pháp chế xác nhận stamp (D-11).
 
 Mức hiện tại: **Development In Progress**. Phân biệt: Development Complete → Release Candidate → UAT Accepted → Production Ready.

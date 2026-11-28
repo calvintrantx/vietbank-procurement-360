@@ -13,6 +13,7 @@
 ### Approval Matrix 9 dải, bỏ chờ Pháp chế (28/11)
 - Ma trận PR mặc định mới (chỉ nạp khi bảng trống): 9 dải ≤50tr, ≤100tr, ≤200tr, ≤300tr, ≤500tr, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ với 1,1,2,2,2,2,3,4,5 cấp (số cấp là giả lập). **Đổi quy tắc biên**: dải là "≤ ngưỡng" (bao gồm), trước đây loại trừ ngưỡng trên. Cơ sở dữ liệu đã có ma trận cũ giữ nguyên, đổi qua màn hình cấu hình.
 - Test cập nhật: unit biên bao gồm, test seed 9 dải, test thêm cấp ở dải >2 tỷ, test PR đổi ngân sách 1,5 tỷ để còn 3 cấp.
+- Tên cấp mặc định đổi thành Approver 1..5 (D-14). Thêm thẻ `apple-mobile-web-app-capable` cho bản web trên iPhone (D-15); đã chụp màn hình đăng nhập bằng Chromium giả lập iPhone 13, chưa thử trên Safari thật.
 - Logo chữ VB (D-13), stamp không cần Pháp chế (D-11). Xem DECISION_LOG D-13 đến D-15.
 
 ### MFA trên giao diện, Docker E2E (28/11)
