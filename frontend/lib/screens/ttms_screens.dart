@@ -6,6 +6,7 @@ import '../core/app_state.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
 import '../widgets/common.dart';
+import '../widgets/documents_panel.dart';
 import '../widgets/forms.dart';
 
 const _ttmsStatuses = ['DRAFT', 'INTERNAL_REVIEW', 'RETURNED', 'INTERNAL_APPROVED', 'COMMITTEE_REVIEW', 'APPROVED', 'REJECTED', 'CANCELLED'];
@@ -247,6 +248,8 @@ class _TtmsDialogState extends State<_TtmsDialog> {
                       Text(context.tr('ttms.comments'), style: const TextStyle(fontWeight: FontWeight.w700)),
                       for (final c in t['comments'] as List) Text('${c['author_name']}: ${c['body']}'),
                     ],
+                    const Divider(),
+                    DocumentsPanel(entity: 'ttms', entityId: widget.id, canUpload: t['can_update'] == true),
                   ],
                 ),
               ),
