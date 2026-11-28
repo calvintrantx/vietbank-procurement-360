@@ -1,5 +1,5 @@
 ; Inno Setup script - VIETBANK PROCUREMENT 360 (Windows).
-; CHUA DUOC BIEN DICH/KIEM THU: can may Windows co Inno Setup 6 (xem INSTALLATION_GUIDE.md).
+; Bien dich tren Windows 11 voi Inno Setup 6 (28/11/2026). Vietnamese.isl dong goi kem trong Languages\ (Inno Setup khong cai san).
 ; Bien dich: iscc /DAppVersion=0.2.0 /DSourceDir=..\..\frontend\build\windows\x64\runner\Release ERP_Procurement.iss
 #ifndef AppVersion
   #define AppVersion "0.2.0"
@@ -13,20 +13,27 @@ AppId={{B7D1B0C4-6B0E-4B5E-9C61-5E0F6C2A7A11}
 AppName=VIETBANK PROCUREMENT 360
 AppVersion={#AppVersion}
 AppPublisher=Designed by Calvin Tran
+VersionInfoVersion={#AppVersion}
 DefaultDirName={autopf}\VIETBANK PROCUREMENT 360
 DefaultGroupName=VIETBANK PROCUREMENT 360
 OutputBaseFilename=ERP_Procurement_Setup
 OutputDir=output
+SetupIconFile=..\..\frontend\windows\runner\resources\app_icon.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
+; Cho phep cai rieng cho nguoi dung hien tai (khong can quyen Admin): chon trong hop thoai hoac /CURRENTUSER
+PrivilegesRequiredOverridesAllowed=dialog commandline
+CloseApplications=yes
 UninstallDisplayIcon={app}\ERP_Procurement.exe
+UninstallDisplayName=VIETBANK PROCUREMENT 360
 DisableProgramGroupPage=no
 
 [Languages]
-Name: "vietnamese"; MessagesFile: "compiler:Languages\Vietnamese.isl"
+Name: "vietnamese"; MessagesFile: "Languages\Vietnamese.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]

@@ -24,6 +24,8 @@ Repo hiện chưa có remote GitHub. Khi đẩy mã lên GitHub:
 ## Windows (CHƯA BUILD, Blocked)
 
 Cần máy Windows 10/11, Visual Studio 2022 (Desktop C++), Flutter, chứng chỉ code signing, Inno Setup hoặc MSIX.
+
+**Lưu ý:** dự án dùng plugin `path_provider` nên Flutter cần tạo symlink khi build Windows. Hãy bật **Developer Mode** (Settings › Privacy & security › For developers) trước khi chạy `flutter pub get` / `flutter build windows`, nếu không build sẽ báo lỗi symlink. Script `scripts/build-windows.ps1` là cách build cục bộ đã được thread build kiểm tra trên máy Windows; xem CHANGELOG để biết kết quả.
 ```
 flutter build windows --release   # tạo ERP_Procurement.exe
 ```
