@@ -6,7 +6,7 @@ Cập nhật 27/11/2026. Ưu tiên theo Critical Path: luồng PR → TTMS → H
 
 1. WP-A Kiểm thử trình duyệt các luồng ghi (tạo/sửa/duyệt) cho Kế hoạch, TTMS, Hợp đồng, Gói (R-006, 013, 014, 018, 021)
 2. WP-B Giao diện còn thiếu cho API đã có: tiếp nhận/SLA, bàn giao, quản trị người dùng, matrix, audit, MFA (R-005, 010, 011, 012)
-3. WP-C RFQ/RFP + báo giá + so sánh giá, nối với TTMS (R-016, R-017)
+3. WP-C RFQ/RFP + báo giá + so sánh giá, nối với TTMS (R-016, R-017): **đã làm phần lõi 28/11** (còn: đàm phán nhiều vòng, cổng NCC, tài liệu báo giá)
 4. WP-D Tài liệu: watermark, redaction, link hạn, quét mã độc (R-019); giao hàng & nghiệm thu (R-020)
 5. WP-E Hạ tầng bàn giao: chạy lại Docker E2E, backup/restore, monitoring, update/rollback, script bộ cài (R-029…R-032)
 6. WP-F Bảo mật & hiệu năng: npm audit, ZAP, tải, đồng thời, TLS/SSO (R-033, R-034)

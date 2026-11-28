@@ -16,6 +16,8 @@ v0.2 đang phát triển, mức **Development In Progress** (chưa Release Candi
 ## Cập nhật 28/11 (CR của Calvin)
 
 - Đã làm: stamp + phiếu trình ký PDF cho PR; Approval Matrix 5 cấp cấu hình + Maker-Checker (backend, UI, test). Còn thiếu: phiếu trình ký cho TTMS / hợp đồng, test widget cho stamp, áp dụng cấu hình tương tự cho `approval_rules` của TTMS.
+- Đã làm thêm (28/11): Nhà cung cấp (thẩm định, scorecard, danh sách đen, UI); RFQ/RFP (mời NCC, báo giá, so sánh, chọn NCC Maker-Checker, TTMS từ RFQ, UI). Migration mới 010, 011, 012: Docker E2E chưa chạy lại.
+- Việc kế tiếp: WP-D tài liệu (watermark, redaction, link hạn, quét mã độc) và giao hàng / nghiệm thu; MFA UI, cấp quyền hồ sơ; Docker E2E với migration 003–012; backup/restore; hiệu năng / bảo mật.
 - Calvin đã cài Git trên máy Windows; đang chờ Calvin tạo repo GitHub để đẩy mã và để thread khác build bộ cài.
 
 ## Lệnh môi trường cục bộ (không có Docker)
