@@ -26,11 +26,11 @@ Chưa có màn hình: tiếp nhận PR/SLA, bàn giao, quản trị người dù
 
 - Khi một bước phê duyệt xong, chi tiết PR hiện **stamp** gồm trạng thái, tên người duyệt và ngày giờ. Hệ thống không dùng chữ ký số.
 - Bấm **In phiếu trình ký** ở khung Phê duyệt để tải PDF: mỗi bước có khung stamp (đã điền nếu bước đã duyệt) và ô để ký tay bằng bút. In ra và ký theo quy định nội bộ. Mỗi lần in được ghi nhật ký kiểm toán.
-- Giá trị pháp lý của stamp do Pháp chế Vietbank xác nhận.
+- Stamp (họ tên đầy đủ người duyệt và ngày giờ) cùng phiếu in ký tay bằng bút là cách xác nhận phê duyệt của hệ thống; không dùng chữ ký số.
 
 ## Cấu hình Approval Matrix (Admin / Giám đốc)
 
-1. Vào **Người dùng & Phân quyền › Ma trận phê duyệt**. Mặc định có 5 cấp (Trưởng phòng, Giám đốc Mua sắm, Thành viên HĐQLMS, Phó Chủ tịch, Chủ tịch); giá trị tiền hiện là giả lập.
+1. Vào **Người dùng & Phân quyền › Ma trận phê duyệt**. Mặc định có 9 dải giá trị: ≤50 triệu, ≤100 triệu, ≤200 triệu, ≤300 triệu, ≤500 triệu, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ (đúng bằng ngưỡng thì thuộc dải thấp hơn). Các cấp duyệt gồm Trưởng phòng, Giám đốc Mua sắm, Thành viên HĐQLMS, Phó Chủ tịch, Chủ tịch; số cấp mỗi dải hiện là giả lập, chỉnh được.
 2. Người có quyền cấu hình (Admin) sửa ngưỡng tiền, thêm hoặc bớt cấp, đổi tên cấp, đổi vai trò, chỉ định một người cụ thể, rồi bấm **Gửi đề xuất thay đổi** và ghi lý do.
 3. Một người khác có quyền duyệt cấu hình (Giám đốc) bấm **Duyệt** hoặc **Từ chối** (từ chối cần lý do). Người đề xuất không tự duyệt được.
 4. Sau khi duyệt, ma trận mới áp dụng cho các lần trình duyệt sau. PR đang trình giữ nguyên các bước đã tạo. Các dải tiền phải liên tục từ 0 đến không giới hạn và các cấp đánh số liên tục.

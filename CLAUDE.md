@@ -7,7 +7,7 @@ Tài liệu này dành cho AI coding assistant và lập trình viên mới. Đ�
 - Ứng dụng quản trị Phòng Mua sắm Vietbank, môi trường ngân hàng: **bảo mật và tính đúng đắn ưu tiên hơn tốc độ**.
 - Triển khai theo 7 giai đoạn (`docs/05-roadmap.md`). Mỗi giai đoạn phải có code chạy được, tiêu chí nghiệm thu và kết quả test thật.
 - Bắt buộc hiển thị "Designed by Calvin Tran" tại Login, Footer, About (`DesignerCredit` trong `frontend/lib/widgets/brand_logo.dart`). **Không xoá.**
-- Logo và màu hiện là placeholder (`BrandLogo`, `BrandColors` trong `frontend/lib/core/theme.dart`). Khi có Brand Guidelines thì chỉ cần thay ở hai chỗ này và trong `assets/brand/`.
+- Logo: chữ **VB** trắng trong khung vàng trên nền xanh Blue (Calvin chốt 28/11, không cần logo chính thức). Màu vẫn là giá trị tạm (`BrandLogo`, `BrandColors` trong `frontend/lib/core/theme.dart`). Khi có Brand Guidelines thì chỉ cần thay ở hai chỗ này và trong `assets/brand/`.
 
 ## Lệnh thường dùng
 

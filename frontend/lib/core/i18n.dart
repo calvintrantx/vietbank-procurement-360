@@ -264,7 +264,7 @@ const Map<String, Map<String, String>> _strings = {
     'about.desc':
         'Ứng dụng quản trị Phòng Mua sắm: PR/TTNS, quy trình mua sắm, phê duyệt, công việc, KPI/SLA, nhà cung cấp, hợp đồng và báo cáo.',
     'about.version': 'Phiên bản',
-    'about.brand_note': 'Logo và màu sắc hiện là bản tạm (placeholder), sẽ thay bằng logo Vietbank chính thức và Brand Guidelines.',
+    'about.brand_note': 'Nhận diện hiện dùng chữ VB trắng trong khung vàng trên nền xanh. Sẽ cập nhật nếu có Brand Guidelines.',
     'about.demo_note': 'Dữ liệu hiện tại là dữ liệu giả lập phục vụ thử nghiệm.',
     'common.back': 'Quay lại',
     'common.invalid': 'Giá trị không hợp lệ',
@@ -1105,7 +1105,7 @@ const Map<String, Map<String, String>> _strings = {
     'about.title': 'About',
     'about.desc': 'Procurement department management: PR, sourcing workflow, approvals, tasks, KPI/SLA, vendors, contracts and reporting.',
     'about.version': 'Version',
-    'about.brand_note': 'Logo and colours are placeholders, to be replaced with the official Vietbank logo and Brand Guidelines.',
+    'about.brand_note': 'The brand mark is a white VB in a gold frame on a blue background. It will be updated if Brand Guidelines are provided.',
     'about.demo_note': 'Current data is simulated for testing.',
     'common.back': 'Back',
     'common.invalid': 'Invalid value',

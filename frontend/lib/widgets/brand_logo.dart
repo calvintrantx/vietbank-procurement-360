@@ -18,7 +18,7 @@ class BrandLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final textColor = light ? Colors.white : Theme.of(context).colorScheme.onSurface;
     return Semantics(
-      label: 'Vietbank Procurement 360 logo (placeholder)',
+      label: 'Vietbank Procurement 360 logo',
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

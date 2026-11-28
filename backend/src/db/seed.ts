@@ -53,15 +53,18 @@ export async function seedReference(c: C): Promise<void> {
 
   const am = await c.query('SELECT 1 FROM approval_matrix LIMIT 1');
   if (!am.rowCount) {
-    // Approval Matrix mặc định 5 cấp (GIẢ LẬP, Vietbank/Calvin sẽ chỉnh ngưỡng và người duyệt qua màn hình cấu hình):
+    // Approval Matrix mặc định: 9 dải giá trị theo yêu cầu của Calvin (28/11/2026), mỗi dải "≤ ngưỡng" (đúng bằng ngưỡng thuộc dải thấp):
+    // ≤50tr, ≤100tr, ≤200tr, ≤300tr, ≤500tr, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ.
+    // Số cấp duyệt mỗi dải và chức danh từng cấp là GIẢ LẬP (Calvin chưa nêu), chỉnh qua màn hình cấu hình (Maker-Checker).
     // Cấp 1 Trưởng phòng; Cấp 2 Giám đốc Mua sắm; Cấp 3 HĐQLMS; Cấp 4 Phó Chủ tịch HĐQLMS; Cấp 5 Chủ tịch HĐQLMS.
     const LEVELS: [string, string][] = [
       ['MANAGER', 'Cấp 1 - Trưởng phòng'], ['DIRECTOR', 'Cấp 2 - Giám đốc Mua sắm'], ['COMMITTEE', 'Cấp 3 - Thành viên HĐQLMS'],
       ['COMMITTEE_VICE_CHAIR', 'Cấp 4 - Phó Chủ tịch HĐQLMS'], ['COMMITTEE_CHAIR', 'Cấp 5 - Chủ tịch HĐQLMS'],
     ];
+    const M = 1_000_000;
     const bands: [number, number | null, number][] = [
-      [0, 100_000_000, 1], [100_000_000, 1_000_000_000, 2], [1_000_000_000, 5_000_000_000, 3],
-      [5_000_000_000, 20_000_000_000, 4], [20_000_000_000, null, 5],
+      [0, 50 * M, 1], [50 * M, 100 * M, 1], [100 * M, 200 * M, 2], [200 * M, 300 * M, 2], [300 * M, 500 * M, 2],
+      [500 * M, 1_000 * M, 2], [1_000 * M, 1_500 * M, 3], [1_500 * M, 2_000 * M, 4], [2_000 * M, null, 5],
     ];
     for (const [min, max, levels] of bands) {
       for (let i = 0; i < levels; i++) {

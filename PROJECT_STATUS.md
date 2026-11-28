@@ -16,7 +16,7 @@
 | Ma trận phân quyền | Đã sinh lại từ mã nguồn: 66 quyền (gồm 4 quyền AI, 3 quyền giao hàng), 19 vai trò |
 | AI Copilot (nhánh `feature/ai-copilot`, 28/11) | Phase 1 + lõi Phase 2 đã lập trình: gateway, KB có phiên bản, AI Search, tra cứu dữ liệu qua Reporting Engine, Admin Console, Monitoring. Backend 253/253 test, Flutter 26/26, E2E trình duyệt 20/20. **Chưa gọi LLM thật** (chưa có provider được duyệt / khoá API), đang chạy chế độ tra cứu KB. Phase 3–5 chưa làm. Xem `docs/10-ai-copilot.md` |
 | Stamp + phiếu trình ký PDF (PR) | Đã làm, đã test backend và xem PDF; chưa cho TTMS |
-| Approval Matrix 5 cấp cấu hình, Maker-Checker | Đã làm (backend, UI, test); ngưỡng tiền giả lập |
+| Approval Matrix cấu hình, Maker-Checker | Đã làm (backend, UI, test). Mặc định 9 dải theo Calvin 28/11; số cấp mỗi dải giả lập |
 | E2E (Docker) và bộ cài Windows / Android / iOS | Chưa chạy lại / chưa build |
 
 ## 1. Đã hoàn thành và đã kiểm thử
@@ -87,8 +87,8 @@ Mã nguồn Flutter là một codebase cho cả 4 nền tảng, và tên ứng d
 
 | # | Vấn đề | Ảnh hưởng | Đề xuất |
 |:-:|---|---|---|
-| 1 | Chưa có logo chính thức và Brand Guidelines | Chưa thể nghiệm thu nhận diện thương hiệu | Calvin cung cấp file logo (SVG/PNG) và mã màu / font |
-| 2 | Hạn mức Approval Matrix đang là giả định (100 triệu / 1 tỷ) | Phê duyệt sai thẩm quyền nếu dùng thật | Vietbank xác nhận hạn mức theo quy chế |
+| 1 | Logo dùng chữ VB (Calvin chốt 28/11), chưa có Brand Guidelines | Thấp: chỉ ảnh hưởng nhận diện | Không cần hành động; có guideline thì thay `BrandLogo` / `BrandColors` |
+| 2 | Ngưỡng 9 dải đã theo Calvin; số cấp duyệt và chức danh từng dải là giả định | Phê duyệt sai thẩm quyền nếu dùng thật | Calvin nêu số cấp / chức danh từng dải |
 | 3 | Rate limit lưu trong bộ nhớ của 1 instance API | Không chính xác khi chạy nhiều instance | Dùng Redis khi mở rộng |
 | 4 | Token chỉ giữ trong bộ nhớ trình duyệt | Tải lại trang phải đăng nhập lại | Giai đoạn 2/6: cookie HttpOnly (Web), Keychain/Keystore (mobile) |
 | 5 | Chưa có kho mã nguồn (Git remote) | Khó cộng tác và theo dõi phiên bản | Gắn repo GitHub/GitLab nội bộ |

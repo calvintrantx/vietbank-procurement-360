@@ -45,7 +45,7 @@ Mọi chuyển bước cần gửi kèm version hiện tại; nếu người kh�
   {
     code: 'guide.pr.approval', category: 'BUSINESS_RULE', module: 'pr', lang: 'vi', route: '/users', source: 'docs/04-workflow.md mục 2; USER_MANUAL.md mục Approval Matrix',
     title: 'Phê duyệt PR theo Approval Matrix và Maker-Checker', tags: ['phê duyệt', 'approval matrix', 'maker-checker', 'thẩm quyền'],
-    body: `Khi trình duyệt (submit_for_approval), hệ thống chọn các bước phê duyệt theo Approval Matrix dựa trên giá trị quy đổi VND (và loại PR nếu có cấu hình riêng). Mặc định có 5 cấp: Trưởng phòng, Giám đốc Mua sắm, Thành viên HĐQLMS, Phó Chủ tịch, Chủ tịch HĐQLMS. Ngưỡng tiền hiện là GIẢ LẬP, Vietbank cần xác nhận theo quy chế.
+    body: `Khi trình duyệt (submit_for_approval), hệ thống chọn các bước phê duyệt theo Approval Matrix dựa trên giá trị quy đổi VND (và loại PR nếu có cấu hình riêng). Ma trận mặc định có 9 dải giá trị (≤50 triệu, ≤100 triệu, ≤200 triệu, ≤300 triệu, ≤500 triệu, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, trên 2 tỷ; mỗi dải tính bao gồm ngưỡng), từ 1 đến tối đa 5 cấp: Trưởng phòng, Giám đốc Mua sắm, Thành viên HĐQLMS, Phó Chủ tịch, Chủ tịch HĐQLMS. Số cấp từng dải hiện là GIẢ LẬP, Vietbank cần xác nhận theo quy chế; ma trận đang áp dụng xem tại Người dùng & Phân quyền › Ma trận phê duyệt.
 Quy tắc Maker-Checker: phê duyệt tuần tự; người duyệt phải đúng vai trò của bước; người tạo, người đề nghị, PIC, Backup PIC không được tự duyệt; một người không duyệt hai bước trong cùng vòng.
 Điều kiện trình duyệt: PR phải có PIC và ngân sách quy đổi VND > 0 (lỗi PIC_REQUIRED, BUDGET_REQUIRED).
 Thay đổi Approval Matrix: Admin sửa và gửi đề xuất ở Người dùng & Phân quyền › Ma trận phê duyệt; người khác có quyền duyệt cấu hình (Giám đốc) duyệt hoặc từ chối.
