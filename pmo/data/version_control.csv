@@ -1,0 +1,3 @@
+﻿Version,Date,Author,Change,Source
+2.0,28/11/2026,"PMO/QA (Claude, thread Đối chiếu yêu cầu)","Master Requirements Register hợp nhất 196 yêu cầu từ mọi nguồn; WBS, Roadmap 10 giai đoạn, Critical Path",Yêu cầu Master Reconciliation 19 mục (Calvin 28/11)
+2.1,28/11/2026,PMO/QA (Claude),"Thêm 55 yêu cầu Menu Restructuring (REQ-MN-001…055, R-080…R-133) và 35 acceptance test AT-MN; ánh xạ R-045…R-079 Admin Studio; chạy lại test main 836250d / PR #2 / PR #3; đổi mã câu hỏi quyết định thành Q-xx để không trùng DECISION_LOG",Đặc tả Menu Restructuring 56 mục (Calvin 28/11 09:14)

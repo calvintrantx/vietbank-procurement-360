@@ -10,7 +10,7 @@ import {
   contractReadCond, contractScopeCond, scopeOf, SqlParams, ttmsAccessCond, type Principal,
 } from '../../core/rbac/policy.js';
 import { writeAudit } from '../../core/audit.js';
-import { nextSeqCode } from '../../core/codes.js';
+import { getSetting, nextSeqCode } from '../../core/codes.js';
 import { fromCents, toCents } from '../../core/money.js';
 import { assertActiveUser, type AuditCtx } from '../pr/service.js';
 
@@ -378,6 +378,15 @@ export async function requestPayment(c: DbClient, p: Principal, milestoneId: str
   if (ct.status !== 'ACTIVE') throw conflict('CONTRACT_NOT_ACTIVE', 'Payments can only be requested on ACTIVE contracts');
   if (m.is_cancelled) throw conflict('MILESTONE_CANCELLED', 'Milestone is cancelled');
   if (m.is_on_hold) throw conflict('MILESTONE_ON_HOLD', 'Milestone is on hold');
+  // Chặn thanh toán khi mốc chưa nghiệm thu: PARTIAL / FINAL / RETENTION cần biên bản nghiệm thu ĐÃ CHẤP NHẬN gắn đúng mốc này.
+  // Biên bản chung của cả hợp đồng (không gắn mốc) chỉ mở khoá mốc thanh toán cuối FINAL. ADVANCE / REFUND / ADJUSTMENT không cần.
+  // Cài đặt payment.require_acceptance chỉ đổi được qua đề xuất Maker-Checker (master /control-settings), có audit.
+  if (['PARTIAL', 'FINAL', 'RETENTION'].includes(input.payment_type) && (await getSetting<boolean>(c, 'payment.require_acceptance', true))) {
+    const acc = await c.query(
+      `SELECT 1 FROM acceptances WHERE contract_id = $1 AND status = 'ACCEPTED' AND (milestone_id = $2 OR (milestone_id IS NULL AND $3::boolean)) LIMIT 1`,
+      [ct.id, milestoneId, input.payment_type === 'FINAL']);
+    if (!acc.rowCount) throw unprocessable('ACCEPTANCE_REQUIRED', 'This milestone has no accepted acceptance record; payment cannot be requested yet');
+  }
   // Kiểm soát vượt kế hoạch: tổng ròng (yêu cầu còn hiệu lực + yêu cầu mới) ≤ giá trị mốc, trừ ADJUSTMENT có lý do
   const net = await c.query(
     `SELECT COALESCE(SUM(CASE WHEN payment_type = 'REFUND' THEN -amount ELSE amount END), 0) AS net

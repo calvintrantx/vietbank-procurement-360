@@ -172,6 +172,7 @@ export async function seedReferenceV2(c: C): Promise<void> {
     ['committee.threshold_vnd', '1000000000', 'TTMS từ giá trị này (VND, gồm VAT) phải trình HĐQLMS - GIẢ LẬP, cần Vietbank xác nhận'],
     ['committee.members_mode', 'parallel', 'parallel: 3 thành viên duyệt song song; sequential: lần lượt'],
     ['ttms.require_final_document', true, 'Bắt buộc có bản TTMS PDF đã duyệt / bản ký trước khi phê duyệt cuối'],
+    ['payment.require_acceptance', true, 'Bắt buộc có biên bản nghiệm thu đã chấp nhận cho mốc trước khi yêu cầu thanh toán đợt (PARTIAL / FINAL / RETENTION)'],
     ['intake.require_acceptance', true, 'Bắt buộc có quyết định Chấp nhận / Chấp nhận có điều kiện trước khi PR rời bước Đã nộp'],
     ['calendar.working_days', [1, 2, 3, 4, 5], 'Ngày làm việc trong tuần (0 = Chủ nhật ... 6 = Thứ bảy) dùng tính SLA'],
     ['plan.unit_review_required', true, 'Kế hoạch do đơn vị lập phải được Trưởng đơn vị xác nhận trước khi gửi Phòng Mua sắm'],

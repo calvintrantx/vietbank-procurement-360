@@ -30,6 +30,9 @@ class AppState extends ChangeNotifier {
   Locale locale = const Locale('vi');
   Map<String, dynamic>? master;
 
+  /// Menu động theo quyền (GET /navigation). null = chưa tải được, khung ứng dụng dùng menu mặc định.
+  List<Map<String, dynamic>>? navigation;
+
   /// Mã thông báo (khoá i18n) hiển thị một lần ở màn hình đăng nhập, vd. sau khi đổi mật khẩu.
   String? loginNotice;
 
@@ -63,8 +66,24 @@ class AppState extends ChangeNotifier {
     } catch (e) {
       debugPrint('master data load failed: $e');
     }
+    await loadNavigation(notify: false);
     notifyListeners();
   }
+
+  /// Tải menu động. Lỗi không chặn đăng nhập: khung ứng dụng dùng menu mặc định (cùng thứ tự 8 menu bắt buộc).
+  Future<void> loadNavigation({bool notify = true}) async {
+    try {
+      final r = await api.get('/navigation') as Map;
+      navigation = (r['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
+    } catch (e) {
+      debugPrint('navigation load failed: $e');
+      navigation = null;
+    }
+    if (notify) notifyListeners();
+  }
+
+  /// Nhãn theo ngôn ngữ cho bản ghi có label_vi / label_en.
+  String localLabel(Map<String, dynamic> row) => (isVi ? row['label_vi'] : (row['label_en'] ?? row['label_vi']))?.toString() ?? '';
 
   /// Đổi mật khẩu. Máy chủ thu hồi mọi phiên sau khi đổi, nên đăng xuất và yêu cầu đăng nhập lại.
   Future<void> changePassword(String current, String next) async {
@@ -79,6 +98,7 @@ class AppState extends ChangeNotifier {
     api.refreshToken = null;
     user = null;
     master = null;
+    navigation = null;
     notifyListeners();
     if (!silent && rt != null) {
       try {

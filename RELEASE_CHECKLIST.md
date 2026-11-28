@@ -1,5 +1,14 @@
 # RELEASE CHECKLIST
 
+## PMO 28/11/2026 (Master Requirements Reconciliation)
+
+- Nguồn sự thật duy nhất cho yêu cầu, task, rủi ro, quyết định, kiểm thử: `pmo/data/*.csv`. Sinh lại toàn bộ báo cáo: `python3 pmo/generate.py` (cần openpyxl, python-docx, matplotlib).
+- Register: **251 yêu cầu** (1 Superseded), trong đó 55 yêu cầu Menu Restructuring `REQ-MN-001…055` (ID cũ R-080…R-133), 16 yêu cầu Verified. WBS 243 task, effort còn lại **811–1674 ngày công** (range, không phải deadline).
+- Báo cáo: pmo/output/ (7 xlsx: Master_Requirements_Register, Project_Master_Tracker, Requirements_Traceability_Matrix, Development_Roadmap, Quality_Assurance_and_Test_Tracker, Risk_and_Issue_Register, Final_Release_Checklist; 2 docx: Project_Status_and_Execution_Plan, Master_Software_Description_and_System_Specification).
+- Lỗi mở: 6 defect (1 High: DEF-002; DEF-001 đã sửa trên main 9b5c86d). Release checklist Must đạt 2/26. Mức hiện tại: **Development In Progress**, chưa Release Candidate.
+- Câu hỏi chờ Calvin: 12 mục (Q-01, Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-13, Q-15), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
+- Bản đầy đủ 28 tiêu chí (RC-01…RC-28) có trạng thái thật ở `Final_Release_Checklist.xlsx`. Logo VB đã chốt (DECISION_LOG D-13), không còn chờ logo chính thức; không cần Pháp chế xác nhận stamp (D-11).
+
 Mức hiện tại: **Development In Progress**. Phân biệt: Development Complete → Release Candidate → UAT Accepted → Production Ready.
 
 - [ ] Mọi yêu cầu P0 trong RTM đạt Verified/Completed (hiện: 7/35 test Verified)
@@ -16,4 +25,8 @@ Mức hiện tại: **Development In Progress**. Phân biệt: Development Compl
 - [ ] Tài liệu: USER_MANUAL, INSTALLATION_GUIDE, test reports, danh sách dependency
 - [ ] AI Copilot: provider được ATTT / Pháp chế / Tuân thủ duyệt, khoá API đặt trên máy chủ, KB mẫu được Phòng Mua sắm duyệt, red-team prompt injection có kết quả (nếu bật AI khi go-live; có thể go-live với AI tắt)
 - [ ] UAT do người dùng thật xác nhận
+- [ ] Administration Studio: ADR-001 (giữ Modular Monolith, tách theo Strangler) được Calvin / Kiến trúc Vietbank chấp thuận
+- [ ] Administration Studio: UI Studio, Form Builder, Workflow canvas có widget test + E2E; luồng soạn › kiểm tra › phê duyệt thử bằng 3 người thật
+- [ ] DB đã có dữ liệu: cấp quyền `config.*` cho vai trò cũ (I-009) trước khi bật Studio
+- [ ] Ngưỡng NFR (docs/11 mục 4) được Vietbank chấp thuận và đo đạt
 - [ ] Phê duyệt của Calvin trước khi triển khai Production
