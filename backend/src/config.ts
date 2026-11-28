@@ -22,6 +22,8 @@ export interface AppConfig {
   documentStorageDir: string;
   /** Dung lượng tối đa 1 file upload (MB). */
   maxUploadMb: number;
+  /** ClamAV (tuỳ chọn): nếu có thì mọi file upload được quét qua clamd; nếu không kết nối được thì từ chối upload. */
+  clamav: { host: string; port: number } | null;
 }
 
 function required(name: string, value: string | undefined): string {
@@ -57,5 +59,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     dataEncryptionKey: env.DATA_ENCRYPTION_KEY?.trim() || null,
     documentStorageDir: env.DOCUMENT_STORAGE_DIR ?? './data/documents',
     maxUploadMb: Number(env.MAX_UPLOAD_MB ?? 25),
+    clamav: env.CLAMAV_HOST?.trim() ? { host: env.CLAMAV_HOST.trim(), port: Number(env.CLAMAV_PORT ?? 3310) } : null,
   };
 }

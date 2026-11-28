@@ -129,6 +129,28 @@ describe('authentication', () => {
     await ctx.pool.query(`UPDATE users SET mfa_enabled = false, mfa_secret = NULL WHERE username = 'finance'`);
   });
 
+  it('turns MFA off only with the password and a valid code; admin can reset a user who lost the device', async () => {
+    const setup = await ctx.api('finance', 'POST', '/api/v1/auth/mfa/setup');
+    expect((await ctx.api('finance', 'POST', '/api/v1/auth/mfa/enable', { otp: totp(setup.body.secret) })).status).toBe(204);
+    expect((await ctx.api('finance', 'POST', '/api/v1/auth/mfa/disable', { password: 'sai-mat-khau', otp: totp(setup.body.secret) })).body.error.code).toBe('INVALID_CREDENTIALS');
+    expect((await ctx.api('finance', 'POST', '/api/v1/auth/mfa/disable', { password: PASSWORD, otp: '000000' })).body.error.code).toBe('INVALID_OTP');
+    expect((await ctx.api('finance', 'POST', '/api/v1/auth/mfa/disable', { password: PASSWORD, otp: totp(setup.body.secret) })).status).toBe(204);
+    expect((await ctx.api('finance', 'POST', '/api/v1/auth/mfa/disable', { password: PASSWORD, otp: totp(setup.body.secret) })).body.error.code).toBe('MFA_NOT_ENABLED');
+    expect((await login('finance', PASSWORD)).statusCode).toBe(200);
+    // đặt lại do quản trị
+    const s2 = await ctx.api('finance', 'POST', '/api/v1/auth/mfa/setup');
+    await ctx.api('finance', 'POST', '/api/v1/auth/mfa/enable', { otp: totp(s2.body.secret) });
+    const fid = await ctx.userId('finance');
+    expect((await ctx.api('finance', 'POST', `/api/v1/users/${fid}/mfa-reset`, { reason: 'Tự đặt lại' })).status).toBe(403);
+    expect((await ctx.api('buyer1', 'POST', `/api/v1/users/${fid}/mfa-reset`, { reason: 'Không có quyền' })).status).toBe(403);
+    const ok = await ctx.api('admin', 'POST', `/api/v1/users/${fid}/mfa-reset`, { reason: 'Mất điện thoại, đã xác minh qua trưởng phòng' });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect((await login('finance', PASSWORD)).statusCode).toBe(200);
+    expect((await ctx.api('admin', 'POST', `/api/v1/users/${fid}/mfa-reset`, { reason: 'Lần hai' })).body.error.code).toBe('MFA_NOT_ENABLED');
+    const audit = await ctx.pool.query(`SELECT action FROM audit_logs WHERE entity_id = $1 AND action IN ('auth.mfa_disabled','user.mfa_reset') ORDER BY id`, [fid]);
+    expect(audit.rows.map((r) => r.action)).toEqual(['auth.mfa_disabled', 'user.mfa_reset']);
+  });
+
   it('applies security headers', async () => {
     const r = await ctx.app.inject({ method: 'GET', url: '/health' });
     expect(r.headers['x-content-type-options']).toBe('nosniff');

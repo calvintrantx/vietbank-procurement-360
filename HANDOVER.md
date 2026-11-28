@@ -1,6 +1,6 @@
 # HANDOVER
 
-Cập nhật 27/11/2026. Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.md, PROJECT_STATUS.md, DEVELOPMENT_BACKLOG.md, ISSUE_REGISTER.md, TEST_REPORT.md.
+Cập nhật 28/11/2026 (lúc 07:30 UTC). Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.md, PROJECT_STATUS.md, DEVELOPMENT_BACKLOG.md, ISSUE_REGISTER.md, TEST_REPORT.md.
 
 ## Trạng thái
 
@@ -20,7 +20,15 @@ v0.2 đang phát triển, mức **Development In Progress** (chưa Release Candi
 - Việc kế tiếp: WP-D tài liệu (watermark, redaction, link hạn, quét mã độc) và giao hàng / nghiệm thu; MFA UI, cấp quyền hồ sơ; Docker E2E với migration 003–012; backup/restore; hiệu năng / bảo mật.
 - Calvin đã cài Git trên máy Windows; đang chờ Calvin tạo repo GitHub để đẩy mã và để thread khác build bộ cài.
 
-## Lệnh môi trường cục bộ (không có Docker)
+## Cập nhật 28/11 (buổi chiều, sau khi Calvin yêu cầu tiếp tục tất cả)
+
+- Mã đã ở `github.com/calvintrantx/vietbank-procurement-360` (nhánh `main`); CI xanh. Draft PR #1 (bộ cài Windows, từ thread build) đang chờ duyệt. Release workflow chưa chạy: cần `API_BASE_URL` thật và (nếu ký) secrets.
+- Đã làm: kho tài liệu (quét mã độc, watermark PDF, link chia sẻ hết hạn, UI), giao hàng và nghiệm thu (API, UI, Maker-Checker), MFA UI + tắt + đặt lại, Docker E2E thật (tìm và sửa lỗi triển khai I-016). Migration mới 013, 014. Quyền mới: 62 quyền.
+- Docker chạy được trong môi trường cloud này: `nohup dockerd &`; build ảnh sau proxy: `docker build --network host --build-arg HTTPS_PROXY=$HTTPS_PROXY --secret id=corp_ca,src=/root/.ccr/ca-bundle.crt ...`; web build với `--dart-define=API_BASE_URL=/api/v1`; `docker compose --env-file deploy/.env up -d --no-build`.
+- Chưa làm (theo thứ tự ưu tiên): chặn yêu cầu thanh toán khi mốc chưa nghiệm thu; áp ma trận cấu hình vào `approval_rules` của TTMS; phiếu trình ký / stamp cho TTMS và hợp đồng; cấp quyền hồ sơ trên UI; quản trị thông báo trên UI; vendor portal, thương lượng nhiều vòng, đính kèm báo giá; redaction PDF, OCR; test trình duyệt các luồng ghi; backup / restore, update / rollback, hiệu năng / tải, ZAP; USER_MANUAL / ADMIN manual cập nhật; ClamAV thật.
+- Cần Calvin: `API_BASE_URL`, chứng thư / keystore / Apple Developer (qua GitHub Secrets), logo chính thức, hạn mức phê duyệt thật, SMTP / hộp thư, trả lời câu hỏi dashboard theo Loại gói, tài khoản demo SUPER_ADMIN, MFA bắt buộc cho SUPER_ADMIN, Pháp chế xác nhận stamp.
+
+## Lệnh môi trường cục bộ
 
 ```bash
 # Postgres (dừng định kỳ): 

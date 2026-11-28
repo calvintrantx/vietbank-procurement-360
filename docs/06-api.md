@@ -105,6 +105,26 @@ Phạm vi theo quyền xem PR của hồ sơ gốc (ngoài phạm vi: 404). Mọ
 | POST | `/:id/grants` | `pr.assign` | `{user_id, expires_at?}`: cấp quyền xem hồ sơ (hồ sơ mật cần thêm `pr.read_confidential`) |
 | DELETE | `/:id/grants/:userId` | `pr.assign` | Thu hồi quyền xem |
 
+### Giao hàng và nghiệm thu `/api/v1/deliveries`
+| Method | Đường dẫn | Ghi chú |
+|---|---|---|
+| GET | `/contract/:contractId` | `delivery.read`. Tiến độ nhận hàng theo dòng (đặt / đã nhận / còn lại), phiếu giao, biên bản nghiệm thu. Ngoài phạm vi hợp đồng: 404 |
+| POST | `/contract/:contractId/deliveries` | `delivery.record`. Chỉ hợp đồng ACTIVE; 422 `OVER_DELIVERY`; 400 `DELIVERY_DATE_IN_FUTURE`, `INVALID_QUANTITY` |
+| POST | `/:id/cancel` | Body `reason`. 409 `DELIVERY_IN_ACCEPTANCE` khi đã nằm trong biên bản đang hiệu lực |
+| POST | `/contract/:contractId/acceptances` | Body `acceptance_type` GOODS/SERVICE, `delivery_ids`, `milestone_id`, `note`. GOODS cần phiếu giao (422 `NO_DELIVERY`) |
+| POST | `/acceptances/:id/decision` | `delivery.accept`. `accept`/`reject`; người lập bị 403 `SOD_VIOLATION`; reject cần `comment`. Đạt thì ghi `acceptance_ref` vào mốc thanh toán |
+
+### Tài liệu `/api/v1/documents`
+| Method | Đường dẫn | Ghi chú |
+|---|---|---|
+| POST | `/` | multipart: `entity` (pr/ttms/contract/payment), `entity_id`, `doc_kind`, `file`. Quét mã độc; nhiễm thì 422 `MALWARE_DETECTED` (ghi audit `document.upload_blocked`), scanner cấu hình mà lỗi thì 503 `SCAN_UNAVAILABLE` |
+| GET | `/?entity=&entity_id=` | Danh sách kèm `scan_status`, `is_confidential` |
+| GET | `/:id/download` | PDF mật được đóng watermark (người tải, thời điểm); `Cache-Control: no-store` |
+| POST | `/:id/share-links` | Body `ttl_hours` (1-168, mặc định 24), `max_downloads` (1-50, mặc định 3), `note`. Chỉ PDF (422 `SHARE_TYPE_NOT_SUPPORTED`). Trả `token` một lần duy nhất |
+| GET | `/:id/share-links` | Danh sách link (không có token) |
+| DELETE | `/:id/share-links/:linkId` | Thu hồi |
+| GET | `/api/v1/shared-documents/:token` | KHÔNG cần đăng nhập. PDF có watermark; 404 khi hết hạn, hết lượt, bị thu hồi hoặc sai token |
+
 ### Task `/api/v1/tasks`
 | Method | Đường dẫn | Quyền | Mô tả |
 |---|---|---|---|

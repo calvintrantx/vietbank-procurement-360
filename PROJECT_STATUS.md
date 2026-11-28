@@ -12,8 +12,8 @@
 |---|---|
 | Backend: kế hoạch / danh mục, hợp đồng & thanh toán, tiếp nhận & SLA, bàn giao, thông báo & email (bộ chuyển thư GIẢ LẬP), KPI, Dashboard & Báo cáo | Đã lập trình; **206/206 test backend đạt** (18 file), `tsc` sạch |
 | Giao diện Flutter: Dashboard & Báo cáo, KPI, Thông báo, **Kế hoạch / Ngân sách, TTMS / PO, Hợp đồng & Thanh toán, Gói mua sắm** | Đã lập trình; `flutter analyze` sạch, `flutter test` **17/17 đạt**, build web thành công. Trình duyệt: đã xem 4 màn hình mới với manager / buyer1 / auditor (không lỗi HTTP) và Dashboard/KPI/thông báo/drill-down từ trước. **Chưa kiểm tra trên trình duyệt:** luồng ghi (lập TTMS, tạo hợp đồng, thanh toán, bật/tắt gói), xuất CSV, hộp thoại lọc, trình tạo dashboard, báo cáo, giao diện tối, màn hình hẹp |
-| Giao diện còn thiếu | Tiếp nhận / SLA, bàn giao, quản trị thông báo, người dùng / matrix / MFA / audit, RFQ, tài liệu, nghiệm thu |
-| Ma trận phân quyền | Đã sinh lại từ mã nguồn: 59 quyền, 19 vai trò |
+| Giao diện còn thiếu | Quản trị thông báo, cấp quyền hồ sơ, chứng từ thanh toán (tải lên), cổng NCC |
+| Ma trận phân quyền | Đã sinh lại từ mã nguồn: 62 quyền, 19 vai trò |
 | Stamp + phiếu trình ký PDF (PR) | Đã làm, đã test backend và xem PDF; chưa cho TTMS |
 | Approval Matrix 5 cấp cấu hình, Maker-Checker | Đã làm (backend, UI, test); ngưỡng tiền giả lập |
 | E2E (Docker) và bộ cài Windows / Android / iOS | Chưa chạy lại / chưa build |
@@ -40,7 +40,7 @@ Kết quả: **93/93 test backend đạt, 6/6 test Flutter đạt, E2E 18/18 đ�
 - [ ] UI tạo / sửa / khoá người dùng và gán vai trò (API **đã có** và đã test)
 - [ ] UI cấp / thu hồi quyền xem hồ sơ (API đã có)
 - [ ] UI chỉnh Approval Matrix (API đã có)
-- [ ] UI bật MFA (API đã có)
+- [x] UI bật / tắt MFA, quản trị đặt lại MFA (28/11)
 - [ ] UI xem audit log (API đã có)
 - [ ] Gantt, Calendar
 - [ ] Import Excel/CSV (mapping, preview, kiểm tra trùng, rollback)
@@ -49,7 +49,7 @@ Kết quả: **93/93 test backend đạt, 6/6 test Flutter đạt, E2E 18/18 đ�
 
 ### Giai đoạn 3–7 (chưa bắt đầu)
 - [ ] Nhà cung cấp, Due Diligence, Scorecard, Blacklist; RFQ, báo giá, so sánh giá, BOM/SKU, VAT; PO
-- [ ] Hợp đồng, phụ lục, gia hạn, cảnh báo 30/60/90/180 ngày; kho tài liệu, OCR, watermark động, link chia sẻ có hạn, quét mã độc
+- [ ] Hợp đồng, phụ lục, gia hạn, cảnh báo 30/60/90/180 ngày; kho tài liệu: đã có quét mã độc (tích hợp sẵn + ClamAV tuỳ chọn, chưa thử ClamAV), watermark PDF, link chia sẻ có hạn, giao diện tải lên/tải về (28/11); còn thiếu OCR, watermark ảnh/Office, giao diện chứng từ thanh toán
 - [ ] SLA Engine theo ngày làm việc / ngày lễ, KPI, tài chính (budget, committed, actual, savings), báo cáo, Report Builder, xuất Excel/PDF, lập lịch gửi
 - [ ] Cấu hình Admin: Custom Fields, Workflow, KPI/SLA, VAT, Report Templates, vai trò tuỳ chỉnh qua UI
 - [ ] Thông báo in-app / email / push, escalation

@@ -15,8 +15,11 @@ import 'package:vietbank_procurement_360/screens/ttms_screens.dart';
 import 'package:vietbank_procurement_360/screens/rfq_screens.dart';
 import 'package:vietbank_procurement_360/screens/users_about_screens.dart';
 import 'package:vietbank_procurement_360/screens/vendor_screens.dart';
+import 'package:vietbank_procurement_360/screens/security_screen.dart';
 import 'package:vietbank_procurement_360/widgets/approval_matrix_tab.dart';
 import 'package:vietbank_procurement_360/widgets/audit_tab.dart';
+import 'package:vietbank_procurement_360/widgets/delivery_panel.dart';
+import 'package:vietbank_procurement_360/widgets/documents_panel.dart';
 import 'package:vietbank_procurement_360/widgets/forms.dart';
 import 'package:vietbank_procurement_360/widgets/intake_sla_panel.dart';
 
@@ -632,5 +635,103 @@ void main() {
     final posted = f3.where('POST', '/rfqs/r1/quotes');
     // chưa chọn nhà cung cấp: form phải chặn gửi (trường bắt buộc)
     expect(posted, isEmpty);
+  });
+
+  testWidgets('Documents panel: lists files with scan status; only PDFs get share links, shown once; read-only users cannot upload or share', (tester) async {
+    Map<String, Object?> docs() => {
+      'can_download': true,
+      'items': [
+        {'id': 'd1', 'doc_kind': 'CONTRACT_SIGNED', 'filename': 'hop-dong.pdf', 'mime_type': 'application/pdf', 'size_bytes': 100, 'sha256': 'x', 'uploaded_at': '2026-11-28T03:00:00Z', 'scan_status': 'CLEAN', 'scan_engine': 'builtin', 'is_confidential': true, 'uploaded_by_name': 'An'},
+        {'id': 'd2', 'doc_kind': 'OTHER', 'filename': 'anh.png', 'mime_type': 'image/png', 'size_bytes': 100, 'sha256': 'y', 'uploaded_at': '2026-11-28T03:00:00Z', 'scan_status': 'CLEAN', 'scan_engine': 'builtin', 'is_confidential': false, 'uploaded_by_name': 'An'},
+      ],
+    };
+    final f = Fake({
+      'GET /documents': (_, _) => docs(),
+      'POST /documents/d1/share-links': (_, _) => {'id': 'l1', 'token': 'TOKEN_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', 'expires_at': '2026-11-29T03:00:00Z', 'max_downloads': 3},
+    });
+    await pumpScreen(tester, stateFor(f, []), const DocumentsPanel(entity: 'contract', entityId: 'c1'));
+    expect(find.text('hop-dong.pdf'), findsOneWidget);
+    expect(find.text('anh.png'), findsOneWidget);
+    expect(find.textContaining('Đã quét mã độc'), findsNWidgets(2));
+    expect(find.byKey(const Key('doc-upload')), findsOneWidget);
+    expect(find.byKey(const Key('doc-share-d1')), findsOneWidget);
+    expect(find.byKey(const Key('doc-share-d2')), findsNothing);
+    await tester.tap(find.byKey(const Key('doc-share-d1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    final body = f.where('POST', '/documents/d1/share-links').single.$3!;
+    expect(body['ttl_hours'], 24);
+    expect(body['max_downloads'], 3);
+    expect(find.byKey(const Key('share-url')), findsOneWidget);
+    expect(find.textContaining('/shared-documents/TOKEN_ABCDEFGHIJ'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    final f2 = Fake({'GET /documents': (_, _) => docs()});
+    await pumpScreen(tester, stateFor(f2, []), const DocumentsPanel(entity: 'contract', entityId: 'c1', canUpload: false));
+    expect(find.byKey(const Key('doc-upload')), findsNothing);
+    expect(find.byKey(const Key('doc-share-d1')), findsNothing);
+  });
+
+  testWidgets('Delivery panel: maker cannot decide own acceptance, another user can; actions hidden unless contract is ACTIVE', (tester) async {
+    Map<String, Object?> data() => {
+      'contract_id': 'c1', 'contract_code': 'CT-1', 'contract_status': 'ACTIVE',
+      'lines': [{'contract_line_id': 'l1', 'item_name': 'Máy chủ', 'uom': 'cái', 'ordered': '10.000', 'received': '6.000', 'remaining': '4.000'}],
+      'deliveries': [{'id': 'd1', 'code': 'DLV-2026-0001', 'delivery_date': '2026-11-20', 'delivered_by': 'NCC', 'status': 'RECORDED', 'recorded_by_name': 'An', 'lines': []}],
+      'acceptances': [
+        {'id': 'a1', 'code': 'ACC-2026-0001', 'acceptance_type': 'GOODS', 'status': 'SUBMITTED', 'created_by': 'u1', 'created_by_name': 'Tester', 'decided_by_name': null, 'decision_comment': null, 'delivery_ids': ['d1']},
+        {'id': 'a2', 'code': 'ACC-2026-0002', 'acceptance_type': 'SERVICE', 'status': 'SUBMITTED', 'created_by': 'u9', 'created_by_name': 'Khác', 'decided_by_name': null, 'decision_comment': null, 'delivery_ids': []},
+      ],
+    };
+    final f = Fake({'GET /deliveries/contract/c1': (_, _) => data(), 'POST /deliveries/acceptances/a2/decision': (_, _) => {'id': 'a2', 'status': 'ACCEPTED'}});
+    await pumpScreen(tester, stateFor(f, ['delivery.read', 'delivery.record', 'delivery.accept']), const DeliveryPanel(contractId: 'c1', contractStatus: 'ACTIVE'));
+    expect(find.textContaining('6.000 / 10.000'), findsOneWidget);
+    expect(find.byKey(const Key('dlv-record')), findsOneWidget);
+    expect(find.byKey(const Key('acc-accept-ACC-2026-0001')), findsNothing); // người lập (u1) không tự duyệt
+    expect(find.byKey(const Key('acc-accept-ACC-2026-0002')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('acc-accept-ACC-2026-0002')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Xác nhận'));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/deliveries/acceptances/a2/decision').single.$3, {'decision': 'accept'});
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    final f2 = Fake({'GET /deliveries/contract/c1': (_, _) => data()});
+    await pumpScreen(tester, stateFor(f2, ['delivery.read', 'delivery.record', 'delivery.accept']), const DeliveryPanel(contractId: 'c1', contractStatus: 'COMPLETED'));
+    expect(find.byKey(const Key('dlv-record')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await pumpScreen(tester, stateFor(f2, []), const DeliveryPanel(contractId: 'c1', contractStatus: 'ACTIVE'));
+    expect(find.textContaining('6.000 / 10.000'), findsNothing);
+  });
+
+  testWidgets('Security screen: setup shows QR and key, enabling sends the 6-digit code; when on, disabling needs password and code', (tester) async {
+    var enabled = false;
+    final f = Fake({
+      'GET /auth/me': (_, _) => {'mfaEnabled': enabled},
+      'POST /auth/mfa/setup': (_, _) => {'secret': 'JBSWY3DPEHPK3PXP', 'otpauthUrl': 'otpauth://totp/VB:x?secret=JBSWY3DPEHPK3PXP&issuer=VB'},
+      'POST /auth/mfa/enable': (_, _) { enabled = true; return {}; },
+      'POST /auth/mfa/disable': (_, _) { enabled = false; return {}; },
+    });
+    await pumpScreen(tester, stateFor(f, []), const SecurityScreen());
+    expect(find.textContaining('đang TẮT'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('mfa-start')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('mfa-qr')), findsOneWidget);
+    expect(find.text('JBSWY3DPEHPK3PXP'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('mfa-otp')), '123456');
+    await tester.tap(find.byKey(const Key('mfa-enable')));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/auth/mfa/enable').single.$3, {'otp': '123456'});
+    expect(find.textContaining('đang BẬT'), findsOneWidget);
+    expect(find.byKey(const Key('mfa-qr')), findsNothing);
+    await tester.enterText(find.byKey(const Key('mfa-password')), 'Mat-khau-hien-tai-1!');
+    await tester.enterText(find.byKey(const Key('mfa-otp')), '654321');
+    await tester.tap(find.byKey(const Key('mfa-disable')));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/auth/mfa/disable').single.$3, {'password': 'Mat-khau-hien-tai-1!', 'otp': '654321'});
+    expect(find.textContaining('đang TẮT'), findsOneWidget);
   });
 }

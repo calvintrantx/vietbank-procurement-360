@@ -10,6 +10,23 @@
 - Sửa `scripts/build-windows.ps1`: tự tìm Flutter / ISCC (kể cả Inno Setup cài theo người dùng), dừng khi một bước lỗi, `--build-name`.
 - Android: thêm quyền `INTERNET` (bản release thiếu quyền này nên không gọi được API). APK build được, chưa chạy thử trên thiết bị.
 
+### MFA trên giao diện, Docker E2E (28/11)
+- Màn hình **Bảo mật tài khoản** (`/security`, menu người dùng): bật MFA bằng mã QR hoặc khoá thủ công, tắt bằng mật khẩu + mã 6 số (`POST /auth/mfa/disable`). Quản trị (`user.manage`) đặt lại MFA khi mất thiết bị (`POST /users/:id/mfa-reset`, có lý do, ghi audit, thu hồi phiên; không tự đặt lại cho mình; chỉ SUPER_ADMIN đặt lại cho SUPER_ADMIN). Thêm phụ thuộc Flutter `qr_flutter`.
+- **Sửa lỗi triển khai Docker** (I-016): thư mục tài liệu ghi được + volume `doc_data`, nginx cho upload 30 MB, biến `CLAMAV_HOST` / `CLAMAV_PORT` trong compose.
+- Docker E2E đã chạy thật với migration 003-014 (kết quả trong TEST_REPORT).
+
+### Giao hàng và nghiệm thu (28/11)
+- Migration 014; 3 quyền mới `delivery.read`, `delivery.record`, `delivery.accept` (tổng 62 quyền). API `/deliveries`: ghi nhận giao hàng theo dòng hợp đồng (không vượt số lượng đặt `OVER_DELIVERY`, không ghi ngày tương lai, chỉ hợp đồng ACTIVE), huỷ phiếu (chặn khi đã nằm trong biên bản nghiệm thu), lập biên bản nghiệm thu (hàng hoá bắt buộc có phiếu giao), quyết định nghiệm thu theo Maker-Checker (người lập không tự duyệt `SOD_VIOLATION`, từ chối cần lý do). Nghiệm thu đạt gắn mã biên bản vào mốc thanh toán (`acceptance_ref`).
+- Giao diện: bảng **Giao hàng và nghiệm thu** trong chi tiết hợp đồng. 1 test backend mới (trong `ttms-contract.test.ts`), 1 widget test mới.
+- Chưa làm: yêu cầu thanh toán chưa bị chặn khi mốc chưa có nghiệm thu; chưa có biên bản nghiệm thu in/ký (stamp) và đính kèm file vào biên bản.
+
+### Bảo mật kho tài liệu và giao diện tài liệu (28/11)
+- Migration 013. **Quét mã độc khi upload**: lớp tích hợp sẵn (chữ ký EICAR, PDF có hành động `/Launch`, DOCX/XLSX có macro) và ClamAV tuỳ chọn qua `CLAMAV_HOST`/`CLAMAV_PORT`; đã cấu hình ClamAV mà không kết nối được thì từ chối upload (503 `SCAN_UNAVAILABLE`). Lớp tích hợp sẵn KHÔNG thay thế phần mềm diệt virus; ClamAV chưa được thử trong môi trường này.
+- **Watermark động** cho PDF mật khi tải (người tải, thời điểm, mã tài liệu; không đóng dấu được thì không trả file) và cho mọi PDF tải qua link. Ảnh và Office chưa có watermark.
+- **Link chia sẻ có thời hạn** (chỉ PDF): token ngẫu nhiên, DB chỉ lưu hash, hiệu lực 1-168 giờ, 1-50 lượt tải, thu hồi được, tải không cần đăng nhập, giới hạn 30 lượt/phút/IP, ghi audit mỗi lần tạo/thu hồi/tải.
+- Giao diện: bảng **Tài liệu đính kèm** trong chi tiết PR, TTMS, hợp đồng (tải lên, tải về, tạo / xem / thu hồi link). Thêm phụ thuộc Flutter `file_picker`.
+- Test: `backend/test/api/documents.test.ts` (7 test), 1 widget test mới. Chưa kiểm tra bằng tay: chọn tệp thật bằng hộp thoại hệ điều hành (Playwright không điều khiển được), chứng từ thanh toán (payment) chưa có giao diện tải lên, OCR chưa làm.
+
 ### RFQ / RFP (28/11)
 - Migration 012; 3 quyền mới `rfq.read`, `rfq.manage`, `rfq.award` (tổng 59 quyền). Luồng: tạo theo PR › mời NCC (chặn danh sách đen) › phát hành › ghi nhận báo giá › đóng › so sánh giá › chọn NCC (Maker-Checker, lý do khi không chọn giá thấp nhất hoặc dưới 3 báo giá) › tạo TTMS nháp từ RFQ.
 - Màn hình RFQ / RFP (danh sách, chi tiết, bảng so sánh). Báo giá do Phòng Mua sắm nhập thay NCC; cổng NCC tự nộp báo giá chưa làm.

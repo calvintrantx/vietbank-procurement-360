@@ -14,7 +14,9 @@ RUN npm run build && npm prune --omit=dev
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
-RUN addgroup -S vbp && adduser -S vbp -G vbp
+RUN addgroup -S vbp && adduser -S vbp -G vbp \
+ && mkdir -p /data/documents && chown vbp:vbp /data/documents
+ENV DOCUMENT_STORAGE_DIR=/data/documents
 COPY --from=build --chown=vbp:vbp /app/node_modules ./node_modules
 COPY --from=build --chown=vbp:vbp /app/dist ./dist
 COPY --chown=vbp:vbp package.json ./
