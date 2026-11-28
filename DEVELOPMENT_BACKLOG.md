@@ -57,7 +57,7 @@ Chạy song song, không chen vào Critical Path của Core. Chi tiết và tiê
 | A | Automation Engine WHEN-IF-THEN, outbox, idempotency, retry, giám sát | R-062 | **Đã làm backend, test đạt** |
 | A | Gap Analysis, Architecture roadmap, ADR-001…004 | R-067, R-079 | Đã làm (tài liệu) |
 | B | Khung Administration Studio (Flutter): danh sách cấu hình, lịch sử phiên bản, trình / kiểm tra / phê duyệt, giám sát Automation | R-046 | Chưa làm (cần môi trường có Flutter SDK) |
-| B | Form Builder + Dynamic Form Renderer trong chi tiết PR/Task | R-053 | Chưa làm |
+| B | Form Builder + Dynamic Form Renderer trong chi tiết PR/Task | R-053 | **Một phần**: Dynamic Form trong PR/Task + trình soạn trường dạng bảng đã làm, test đạt; bố cục kéo-thả / nhóm / xem trước theo vai trò chưa làm |
 | B | Workflow canvas kéo-thả, xuất BPMN | R-054 | Chưa làm |
 | B | Custom Field cho Vendor, Contract, TTMS, Payment, Plan; vào Search / Filter / Report | R-051, R-052 | Chưa làm |
 | B | Role Builder (custom role, sao chép, SoD check), SECURITY_ADMIN / TECH_ADMIN, Preview as Role | R-059, R-061, R-077 | Chưa làm |

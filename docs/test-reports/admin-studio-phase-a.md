@@ -50,3 +50,18 @@
 Luồng E2E: admin tạo quy tắc Automation từ mẫu › kiểm tra hợp lệ › trình; admin không thấy nút phê duyệt; manager kiểm tra đạt; director phê duyệt (hiệu lực ngay) › trạng thái Đã phát hành; Formula tester tính `ROUND(3*125000*1.1,0)` = 412500; màn hình giám sát Automation tải được; không có lỗi JavaScript.
 
 Chưa kiểm thử: giao diện tiếng Anh / giao diện tối / màn hình hẹp cho Studio; rollback, tắt khẩn cấp và chạy lại run lỗi mới kiểm bằng widget test (backend đã có test API).
+
+## 6. Form động trong PR/Task, chạy ngày 28/11/2026 (nhánh `feature/studio-dynamic-form`)
+
+| Loại kiểm thử | Số ca | Kết quả |
+|---|:-:|---|
+| `flutter analyze` | — | **0 lỗi** |
+| Flutter widget test (toàn bộ) | 53 | **53/53 đạt**; mới: 11 test ở `frontend/test/custom_fields_test.dart`, 1 test ở `studio_test.dart` |
+| E2E trình duyệt `e2e/dynamic-form.mjs` (Flutter Web build release + API + PostgreSQL thật, dữ liệu demo) | 15 bước | **15/15 đạt** (chạy 1 lần) |
+| Backend | — | Không đổi mã backend trong nhánh này nên không chạy lại; lần chạy gần nhất trên main: 294/294 |
+
+Widget test bao phủ: khối ẩn khi không có bộ trường / ngoài phạm vi (404); định dạng giá trị, ẩn trường có điều kiện; không có nút sửa khi không có quyền; chỉ gửi trường thay đổi kèm `version`, không gửi trường công thức; số sai định dạng chặn lưu; không thay đổi thì không gọi API; 409 tải lại; 422 hiện lỗi theo nhãn trường và giữ dữ liệu đã nhập; trình soạn bảng: thêm trường lựa chọn, giữ thuộc tính nâng cao, đánh lại thứ tự, chặn mã trùng / sai, bắt buộc công thức, xoá trường; Studio lưu bộ trường soạn bằng bảng qua `PUT /config/versions/:id`.
+
+Luồng E2E: admin tạo bộ trường cho PR › trình; manager kiểm tra đạt; director phê duyệt (hiệu lực ngay); manager mở chi tiết một PR trong phạm vi, thấy khối "Thông tin bổ sung", mở hộp thoại (trường công thức ghi "Hệ thống tự tính khi lưu"), nhập trung tâm chi phí và số lượng 21, lưu (PUT 200); khối hiện giá trị mới và 42 do server tính; API xác nhận dữ liệu, công thức và version tăng 0 › 1; không có lỗi JavaScript. Ảnh: `docs/screenshots/dynamic-form-pr-detail.png`, `docs/screenshots/dynamic-form-edit.png`.
+
+Chưa kiểm thử: hộp thoại Task trên trình duyệt (chỉ có widget test chung của khối), giao diện tiếng Anh / màn hình hẹp, các loại DATE / MULTI_SELECT trên trình duyệt.

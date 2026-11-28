@@ -4,6 +4,13 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Form động trong PR/Task + trình soạn trường dạng bảng (28/11, nhánh `feature/studio-dynamic-form`)
+- Khối **Thông tin bổ sung** trong chi tiết PR và hộp thoại chi tiết Task: hiển thị các Custom Field đang hiệu lực (giá trị định dạng theo loại: tiền VND, số, %, ngày, lựa chọn), ẩn trường có điều kiện khi chưa có giá trị, tự ẩn khi đối tượng chưa có bộ trường hoặc người dùng ngoài phạm vi.
+- Nhập liệu: TEXT, LONG_TEXT, NUMBER, CURRENCY, PERCENTAGE, DATE, DATETIME, CHECKBOX, DROPDOWN, RADIO, MULTI_SELECT. Chỉ gửi trường sửa được và có thay đổi, kèm `version` (khoá lạc quan). Trường công thức chỉ hiển thị, server tự tính. ATTACHMENT / LOOKUP / DYNAMIC_TABLE chỉ xem (chưa nhập được trên giao diện).
+- Lỗi kiểm tra từ server (422) hiện ngay trong hộp thoại kèm nhãn trường, giữ nguyên dữ liệu đã nhập; xung đột phiên bản (409) thì tải lại dữ liệu mới nhất.
+- Studio: bộ CUSTOM_FIELD_SET soạn bằng **bảng trường** (mã, nhãn vi/en, loại, bắt buộc, lựa chọn, công thức, điều kiện hiển thị, thứ tự) thay cho sửa JSON; thuộc tính nâng cao được giữ nguyên; vẫn còn nút "Sửa JSON".
+- Test: 12 widget test mới (Flutter **53/53 đạt**), E2E mới `e2e/dynamic-form.mjs` **15/15 đạt** (phát hành bộ trường qua 3 người › manager nhập trong chi tiết PR › server tính công thức 21 × 2 = 42). Chưa làm: bố cục kéo-thả / nhóm trường / xem trước theo vai trò (phần còn lại của R-053).
+
 ### Administration Studio - Phase B: giao diện (28/11, nhánh `feature/admin-studio`)
 - Màn hình **Administration Studio** (`/studio`, quyền `config.read`): danh sách cấu hình theo loại, tạo cấu hình từ mẫu JSON, lịch sử phiên bản (người soạn / kiểm tra / phê duyệt, ngày hiệu lực).
 - Vòng đời phiên bản trên giao diện: sửa nháp, kiểm tra, chạy thử (sandbox), so sánh với bản hiệu lực, trình, rút, kiểm tra đạt / từ chối (bắt buộc lý do), phê duyệt có ngày hiệu lực, rollback, tắt / bật khẩn cấp. Nút hiện theo quyền; SoD vẫn do backend chặn.
