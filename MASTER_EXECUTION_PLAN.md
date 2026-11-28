@@ -6,7 +6,7 @@ Designed by Calvin Tran.
 
 ## Tóm tắt
 
-- Effort còn lại: **811–1674 ngày công** (243 task). Tuần tương đối tính với giả định 2 FTE/phase; không phải deadline.
+- Effort còn lại: **809–1671 ngày công** (243 task). Tuần tương đối tính với giả định 2 FTE/phase; không phải deadline.
 - Critical Path: Register duyệt → DEF-001/002 + PR Closed → E2E luồng ghi → merge PR #1/#2 + hồi quy → backup/pentest/tải → máy chủ UAT HTTPS → bộ cài ký số → UAT → bàn giao.
 
 ## Phase
@@ -14,7 +14,7 @@ Designed by Calvin Tran.
 | Phase | Tên | Tasks | Effort (ngày công) | Phụ thuộc | Tuần min | Tuần max | Điều kiện ra |
 |---|---|---|---|---|---|---|---|
 | Phase 1 | Requirements Reconciliation & Architecture Review | 8 | 13–27 | — | 1–2 | 1–3 | Register được Calvin xác nhận; ADR modular monolith → microservices theo giai đoạn |
-| Phase 2 | Core System Completion & Defect Remediation | 86 | 229–458 | — | 1–23 | 1–46 | Luồng PR → TTMS → HĐ → Nghiệm thu → Thanh toán → Closed chạy E2E trên trình duyệt |
+| Phase 2 | Core System Completion & Defect Remediation | 86 | 227–455 | — | 1–23 | 1–46 | Luồng PR → TTMS → HĐ → Nghiệm thu → Thanh toán → Closed chạy E2E trên trình duyệt |
 | Phase 3 | Low-code/No-code & Configuration Platform | 27 | 173–324 | P1 | 3–20 | 4–36 | Cấu hình có Draft→Approve→Publish→Rollback; test đạt |
 | Phase 4 | Automation, SLA, KPI & Reporting | 41 | 110–238 | P2 | 24–34 | 47–70 | Báo cáo đối chiếu số liệu; job có retry/idempotency |
 | Phase 5 | Enterprise Architecture & Integration | 18 | 92–200 | P1 | 3–12 | 4–23 | SMTP/SSO hoạt động ở môi trường thử; 1 service tách thí điểm |
@@ -37,7 +37,7 @@ Designed by Calvin Tran.
 | 11 | T-INT-004 | REQ-MN-054 | Review và merge PR #5 (feature/menu-restructure, migration 050–069) khi đạt hồi quy và AT-MN | Not Started | 1–3 |
 | 12 | T-MN-002 | REQ-MN-002 | Kiểm thử & đóng: Master Menu: 8 menu đầu đúng thứ tự (Tổng quan, Ngân sách/Kế hoạch, YCMS TTNS/PR, RFx, TTMS/PO, Gói mua | Not Started | 5–8 |
 | 13 | T-MN-013 | REQ-MN-013 | Hoàn thiện: Parent/Child PR: chia theo 10 tiêu chí; PR con đủ ~30 trường; truy xuất hai chiều; tách dữ liệu kế thừa/phát | Not Started | 5–8 |
-| 14 | T-MN-023 | REQ-MN-023 | Hoàn thiện: TTMS/PO Master: phân biệt TTMS (hồ sơ trình) và PO (đơn đặt hàng); không bắt buộc 1-1; Parent/Child PO — còn | Not Started | 3–6 |
+| 14 | T-MN-023 | REQ-MN-023 | Kiểm thử & đóng: TTMS/PO Master: TTMS và PO là một thực thể (Calvin 28/11, giữ D-01); một mục menu TTMS/PO; một PR tạo n | Not Started | 1–3 |
 | 15 | T-MN-024 | REQ-MN-024 | Hoàn thiện: PR Traceability: 1 PR›nhiều TTMS/PO, nhiều PR/PR con›1 TTMS, 1 TTMS nhiều Vendor, mua từng phần; PO line›PR  | Not Started | 5–10 |
 | 16 | T-MN-029 | REQ-MN-029 | Phát triển: Gói mua sắm là đối tượng tổng hợp liên kết hồ sơ nguồn (không tạo lại dữ liệu); phân biệt gói kế hoạch và gó | Not Started | 3–5 |
 | 17 | T-MN-050 | REQ-MN-050 | Hoàn thiện: End-to-end Data Integrity Budget›Plan›PR›Child PR›RFx›Quotation›Evaluation›Negotiation›TTMS›Approval›PO›Pack | Not Started | 5–10 |

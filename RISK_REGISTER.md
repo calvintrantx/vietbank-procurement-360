@@ -5,7 +5,7 @@
 
 | ID | Loại | Mức | Tiêu đề | Trạng thái | Chủ trì | Hành động | Chặn phát hành |
 |---|---|---|---|---|---|---|---|
-| DEF-001 | Defect | High | Thanh toán không bị chặn khi mốc chưa nghiệm thu | Open | Core | Thêm kiểm tra trong payments service + test API 422 | Yes |
+| DEF-001 | Defect | High | Thanh toán không bị chặn khi mốc chưa nghiệm thu | Open | Core (thread Xây dựng Vietbank Procurement 360, đang sửa 28/11) | Thêm kiểm tra trong payments service + test API 422 | Yes |
 | DEF-002 | Defect | High | TTMS chưa dùng Approval Matrix cấu hình (9 dải) | Open | Core | Hợp nhất về một ma trận; migration chuyển dữ liệu; test | Yes |
 | DEF-003 | Defect | Medium | Phiếu trình ký/stamp chưa có cho TTMS và hợp đồng | Open | Core | Dùng lại approval-sheet cho TTMS/HĐ | No |
 | DEF-004 | Defect | Medium | Token chỉ giữ trong bộ nhớ | Open | Core | HttpOnly cookie (Web), flutter_secure_storage (mobile/desktop) | No |
@@ -61,4 +61,4 @@
 | Q-14 | Pháp chế xác nhận stamp + phiếu ký tay thay chữ ký số | Không cần Pháp chế xác nhận; in để ký tay hoặc dùng stamp họ tên + thời gian |
 | Q-15 | Cung cấp thông tin hệ thống đích (AD/SSO, ERP, HRM, Finance, Data Warehouse) | Cung cấp AD/SSO trước (bảo mật), các hệ thống khác Phase 5 |
 | Q-16 | Xác nhận tạm không làm iOS (DECISION_LOG D-15 đang chờ) trong khi đặc tả Menu AT-MN-35 yêu cầu kiểm thử Windows, Web, iOS và Android | UAT: bản web (PWA) trên Safari iPhone; app iOS thật sau UAT khi có Mac + Apple Developer |
-| Q-17 | Đặc tả Menu §23 tách TTMS (hồ sơ trình) và PO (đơn đặt hàng), không bắt buộc 1-1; trước đây DECISION_LOG D-01 "TTMS chính là PO". Áp dụng đặc tả mới? | A (yêu cầu mới nhất của Calvin, theo DECISION_LOG D-10); migration giữ nguyên dữ liệu cũ |
+| Q-17 | Đặc tả Menu §23 tách TTMS (hồ sơ trình) và PO (đơn đặt hàng), không bắt buộc 1-1; trước đây DECISION_LOG D-01 "TTMS chính là PO". Áp dụng đặc tả mới? | Một thực thể TTMS/PO; "1 PR nhiều PO" làm bằng nhiều TTMS lấy dòng từ cùng một PR |
