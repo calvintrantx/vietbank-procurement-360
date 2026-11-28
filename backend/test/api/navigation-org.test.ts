@@ -111,16 +111,31 @@ describe('Navigation (REQ-MN-002)', () => {
     expect((await ctx.api('admin', 'POST', `${N}/config/reorder`, { parent_code: null, codes: unlocked })).status).toBe(200);
   });
 
-  it('AI Copilot and Administration Studio screens are in the menu for the right roles only (migration 051)', async () => {
+  it('Administration Studio is in the menu for config.read holders only (migration 052)', async () => {
     const codesOf = (b: any) => b.items.flatMap((x: any) => [x.code, ...x.children.map((c: any) => c.code)]);
-    const admin = codesOf((await ctx.api('admin', 'GET', N)).body);
-    expect(admin).toEqual(expect.arrayContaining(['M15_AI', 'M15_AI_ADMIN', 'M17_STUDIO']));
-    const mgr = codesOf((await ctx.api('manager', 'GET', N)).body);
-    expect(mgr).toEqual(expect.arrayContaining(['M15_AI', 'M15_AI_MONITOR', 'M15_AI_KB']));
-    expect(mgr).not.toContain('M15_AI_ADMIN');
-    const req = codesOf((await ctx.api('requestor', 'GET', N)).body);
-    expect(req).not.toContain('M15_AI');
-    expect(req).not.toContain('M17_STUDIO');
+    expect(codesOf((await ctx.api('admin', 'GET', N)).body)).toContain('M17_STUDIO');
+    expect(codesOf((await ctx.api('auditor', 'GET', N)).body)).toContain('M17_STUDIO');
+    expect(codesOf((await ctx.api('requestor', 'GET', N)).body)).not.toContain('M17_STUDIO');
+    expect(codesOf((await ctx.api('manager', 'GET', N)).body)).toContain('M17_STUDIO');
+  });
+
+  it('AI Copilot administration menu (migration 051) uses an any-of permission', async () => {
+    const adm = await ctx.api('admin', 'GET', N);
+    const ai = adm.body.items.find((x: any) => x.code === 'M15_AI');
+    expect(ai?.route).toBe('/ai-admin');
+    // Requestor only has ai.use (the floating Copilot), not the administration screen.
+    expect((await ctx.api('requestor', 'GET', N)).body.items.map((x: any) => x.code)).not.toContain('M15_AI');
+    const cfg = await ctx.api('admin', 'GET', `${N}/config`);
+    const row = cfg.body.items.find((x: any) => x.code === 'M15_AI');
+    expect(row.permission).toBe('ai.admin|ai.monitor|ai.kb_manage');
+    for (const bad of ['ai.admin|nope.read', 'ai.admin|ai.admin', 'ai.admin|']) {
+      const r = await ctx.api('admin', 'PATCH', `${N}/config/M15_AI`, { version: row.version, permission: bad });
+      expect(r.body.error?.code, bad).toBe('INVALID_PERMISSION');
+    }
+    const ok = await ctx.api('admin', 'PATCH', `${N}/config/M15_AI`, { version: row.version, permission: 'ai.admin|ai.monitor' });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    const back = await ctx.api('admin', 'PATCH', `${N}/config/M15_AI`, { version: ok.body.version, permission: row.permission });
+    expect(back.status).toBe(200);
   });
 
   it('every available menu route is a known application route', async () => {

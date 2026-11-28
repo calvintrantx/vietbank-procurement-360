@@ -36,8 +36,8 @@ const _fallback = <(String, String, IconData, String, String?)>[
   ('M11_PEOPLE', '/assignments', Icons.groups_outlined, 'nav.assignments', 'pr.assign'),
   ('M12_KPI', '/kpi', Icons.emoji_events_outlined, 'nav.kpi', 'kpi.read'),
   ('M16_REPORTS', '/analytics', Icons.insights_outlined, 'nav.analytics', 'dashboard.read'),
-  ('M17_USERS', '/users', Icons.admin_panel_settings_outlined, 'nav.users', 'user.read'),
   ('M15_AI', '/ai-admin', Icons.auto_awesome_outlined, 'nav.ai_admin', 'ai.admin|ai.monitor|ai.kb_manage'),
+  ('M17_USERS', '/users', Icons.admin_panel_settings_outlined, 'nav.users', 'user.read'),
   ('M17_STUDIO', '/studio', Icons.tune_outlined, 'nav.studio', 'config.read'),
   ('M18_ABOUT', '/about', Icons.info_outline, 'nav.about', null),
 ];

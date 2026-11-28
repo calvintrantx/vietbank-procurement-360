@@ -6,7 +6,7 @@
 
 ### Gộp nhánh vào main (28/11, thread merge PR)
 - Merge theo thứ tự PR #1 (bộ cài), #2 (AI Copilot), #3 (Administration Studio), #4 (PMO), #5 (Menu MN-1). Migration không trùng số: 030 AI, 040 Studio, 050 Menu, 051 mới.
-- Migration **051**: đưa màn hình AI và Studio vào menu động: M15 AI Copilot thành nhóm (Quản trị AI / Giám sát AI / Knowledge Base AI theo `ai.admin` / `ai.monitor` / `ai.kb_manage`), thêm `M17_STUDIO` (`/studio`, `config.read`) dưới Quản trị hệ thống. Menu dự phòng phía client cũng có hai mục này.
+- Migration **052**: thêm `M17_STUDIO` (Administration Studio, `/studio`, quyền `config.read`) dưới Quản trị hệ thống; menu dự phòng phía client cũng có mục này. (Menu AI Copilot do migration 051 của nhánh Menu mở.)
 - Quyết định giữ nguyên: TTMS và PO là một (D-01, Q-17 đã đóng); ADR-001 giữ Modular Monolith (D-16).
 
 ### Tái cấu trúc Menu và Cơ cấu tổ chức động, Phase MN-1 (28/11, nhánh `feature/menu-restructure`)
@@ -40,6 +40,7 @@
 - **Automation Engine** (AUTOMATION_RULE): `emit()` của Notification Engine ghi thêm sự kiện vào outbox `domain_events` trong cùng transaction; WHEN sự kiện › IF điều kiện › THEN NOTIFY / CREATE_TASK / LOG; idempotency, retry backoff, FAILED + giám sát + chạy lại; hành động phê duyệt / thanh toán bị cấm. Tiến trình nền `AUTOMATION_INTERVAL_SEC` (mặc định 30 giây).
 - Tài liệu: `docs/11-enterprise-gap-analysis.md` (35 yêu cầu R-045…R-079), `docs/12-architecture-roadmap.md` (9 sơ đồ), `docs/13-administration-studio.md`, `docs/adr/ADR-001…004`, `docs/test-reports/admin-studio-phase-a.md`.
 - Test: 17 unit + 14 API mới; toàn bộ backend **261/261 đạt**. Chưa làm: giao diện Studio (Flutter), Form Builder, Workflow canvas, Role Builder.
+- Migration **051**: sau khi AI Copilot vào main, mở menu 15 "AI Copilot – Quản trị" (`/ai-admin`), hiện khi có một trong `ai.admin`, `ai.monitor`, `ai.kb_manage` (cột `permission` hỗ trợ dạng `a|b`).
 
 ### Chặn thanh toán khi chưa nghiệm thu (28/11)
 - Yêu cầu thanh toán loại PARTIAL / FINAL / RETENTION trả 422 `ACCEPTANCE_REQUIRED` nếu mốc chưa có biên bản nghiệm thu ĐÃ CHẤP NHẬN (biên bản gắn đúng mốc hoặc biên bản chung của hợp đồng). ADVANCE, REFUND, ADJUSTMENT không bị chặn. Tắt được bằng cài đặt `payment.require_acceptance` = false. Test trong `ttms-contract.test.ts`, thông báo vi/en.

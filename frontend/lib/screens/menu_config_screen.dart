@@ -71,7 +71,12 @@ class _MenuConfigScreenState extends State<MenuConfigScreen> {
           type: FieldType.select,
           required: true,
           initial: (m['permission'] as String?) ?? _none,
-          options: [(_none, context.tr('navcfg.no_permission')), for (final p in _perms) (p['code'] as String, '${p['code']}')],
+          options: [
+            (_none, context.tr('navcfg.no_permission')),
+            // Quyền kết hợp "a|b" (có một trong các quyền) do migration đặt: giữ làm một lựa chọn để không mất khi sửa tên / icon.
+            if (m['permission'] is String && !_perms.any((p) => p['code'] == m['permission'])) (m['permission'] as String, m['permission'] as String),
+            for (final p in _perms) (p['code'] as String, '${p['code']}'),
+          ],
         ),
       ],
     );

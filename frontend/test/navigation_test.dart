@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:vietbank_procurement_360/ai/copilot_controller.dart';
 import 'package:vietbank_procurement_360/core/api_client.dart';
 import 'package:vietbank_procurement_360/core/app_state.dart';
 import 'package:vietbank_procurement_360/screens/menu_config_screen.dart';
@@ -42,7 +43,10 @@ Future<void> pumpShell(WidgetTester tester, AppState s, String location) async {
   tester.view.physicalSize = const Size(1440, 1400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(ChangeNotifierProvider.value(value: s, child: MaterialApp(home: AppShell(location: location, child: const SizedBox()))));
+  await tester.pumpWidget(MultiProvider(
+    providers: [ChangeNotifierProvider.value(value: s), ChangeNotifierProvider.value(value: CopilotController(s.api))],
+    child: MaterialApp(home: AppShell(location: location, child: const SizedBox())),
+  ));
   await tester.pumpAndSettle();
 }
 

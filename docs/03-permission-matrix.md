@@ -30,6 +30,7 @@
 ## 3. Ma trận quyền × vai trò (cấu hình khởi tạo)
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 | Quyền | Mô tả | SUPER_ADMIN | DIRECTOR | MANAGER | TEAM_LEAD | PURCHASER | PROC_ADMIN | REPORT_ADMIN | PAYMENT_ADMIN | ADMIN | COMMITTEE | COMMITTEE_VICE_CHAIR | COMMITTEE_CHAIR | FINANCE | AUDITOR | REQUESTOR | GUEST | UNIT_HEAD | LEGAL | BUSINESS_ADMIN | CONTRACT_OWNER |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `dashboard.read` | Xem dashboard theo phạm vi | ALL | ALL | ALL | TEAM | OWN | ALL | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | OWN | — | OWN | — | — | — |
@@ -178,6 +179,78 @@
 | `ai.monitor` | Xem giám sát AI: số lượt, token, chi phí, lỗi, vi phạm bảo mật (metadata, không có nội dung hội thoại) | ALL | ALL | ALL | — | — | — | — | — | ALL | — | — | — | — | ALL | — | — | — | — | — | — |
 | `ai.kb_manage` | Soạn / xuất bản Knowledge Base của AI (người xuất bản khác người soạn phiên bản) | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 >>>>>>> m4
+=======
+| Quyền | Mô tả | SUPER_ADMIN | DIRECTOR | MANAGER | TEAM_LEAD | PURCHASER | PROC_ADMIN | REPORT_ADMIN | PAYMENT_ADMIN | ADMIN | COMMITTEE | COMMITTEE_VICE_CHAIR | COMMITTEE_CHAIR | FINANCE | AUDITOR | REQUESTOR | GUEST | UNIT_HEAD | LEGAL | CONTRACT_OWNER |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `dashboard.read` | Xem dashboard theo phạm vi | ALL | ALL | ALL | TEAM | OWN | ALL | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | OWN | — | OWN | — | — |
+| `pr.read` | Xem PR/TTNS | ALL | ALL | ALL | TEAM | OWN | ALL | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | OWN | GRANT | DEPT | ALL | GRANT |
+| `pr.create` | Tạo PR | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | OWN | — | OWN | — | — |
+| `pr.update` | Cập nhật PR (tiến độ, deadline, nguyên nhân chậm...) | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | OWN | — | OWN | — | — |
+| `pr.delete` | Xoá mềm PR (chỉ khi DRAFT) | ALL | ALL | ALL | — | OWN | — | — | — | — | — | — | — | — | — | OWN | — | — | — | — |
+| `pr.assign` | Phân công PIC/Backup PIC, cấp quyền xem hồ sơ | ALL | ALL | ALL | TEAM | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `pr.transition` | Chuyển bước workflow mua sắm | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `pr.approve` | Phê duyệt / từ chối PR theo Approval Matrix | ALL | ALL | ALL | — | — | — | — | — | — | ALL | ALL | ALL | — | — | — | — | — | — | — |
+| `pr.cancel` | Huỷ PR | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `pr.view_financial` | Xem trường tài chính (ngân sách, giá trị) | ALL | ALL | ALL | TEAM | OWN | — | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | OWN | — | DEPT | — | GRANT |
+| `pr.read_confidential` | Xem hồ sơ mật | ALL | ALL | ALL | — | — | — | — | — | — | ALL | ALL | ALL | — | ALL | — | — | — | — | — |
+| `task.read` | Xem task | ALL | ALL | ALL | TEAM | OWN | OWN | ALL | OWN | — | — | — | — | — | ALL | — | GRANT | — | — | — |
+| `task.create` | Tạo task/subtask | ALL | ALL | ALL | TEAM | OWN | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `task.update` | Cập nhật tiến độ, trạng thái, ngày hoàn thành | ALL | ALL | ALL | TEAM | OWN | OWN | OWN | OWN | — | — | — | — | — | — | — | — | — | — | — |
+| `task.assign` | Giao việc, đổi người phụ trách, đổi deadline | ALL | ALL | ALL | TEAM | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `task.delete` | Xoá mềm task | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `task.comment` | Bình luận task | ALL | ALL | ALL | TEAM | OWN | OWN | OWN | OWN | — | — | — | — | — | — | — | — | — | — | — |
+| `user.read` | Xem danh sách người dùng | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | — | ALL | ALL | ALL |
+| `user.manage` | Tạo/sửa/khoá tài khoản, gán vai trò | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
+| `role.manage` | Cấu hình vai trò & quyền | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
+| `master.read` | Xem master data | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL |
+| `master.approve_config` | Duyệt đề xuất thay đổi Approval Matrix (Checker) | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `master.manage` | Cấu hình master data, Approval Matrix | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
+| `audit.read` | Xem & kiểm tra toàn vẹn audit trail | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | ALL | — | — | — | — | — |
+| `plan.read` | Xem kế hoạch ngân sách & mua sắm | ALL | ALL | ALL | ALL | ALL | ALL | ALL | — | — | ALL | ALL | ALL | ALL | ALL | DEPT | — | DEPT | — | — |
+| `plan.create` | Tạo hạng mục kế hoạch | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | OWN | — | OWN | — | — |
+| `plan.update` | Sửa hạng mục kế hoạch, đề xuất điều chỉnh | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | OWN | — | DEPT | — | — |
+| `plan.approve` | Duyệt kế hoạch và điều chỉnh kế hoạch | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `plan.unit_confirm` | Trưởng đơn vị xác nhận / trả lại kế hoạch của đơn vị trước khi gửi Phòng Mua sắm | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | DEPT | — | — |
+| `catalogue.manage` | Quản lý danh mục hàng hoá chuẩn và hạng mục mua sắm theo năm | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `catalogue.approve` | Duyệt hạng mục mua sắm theo năm | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `pr.split` | Tách Parent PR thành Child PR, quản lý Line Item, liên kết kế hoạch | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `ttms.read` | Xem tờ trình mua sắm (TTMS) | ALL | ALL | ALL | TEAM | OWN | ALL | ALL | — | — | ALL | ALL | ALL | — | ALL | — | — | — | — | — |
+| `ttms.create` | Lập TTMS | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `ttms.update` | Sửa TTMS khi chưa khoá, trình duyệt | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `ttms.approve` | Review/duyệt TTMS cấp nội bộ Phòng Mua sắm | ALL | ALL | ALL | TEAM | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `ttms.committee` | Phê duyệt TTMS cấp HĐQLMS | ALL | ALL | — | — | — | — | — | — | — | ALL | ALL | ALL | — | — | — | — | — | — | — |
+| `rfq.read` | Xem RFQ/RFP, báo giá, so sánh giá (theo phạm vi PR) | ALL | ALL | ALL | TEAM | OWN | ALL | — | — | — | — | — | — | — | ALL | — | — | — | — | — |
+| `rfq.manage` | Tạo RFQ/RFP, mời NCC, ghi nhận báo giá | ALL | ALL | ALL | TEAM | OWN | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `rfq.award` | Chọn nhà cung cấp trúng (khác người tạo RFQ) | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `delivery.read` | Xem giao hàng và nghiệm thu của hợp đồng | ALL | ALL | ALL | TEAM | OWN | ALL | — | ALL | — | — | — | — | ALL | ALL | — | — | — | — | — |
+| `delivery.record` | Ghi nhận giao hàng, lập biên bản nghiệm thu | ALL | ALL | ALL | TEAM | OWN | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `delivery.accept` | Quyết định nghiệm thu (khác người lập biên bản) | ALL | ALL | ALL | TEAM | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `vendor.read` | Xem nhà cung cấp | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | — | — | — | ALL | — |
+| `vendor.manage` | Thêm/sửa nhà cung cấp | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `contract.read` | Xem hợp đồng / phụ lục / PO | ALL | ALL | ALL | TEAM | OWN | ALL | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | — | — | — | ALL | OWN |
+| `contract.create` | Tạo hợp đồng / phụ lục / PO | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `contract.update` | Cập nhật hợp đồng, Payment Milestone | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `contract.view_value` | Xem giá trị hợp đồng (che giá phía server nếu không có) | ALL | ALL | ALL | TEAM | OWN | — | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | — | — | — | — | OWN |
+| `contract.grant` | Cấp quyền xem hợp đồng theo Access Level | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `payment.read` | Xem thanh toán | ALL | ALL | ALL | TEAM | OWN | ALL | ALL | ALL | — | — | — | — | ALL | ALL | — | — | — | — | OWN |
+| `payment.request` | Lập / cập nhật đề nghị thanh toán | ALL | ALL | ALL | TEAM | OWN | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — |
+| `payment.confirm` | Xác nhận đã thanh toán (người khác người lập) | ALL | ALL | — | — | — | — | — | ALL | — | — | — | — | ALL | — | — | — | — | — | — |
+| `notification.manage` | Cấu hình hộp thư gửi, mẫu email, quy tắc thông báo | ALL | ALL | ALL | — | — | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
+| `notification.send` | Xem trước / sửa / duyệt & gửi email từ hộp thư Phòng Mua sắm (muasam@) | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `notification.send_committee` | Xem trước / sửa / duyệt & gửi email từ hộp thư HĐQLMS (hoidongquanlymuasam@) | ALL | ALL | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `kpi.read` | Xem kết quả KPI (của mình / nhóm / toàn phòng theo phạm vi) | ALL | ALL | ALL | TEAM | OWN | OWN | ALL | OWN | — | — | — | — | — | ALL | — | — | — | — | — |
+| `kpi.manage` | Cấu hình KPI, bộ chỉ tiêu, kỳ đánh giá; chạy tính KPI; khoá kỳ | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `kpi.evaluate` | Nhập KPI định tính, điều chỉnh có lý do, trình kết quả (không tự đánh giá mình) | ALL | ALL | ALL | TEAM | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — |
+| `dashboard.manage` | Sửa cấu hình dashboard mẫu của hệ thống | ALL | ALL | ALL | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — |
+| `report.export` | Xuất dữ liệu báo cáo / dashboard ra file (có ghi nhật ký) | ALL | ALL | ALL | ALL | — | ALL | ALL | ALL | — | — | — | — | ALL | ALL | — | — | — | — | — |
+| `kpi.approve` | Duyệt / trả lại kết quả KPI (khác người trình và người được đánh giá) | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `nav.configure` | Cấu hình Menu / Submenu: tên, icon, thứ tự, quyền, Show/Hide (trong phạm vi cho phép) | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
+| `org.manage` | Tạo / đổi tên / di chuyển / ngừng đơn vị và loại đơn vị trong cơ cấu tổ chức | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
+| `ai.use` | Dùng AI Copilot (hỏi đáp, hướng dẫn, tra cứu trong phạm vi quyền dữ liệu của chính mình) | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL |
+| `ai.admin` | Cấu hình AI: bật/tắt, tính năng, provider, model, quota, ngân sách, lưu trữ, mẫu prompt (không xem nội dung hội thoại) | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
+| `ai.monitor` | Xem giám sát AI: số lượt, token, chi phí, lỗi, vi phạm bảo mật (metadata, không có nội dung hội thoại) | ALL | ALL | ALL | — | — | — | — | — | ALL | — | — | — | — | ALL | — | — | — | — | — |
+| `ai.kb_manage` | Soạn / xuất bản Knowledge Base của AI (người xuất bản khác người soạn phiên bản) | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
+>>>>>>> origin/feature/menu-restructure
 
 ## 4. Danh sách vai trò
 
