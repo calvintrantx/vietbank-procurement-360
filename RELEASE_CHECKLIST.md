@@ -14,6 +14,7 @@ Mức hiện tại: **Development In Progress**. Phân biệt: Development Compl
 - [ ] Bộ cài Windows build và thử trên máy sạch (hiện Blocked)
 - [ ] Android / iOS build và ký (hiện Blocked)
 - [ ] Tài liệu: USER_MANUAL, INSTALLATION_GUIDE, test reports, danh sách dependency
+- [ ] AI Copilot: provider được ATTT / Pháp chế / Tuân thủ duyệt, khoá API đặt trên máy chủ, KB mẫu được Phòng Mua sắm duyệt, red-team prompt injection có kết quả (nếu bật AI khi go-live; có thể go-live với AI tắt)
 - [ ] UAT do người dùng thật xác nhận
 - [ ] Administration Studio: ADR-001 (giữ Modular Monolith, tách theo Strangler) được Calvin / Kiến trúc Vietbank chấp thuận
 - [ ] Administration Studio: UI Studio, Form Builder, Workflow canvas có widget test + E2E; luồng soạn › kiểm tra › phê duyệt thử bằng 3 người thật

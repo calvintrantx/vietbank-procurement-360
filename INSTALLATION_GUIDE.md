@@ -24,6 +24,8 @@ Repo hiện chưa có remote GitHub. Khi đẩy mã lên GitHub:
 ## Windows (CHƯA BUILD, Blocked)
 
 Cần máy Windows 10/11, Visual Studio 2022 (Desktop C++), Flutter, chứng chỉ code signing, Inno Setup hoặc MSIX.
+
+**Lưu ý:** dự án dùng plugin `path_provider` nên Flutter cần tạo symlink khi build Windows. Hãy bật **Developer Mode** (Settings › Privacy & security › For developers) trước khi chạy `flutter pub get` / `flutter build windows`, nếu không build sẽ báo lỗi symlink. Script `scripts/build-windows.ps1` là cách build cục bộ đã được thread build kiểm tra trên máy Windows; xem CHANGELOG để biết kết quả.
 ```
 flutter build windows --release   # tạo ERP_Procurement.exe
 ```
@@ -40,7 +42,7 @@ Android: Android SDK + keystore, `flutter build appbundle`. iOS: macOS + Xcode +
 | `API_BASE_URL` | Địa chỉ máy chủ backend mà app Windows / Android gọi tới | Có | Thử nghiệm: chạy Docker trên laptop, dùng `http://<IP laptop>:8080/api/v1` trong mạng nội bộ. Chính thức: dùng địa chỉ máy chủ do IT cấp. Bản web trong Docker dùng `/api/v1`, không cần mục này |
 | Chứng chỉ ký Windows | Ký file `.exe` để Windows không báo "nhà phát hành không xác định". Không liên quan chữ ký phê duyệt | Không (có phí hằng năm) | Tuỳ chọn. Không có thì vẫn cài được, Windows SmartScreen có cảnh báo |
 | Keystore Android | File khoá để ký app Android | Có | Tự tạo bằng lệnh bên dưới, giữ file và mật khẩu cẩn thận (mất thì không cập nhật app được) |
-| Apple Developer | Tài khoản để ký và phát hành app iOS | Không (99 USD/năm) | Đề xuất tạm bỏ iOS, iPhone dùng bản web |
+| Apple Developer | Tài khoản để ký và phát hành app iOS | Không (99 USD/năm) | Chưa cần khi UAT: iPhone mở bản web bằng Safari, bấm Chia sẻ rồi "Thêm vào MH chính" để có biểu tượng. Cần khi làm app iOS thật (sau UAT, kèm máy Mac) |
 | SMTP | Máy chủ gửi email thông báo | Có (thử) | Thử: Gmail + mật khẩu ứng dụng (bật xác thực 2 bước). Chính thức: SMTP nội bộ của IT. Khi phát triển hệ thống dùng hộp thư giả lập |
 
 Tạo keystore Android (chạy một lần, trên máy của anh):

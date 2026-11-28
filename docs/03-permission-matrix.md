@@ -97,31 +97,35 @@
 | `config.design` | Soạn cấu hình (Custom Field, Workflow, Automation), chạy thử, trình duyệt, xuất / nhập cấu hình (Maker) | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | ALL | — |
 | `config.review` | Kiểm tra cấu hình đã trình (Checker), khác người soạn | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `config.approve` | Phê duyệt & publish, đặt ngày hiệu lực, rollback, bật / tắt khẩn cấp cấu hình (khác người soạn và người kiểm tra) | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `ai.use` | Dùng AI Copilot (hỏi đáp, hướng dẫn, tra cứu trong phạm vi quyền dữ liệu của chính mình) | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | — | ALL |
+| `ai.admin` | Cấu hình AI: bật/tắt, tính năng, provider, model, quota, ngân sách, lưu trữ, mẫu prompt (không xem nội dung hội thoại) | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — |
+| `ai.monitor` | Xem giám sát AI: số lượt, token, chi phí, lỗi, vi phạm bảo mật (metadata, không có nội dung hội thoại) | ALL | ALL | ALL | — | — | — | — | — | ALL | — | — | — | — | ALL | — | — | — | — | — | — |
+| `ai.kb_manage` | Soạn / xuất bản Knowledge Base của AI (người xuất bản khác người soạn phiên bản) | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 
 ## 4. Danh sách vai trò
 
 | Mã | Tên (VI) | Tên (EN) | Trách nhiệm | Số quyền |
 |---|---|---|---|:-:|
-| SUPER_ADMIN | Siêu quản trị | Super Administrator | Toàn quyền: xem, thêm, sửa, xoá, điều chỉnh mọi dữ liệu và cấu hình. Mọi thao tác đều được ghi audit; nên giao cho rất ít người và bật MFA | 66 |
-| DIRECTOR | Giám đốc Mua sắm | Procurement Director | Quản trị tổng thể, báo cáo, phê duyệt | 66 |
-| MANAGER | Trưởng phòng Mua sắm | Procurement Manager | Quản lý nhân sự, giao việc, KPI/SLA | 55 |
-| TEAM_LEAD | Trưởng nhóm | Team Lead | Điều phối, kiểm tra tiến độ, review TTMS | 35 |
-| PURCHASER | Chuyên viên mua sắm | Purchaser | Nhập liệu, cập nhật PR, task, deadline, ngày hoàn thành, lập TTMS | 30 |
-| PROC_ADMIN | Quản trị nghiệp vụ Mua sắm | Procurement Administrator | Hành chính nghiệp vụ: tổng hợp hồ sơ, báo cáo, theo dõi trình ký, hỗ trợ thanh toán, Task được giao | 26 |
-| REPORT_ADMIN | Quản trị báo cáo | Reporting Administrator | Tổng hợp, kiểm tra và phát hành báo cáo | 18 |
-| PAYMENT_ADMIN | Quản trị thanh toán | Payment Administrator | Hồ sơ thanh toán, theo dõi tiến độ, cập nhật thanh toán | 17 |
-| ADMIN | Quản trị hệ thống | System Administrator | Tài khoản, kỹ thuật, cấu hình. Không đọc hồ sơ mật, không phê duyệt, không xem tài chính | 8 |
-| COMMITTEE | Thành viên HĐQLMS | Procurement Committee Member | Phê duyệt TTMS cấp Hội đồng Quản lý Mua sắm | 13 |
-| COMMITTEE_VICE_CHAIR | Phó Chủ tịch HĐQLMS | Procurement Committee Vice Chairman | Phê duyệt TTMS cấp HĐQLMS | 13 |
-| COMMITTEE_CHAIR | Chủ tịch HĐQLMS | Procurement Committee Chairman | Phê duyệt cuối cùng TTMS cấp HĐQLMS | 13 |
-| FINANCE | Tài chính / Kế toán | Finance / Accounting | Xem ngân sách, giá trị, xác nhận thanh toán | 13 |
-| AUDITOR | Kiểm toán | Auditor | Chỉ đọc, kiểm tra audit trail | 19 |
-| REQUESTOR | Đơn vị yêu cầu | Requestor | Tạo & theo dõi PR, đề xuất kế hoạch của đơn vị mình | 11 |
-| GUEST | Khách | Guest | Chỉ xem dữ liệu được cấp quyền | 3 |
-| UNIT_HEAD | Trưởng đơn vị yêu cầu | Requesting Unit Head | Xem và xác nhận / trả lại kế hoạch mua sắm của đơn vị mình trước khi gửi Phòng Mua sắm; theo dõi PR của đơn vị | 11 |
-| LEGAL | Pháp chế | Legal | Xem hồ sơ phục vụ rà soát pháp lý (không xem tài chính) | 5 |
+| SUPER_ADMIN | Siêu quản trị | Super Administrator | Toàn quyền: xem, thêm, sửa, xoá, điều chỉnh mọi dữ liệu và cấu hình. Mọi thao tác đều được ghi audit; nên giao cho rất ít người và bật MFA | 70 |
+| DIRECTOR | Giám đốc Mua sắm | Procurement Director | Quản trị tổng thể, báo cáo, phê duyệt | 70 |
+| MANAGER | Trưởng phòng Mua sắm | Procurement Manager | Quản lý nhân sự, giao việc, KPI/SLA | 58 |
+| TEAM_LEAD | Trưởng nhóm | Team Lead | Điều phối, kiểm tra tiến độ, review TTMS | 36 |
+| PURCHASER | Chuyên viên mua sắm | Purchaser | Nhập liệu, cập nhật PR, task, deadline, ngày hoàn thành, lập TTMS | 31 |
+| PROC_ADMIN | Quản trị nghiệp vụ Mua sắm | Procurement Administrator | Hành chính nghiệp vụ: tổng hợp hồ sơ, báo cáo, theo dõi trình ký, hỗ trợ thanh toán, Task được giao | 28 |
+| REPORT_ADMIN | Quản trị báo cáo | Reporting Administrator | Tổng hợp, kiểm tra và phát hành báo cáo | 19 |
+| PAYMENT_ADMIN | Quản trị thanh toán | Payment Administrator | Hồ sơ thanh toán, theo dõi tiến độ, cập nhật thanh toán | 18 |
+| ADMIN | Quản trị hệ thống | System Administrator | Tài khoản, kỹ thuật, cấu hình. Không đọc hồ sơ mật, không phê duyệt, không xem tài chính | 11 |
+| COMMITTEE | Thành viên HĐQLMS | Procurement Committee Member | Phê duyệt TTMS cấp Hội đồng Quản lý Mua sắm | 14 |
+| COMMITTEE_VICE_CHAIR | Phó Chủ tịch HĐQLMS | Procurement Committee Vice Chairman | Phê duyệt TTMS cấp HĐQLMS | 14 |
+| COMMITTEE_CHAIR | Chủ tịch HĐQLMS | Procurement Committee Chairman | Phê duyệt cuối cùng TTMS cấp HĐQLMS | 14 |
+| FINANCE | Tài chính / Kế toán | Finance / Accounting | Xem ngân sách, giá trị, xác nhận thanh toán | 14 |
+| AUDITOR | Kiểm toán | Auditor | Chỉ đọc, kiểm tra audit trail | 21 |
+| REQUESTOR | Đơn vị yêu cầu | Requestor | Tạo & theo dõi PR, đề xuất kế hoạch của đơn vị mình | 12 |
+| GUEST | Khách | Guest | Chỉ xem dữ liệu được cấp quyền | 4 |
+| UNIT_HEAD | Trưởng đơn vị yêu cầu | Requesting Unit Head | Xem và xác nhận / trả lại kế hoạch mua sắm của đơn vị mình trước khi gửi Phòng Mua sắm; theo dõi PR của đơn vị | 12 |
+| LEGAL | Pháp chế | Legal | Xem hồ sơ phục vụ rà soát pháp lý (không xem tài chính) | 6 |
 | BUSINESS_ADMIN | Quản trị cấu hình nghiệp vụ | Business Configuration Administrator | Soạn cấu hình Low-code (trường động, quy trình, tự động hoá) trong Administration Studio. Không đọc hồ sơ, không phê duyệt cấu hình của mình | 4 |
-| CONTRACT_OWNER | Chủ sở hữu hợp đồng | Contract Owner | Theo dõi hợp đồng được giao | 7 |
+| CONTRACT_OWNER | Chủ sở hữu hợp đồng | Contract Owner | Theo dõi hợp đồng được giao | 8 |
 
 ## 5. Quy tắc bảo mật bổ sung
 

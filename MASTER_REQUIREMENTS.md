@@ -30,6 +30,9 @@ Not Started, In Progress, Implemented, Testing, Failed, Blocked, Verified, Compl
 
 35 yêu cầu: Verified 6, Implemented 17, In Progress 4, Not Started 8 (theo cột Dev). Chưa có yêu cầu Completed. Mức này là **Development In Progress**, chưa phải Release Candidate.
 
+## AI Copilot (CR 28/11 Calvin)
+
+Yêu cầu: trợ lý AI nổi theo ngữ cảnh, KB có phiên bản, tra cứu dữ liệu thật qua API kiểm soát (có nguồn, thời điểm, phạm vi), trợ lý nghiệp vụ chỉ gợi ý, 3 mức thao tác (đọc / nháp / có xác nhận) với Human-in-the-loop, gateway độc lập provider, RBAC + phân loại dữ liệu + DLP + chống prompt injection + audit, Admin Console và Monitoring; lõi chạy bình thường khi AI tắt hoặc lỗi; không gửi dữ liệu mật ra provider ngoài khi chưa được Vietbank duyệt. RTM: R-039…R-044. Đánh giá khả thi và kiến trúc: `docs/10-ai-copilot.md`. R-035 (AI tuỳ chọn) được thay bằng nhóm này.
 ## Bổ sung 28/11/2026: Mục tiêu chiến lược & Kiến trúc doanh nghiệp (R-045…R-079)
 
 Nguồn: tin nhắn "STRATEGIC OBJECTIVES & ENTERPRISE ARCHITECTURE REQUIREMENTS" (20 mục) của Calvin. Bảng Gap Analysis đủ cột (Requirement, Current, Target, Gap, Feasibility, Impact, Priority, Dependency, Plan, Acceptance, Test Status, phân loại): `docs/11-enterprise-gap-analysis.md`. Kiến trúc và lộ trình Microservices: `docs/12-architecture-roadmap.md`, ADR: `docs/adr/`. Studio Catalogue và Governance Matrix: `docs/13-administration-studio.md`.

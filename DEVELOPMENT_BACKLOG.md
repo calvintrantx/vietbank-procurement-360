@@ -29,7 +29,8 @@ Cập nhật 27/11/2026. Ưu tiên theo Critical Path: luồng PR → TTMS → H
 - Quản trị thông báo (UI), mẫu email; bộ chuyển thư thật (cần hộp thư + phê duyệt).
 - Phụ lục / gia hạn / thanh lý / bảo lãnh hợp đồng; đóng PR sau thanh toán.
 - Cấu hình Admin: workflow, custom fields, VAT, mẫu báo cáo.
-- Tích hợp ERP/HRM/M365/Teams/SharePoint/Power BI, AI tuỳ chọn.
+- Tích hợp ERP/HRM/M365/Teams/SharePoint/Power BI.
+- AI Copilot (ngoài critical path, nhánh `feature/ai-copilot`): Phase 1–2 đã làm. Còn: AI tạo báo cáo; Phase 3 trợ lý nghiệp vụ + phân tích tài liệu; Phase 4 nháp / thao tác có xác nhận; Phase 5 bộ câu hỏi đánh giá; adapter Bedrock / Vertex nếu chọn.
 - Backup/Restore, DR; User/Admin Manual hoàn chỉnh.
 
 ## Blocked
@@ -41,6 +42,7 @@ Cập nhật 27/11/2026. Ưu tiên theo Critical Path: luồng PR → TTMS → H
 | iOS | Không có macOS/Xcode/Apple Developer | Như trên |
 | Logo Vietbank chính thức | Chưa nhận file | Thay ở `BrandLogo`, `assets/brand/` |
 | UAT | Cần người dùng Phòng Mua sắm | Calvin sắp xếp |
+| AI Copilot dùng LLM thật | Chưa có provider được Vietbank duyệt, chưa có khoá API / máy chủ mô hình | Khung + Admin Console đã sẵn; nhập provider, gửi duyệt, đặt biến `AI_*` (xem `docs/10-ai-copilot.md` mục 6) |
 
 ## Administration Studio & mục tiêu chiến lược (nhánh `feature/admin-studio`, cập nhật 28/11)
 

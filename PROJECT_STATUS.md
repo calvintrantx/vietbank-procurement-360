@@ -13,7 +13,8 @@
 | Backend: kế hoạch / danh mục, hợp đồng & thanh toán, tiếp nhận & SLA, bàn giao, thông báo & email (bộ chuyển thư GIẢ LẬP), KPI, Dashboard & Báo cáo | Đã lập trình; **206/206 test backend đạt** (18 file), `tsc` sạch |
 | Giao diện Flutter: Dashboard & Báo cáo, KPI, Thông báo, **Kế hoạch / Ngân sách, TTMS / PO, Hợp đồng & Thanh toán, Gói mua sắm** | Đã lập trình; `flutter analyze` sạch, `flutter test` **17/17 đạt**, build web thành công. Trình duyệt: đã xem 4 màn hình mới với manager / buyer1 / auditor (không lỗi HTTP) và Dashboard/KPI/thông báo/drill-down từ trước. **Chưa kiểm tra trên trình duyệt:** luồng ghi (lập TTMS, tạo hợp đồng, thanh toán, bật/tắt gói), xuất CSV, hộp thoại lọc, trình tạo dashboard, báo cáo, giao diện tối, màn hình hẹp |
 | Giao diện còn thiếu | Quản trị thông báo, cấp quyền hồ sơ, chứng từ thanh toán (tải lên), cổng NCC |
-| Ma trận phân quyền | Đã sinh lại từ mã nguồn: 62 quyền, 19 vai trò |
+| Ma trận phân quyền | Đã sinh lại từ mã nguồn: 66 quyền (gồm 4 quyền AI, 3 quyền giao hàng), 19 vai trò |
+| AI Copilot (nhánh `feature/ai-copilot`, 28/11) | Phase 1 + lõi Phase 2 đã lập trình: gateway, KB có phiên bản, AI Search, tra cứu dữ liệu qua Reporting Engine, Admin Console, Monitoring. Backend 253/253 test, Flutter 26/26, E2E trình duyệt 20/20. **Chưa gọi LLM thật** (chưa có provider được duyệt / khoá API), đang chạy chế độ tra cứu KB. Phase 3–5 chưa làm. Xem `docs/10-ai-copilot.md` |
 | Stamp + phiếu trình ký PDF (PR) | Đã làm, đã test backend và xem PDF; chưa cho TTMS |
 | Approval Matrix cấu hình, Maker-Checker | Đã làm (backend, UI, test). Mặc định 9 dải theo Calvin 28/11; số cấp mỗi dải giả lập |
 | E2E (Docker) và bộ cài Windows / Android / iOS | Chưa chạy lại / chưa build |
@@ -98,7 +99,7 @@ Mã nguồn Flutter là một codebase cho cả 4 nền tảng, và tên ứng d
 | # | Vấn đề | Ảnh hưởng | Đề xuất |
 |:-:|---|---|---|
 | 1 | Logo dùng chữ VB (Calvin chốt 28/11), chưa có Brand Guidelines | Thấp: chỉ ảnh hưởng nhận diện | Không cần hành động; có guideline thì thay `BrandLogo` / `BrandColors` |
-| 2 | Ngưỡng 9 dải đã theo Calvin; số cấp duyệt và chức danh từng dải là giả định | Phê duyệt sai thẩm quyền nếu dùng thật | Calvin nêu số cấp / chức danh từng dải |
+| 2 | Ngưỡng 9 dải theo Calvin; cấp duyệt đặt tên Approver 1..5, số cấp mỗi dải là giả định | Phê duyệt sai thẩm quyền nếu dùng thật | Đổi qua màn hình cấu hình khi có quy chế thật |
 | 3 | Rate limit lưu trong bộ nhớ của 1 instance API | Không chính xác khi chạy nhiều instance | Dùng Redis khi mở rộng |
 | 4 | Token chỉ giữ trong bộ nhớ trình duyệt | Tải lại trang phải đăng nhập lại | Giai đoạn 2/6: cookie HttpOnly (Web), Keychain/Keystore (mobile) |
 | 5 | Chưa có kho mã nguồn (Git remote) | Khó cộng tác và theo dõi phiên bản | Gắn repo GitHub/GitLab nội bộ |

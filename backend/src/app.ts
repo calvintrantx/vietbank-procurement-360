@@ -31,6 +31,7 @@ import contractRoutes from './modules/contracts/routes.js';
 import deliveryRoutes from './modules/deliveries/routes.js';
 import documentRoutes, { sharedRoutes } from './modules/documents/routes.js';
 import configRoutes from './modules/config/routes.js';
+import aiRoutes from './modules/ai/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -172,6 +173,8 @@ export async function buildApp(config: AppConfig, db: pg.Pool): Promise<FastifyI
     await api.register(documentRoutes, { prefix: '/documents' });
     await api.register(sharedRoutes, { prefix: '/shared-documents' });
     await api.register(configRoutes, { prefix: '/config' });
+    // AI Copilot: module tuỳ chọn, tách biệt; AI tắt hoặc lỗi không ảnh hưởng các route nghiệp vụ khác.
+    await api.register(aiRoutes, { prefix: '/ai' });
   }, { prefix: '/api/v1' });
 
   return app;
