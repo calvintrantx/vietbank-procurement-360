@@ -29,6 +29,7 @@ export const PERMISSIONS: PermissionDef[] = [
   { code: 'user.manage', module: 'user', action: 'manage', description: 'Tạo/sửa/khoá tài khoản, gán vai trò' },
   { code: 'role.manage', module: 'role', action: 'manage', description: 'Cấu hình vai trò & quyền' },
   { code: 'master.read', module: 'master', action: 'read', description: 'Xem master data' },
+  { code: 'master.approve_config', module: 'master', action: 'approve_config', description: 'Duyệt đề xuất thay đổi Approval Matrix (Checker)' },
   { code: 'master.manage', module: 'master', action: 'manage', description: 'Cấu hình master data, Approval Matrix' },
   { code: 'audit.read', module: 'audit', action: 'read', description: 'Xem & kiểm tra toàn vẹn audit trail' },
   // v0.2 - Kế hoạch ngân sách & mua sắm
@@ -79,7 +80,7 @@ export const ROLES: RoleDef[] = [
     permissions: {
       'dashboard.read': 'all', 'pr.read': 'all', 'pr.create': 'all', 'pr.view_financial': 'all', 'pr.read_confidential': 'all',
       'pr.approve': 'all', 'pr.cancel': 'all', 'pr.assign': 'all', 'task.read': 'all', 'task.comment': 'all',
-      'user.read': 'all', 'master.read': 'all', 'audit.read': 'all',
+      'user.read': 'all', 'master.read': 'all', 'master.approve_config': 'all', 'audit.read': 'all',
       'plan.read': 'all', 'plan.approve': 'all', 'catalogue.approve': 'all', 'ttms.read': 'all', 'ttms.approve': 'all', 'vendor.read': 'all',
       'contract.read': 'all', 'contract.view_value': 'all', 'contract.grant': 'all', 'payment.read': 'all',
       'notification.send': 'all', 'notification.send_committee': 'all',
@@ -182,14 +183,14 @@ export const ROLES: RoleDef[] = [
   {
     code: 'COMMITTEE_VICE_CHAIR', name_vi: 'Phó Chủ tịch HĐQLMS', name_en: 'Procurement Committee Vice Chairman', description: 'Phê duyệt TTMS cấp HĐQLMS',
     permissions: {
-      'dashboard.read': 'all', 'pr.read': 'all', 'pr.view_financial': 'all', 'pr.read_confidential': 'all', 'master.read': 'all', 'user.read': 'all',
+      'dashboard.read': 'all', 'pr.read': 'all', 'pr.approve': 'all', 'pr.view_financial': 'all', 'pr.read_confidential': 'all', 'master.read': 'all', 'user.read': 'all',
       'plan.read': 'all', 'ttms.read': 'all', 'ttms.committee': 'all', 'vendor.read': 'all', 'contract.read': 'all', 'contract.view_value': 'all',
     },
   },
   {
     code: 'COMMITTEE_CHAIR', name_vi: 'Chủ tịch HĐQLMS', name_en: 'Procurement Committee Chairman', description: 'Phê duyệt cuối cùng TTMS cấp HĐQLMS',
     permissions: {
-      'dashboard.read': 'all', 'pr.read': 'all', 'pr.view_financial': 'all', 'pr.read_confidential': 'all', 'master.read': 'all', 'user.read': 'all',
+      'dashboard.read': 'all', 'pr.read': 'all', 'pr.approve': 'all', 'pr.view_financial': 'all', 'pr.read_confidential': 'all', 'master.read': 'all', 'user.read': 'all',
       'plan.read': 'all', 'ttms.read': 'all', 'ttms.committee': 'all', 'vendor.read': 'all', 'contract.read': 'all', 'contract.view_value': 'all',
     },
   },

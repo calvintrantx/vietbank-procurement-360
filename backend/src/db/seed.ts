@@ -52,15 +52,21 @@ export async function seedReference(c: C): Promise<void> {
 
   const am = await c.query('SELECT 1 FROM approval_matrix LIMIT 1');
   if (!am.rowCount) {
-    // Approval Matrix GIẢ LẬP (VND): <100tr: Trưởng phòng; 100tr-<1 tỷ: + Giám đốc; >=1 tỷ: + Hội đồng.
-    const rows: [number, number | null, number, string][] = [
-      [0, 100_000_000, 1, 'MANAGER'],
-      [100_000_000, 1_000_000_000, 1, 'MANAGER'], [100_000_000, 1_000_000_000, 2, 'DIRECTOR'],
-      [1_000_000_000, null, 1, 'MANAGER'], [1_000_000_000, null, 2, 'DIRECTOR'], [1_000_000_000, null, 3, 'COMMITTEE'],
+    // Approval Matrix mặc định 5 cấp (GIẢ LẬP, Vietbank/Calvin sẽ chỉnh ngưỡng và người duyệt qua màn hình cấu hình):
+    // Cấp 1 Trưởng phòng; Cấp 2 Giám đốc Mua sắm; Cấp 3 HĐQLMS; Cấp 4 Phó Chủ tịch HĐQLMS; Cấp 5 Chủ tịch HĐQLMS.
+    const LEVELS: [string, string][] = [
+      ['MANAGER', 'Cấp 1 - Trưởng phòng'], ['DIRECTOR', 'Cấp 2 - Giám đốc Mua sắm'], ['COMMITTEE', 'Cấp 3 - Thành viên HĐQLMS'],
+      ['COMMITTEE_VICE_CHAIR', 'Cấp 4 - Phó Chủ tịch HĐQLMS'], ['COMMITTEE_CHAIR', 'Cấp 5 - Chủ tịch HĐQLMS'],
     ];
-    for (const [min, max, step, role] of rows) {
-      await c.query('INSERT INTO approval_matrix (pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code) VALUES (NULL,$1,$2,$3,$4)',
-        [min, max, step, role]);
+    const bands: [number, number | null, number][] = [
+      [0, 100_000_000, 1], [100_000_000, 1_000_000_000, 2], [1_000_000_000, 5_000_000_000, 3],
+      [5_000_000_000, 20_000_000_000, 4], [20_000_000_000, null, 5],
+    ];
+    for (const [min, max, levels] of bands) {
+      for (let i = 0; i < levels; i++) {
+        await c.query('INSERT INTO approval_matrix (pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code, level_name) VALUES (NULL,$1,$2,$3,$4,$5)',
+          [min, max, i + 1, LEVELS[i][0], LEVELS[i][1]]);
+      }
     }
   }
 
@@ -465,7 +471,7 @@ export async function seedDemo(c: C, password: string): Promise<{ users: number;
         await c.query(
           `INSERT INTO pr_approvals (pr_id, round_no, step_no, required_role_code, status, approver_id, comment, decided_at)
            VALUES ($1, 1, $2, $3, $4, $5, $6, $7)`,
-          [id, s.step_no, s.required_role_code, approved ? 'approved' : 'pending', approved ? uid.get(approverFor[s.required_role_code]) : null,
+          [id, s.step_no, s.required_role_code, approved ? 'approved' : 'pending', approved ? uid.get(approverFor[s.required_role_code] ?? 'committee') : null,
            approved ? 'Đồng ý' : null, approved ? addDays(today, -Math.floor(rand() * 10)) : null]);
       }
     }

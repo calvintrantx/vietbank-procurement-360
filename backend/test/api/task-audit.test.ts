@@ -137,13 +137,13 @@ describe('Master data & health', () => {
     expect(r.body.enums.priorities).toEqual(['low', 'normal', 'high', 'critical']);
   });
 
-  it('only Admin (master.manage) can change the approval matrix, with range validation', async () => {
+  it('approval matrix changes need master.manage to propose; invalid ranges are rejected', async () => {
     const cur = (await ctx.api('admin', 'GET', '/api/v1/master/approval-matrix')).body.items;
-    const items = cur.map((x: any) => ({ pr_type: x.pr_type, min_amount_vnd: x.min_amount_vnd, max_amount_vnd: x.max_amount_vnd, step_no: x.step_no, required_role_code: x.required_role_code }));
-    expect((await ctx.api('manager', 'PUT', '/api/v1/master/approval-matrix', { items })).status).toBe(403);
-    const bad = await ctx.api('admin', 'PUT', '/api/v1/master/approval-matrix', { items: [{ pr_type: null, min_amount_vnd: '100', max_amount_vnd: '50', step_no: 1, required_role_code: 'MANAGER' }] });
+    const items = cur.map((x: any) => ({ pr_type: x.pr_type, min_amount_vnd: x.min_amount_vnd, max_amount_vnd: x.max_amount_vnd, step_no: x.step_no, required_role_code: x.required_role_code, level_name: x.level_name }));
+    const url = '/api/v1/master/approval-matrix/proposals';
+    expect((await ctx.api('manager', 'POST', url, { items, reason: 'test' })).status).toBe(403);
+    const bad = await ctx.api('admin', 'POST', url, { reason: 'test', items: [{ pr_type: null, min_amount_vnd: '100', max_amount_vnd: '50', step_no: 1, required_role_code: 'MANAGER' }] });
     expect(bad.status).toBe(400);
-    expect((await ctx.api('admin', 'PUT', '/api/v1/master/approval-matrix', { items })).status).toBe(200);
   });
 
   it('health and readiness', async () => {

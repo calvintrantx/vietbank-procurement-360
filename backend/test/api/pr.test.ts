@@ -258,3 +258,18 @@ describe('PR editing rules', () => {
     expect(overdue.body.items.every((p: any) => p.is_overdue)).toBe(true);
   });
 });
+
+describe('Phiếu trình ký (PDF)', () => {
+  it('returns a PDF with approval stamp; scope and audit enforced', async () => {
+    let pr = await newPr('manager', { budget_amount: '50000000' });
+    pr = await flow('manager', pr, ['submit', 'accept', 'advance', 'advance', 'advance', 'submit_for_approval']);
+    const pending = await ctx.app.inject({ method: 'GET', url: `${PR}/${pr.id}/approval-sheet`, headers: { authorization: `Bearer ${await ctx.token('manager')}` } });
+    expect(pending.statusCode).toBe(200);
+    expect(pending.headers['content-type']).toBe('application/pdf');
+    expect(pending.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pending.rawPayload.length).toBeGreaterThan(2000);
+    expect((await ctx.app.inject({ method: 'GET', url: `${PR}/${pr.id}/approval-sheet` })).statusCode).toBe(401);
+    const a = await ctx.pool.query(`SELECT 1 FROM audit_logs WHERE action = 'pr.approval_sheet_printed' AND entity_id = $1`, [pr.id]);
+    expect(a.rowCount).toBeGreaterThan(0);
+  });
+});

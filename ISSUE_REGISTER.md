@@ -16,6 +16,8 @@ Cập nhật 27/11/2026. Mức: Critical / High / Medium / Low.
 | I-010 | Low | Debt | Chưa rõ nguồn gốc nguyên văn các Master/Supplementary Prompt cũ | Mở |
 | I-011 | Low | Thông tin | Tài khoản demo `admin` dùng mật khẩu demo (`Demo@Vbp360!2026`) khi seed `--demo`; mật khẩu `SEED_ADMIN_PASSWORD` chỉ áp dụng khi seed không demo. Chỉ dùng cho dev/test | Ghi nhận |
 | I-013 | Low | Test | Widget test mock có thể trùng đường dẫn sai với code (đã xảy ra với `/audit`). Bắt buộc đối chiếu `docs/06-api.md` khi viết mock và có ít nhất một lần kiểm tra trình duyệt cho màn hình mới | Ghi nhận; I-013 áp dụng cho mọi màn hình mới |
+| I-014 | Medium | Gap | Ma trận 5 cấp và quyền `master.approve_config`, `pr.approve` cho Phó Chủ tịch / Chủ tịch chỉ có trong seed. DB cũ: phải cấp quyền thủ công và nhập lại ma trận qua màn hình cấu hình. Ngưỡng tiền là giả lập | Mở |
+| I-015 | Medium | Rủi ro | Giá trị pháp lý của stamp thay chữ ký số chưa được Pháp chế xác nhận; phiếu trình ký mới có cho PR (chưa có cho TTMS / hợp đồng) | Mở |
 | I-012 | Low | Test | Widget test Packages từng lỗi do hai cây widget chồng nhau trong cùng test | Đã sửa, 12/12 đạt |
 
 Chưa có lỗi Critical nào được biết, nhưng nhiều khu vực chưa được kiểm thử trình duyệt nên danh sách này **chưa đầy đủ**.

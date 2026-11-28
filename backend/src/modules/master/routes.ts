@@ -1,8 +1,8 @@
 import type { FastifyPluginAsyncTypebox as FastifyPluginAsync } from '@fastify/type-provider-typebox';
-import { Type } from 'typebox';
+import { Type, type Static } from 'typebox';
 import { auditCtx, me } from '../../app.js';
 import { writeAudit } from '../../core/audit.js';
-import { badRequest, conflict, notFound } from '../../core/errors.js';
+import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { requirePerm } from '../../core/rbac/policy.js';
 import { withTx } from '../../db/pool.js';
 
@@ -110,47 +110,124 @@ const routes: FastifyPluginAsync = async (app) => {
     });
   });
 
+  const MatrixItem = Type.Object({
+    pr_type: Type.Union([Type.Null(), Type.String({ maxLength: 20 })]),
+    min_amount_vnd: Type.String({ pattern: '^[0-9]{1,18}$' }),
+    max_amount_vnd: Type.Union([Type.Null(), Type.String({ pattern: '^[0-9]{1,18}$' })]),
+    step_no: Type.Integer({ minimum: 1, maximum: 10 }),
+    required_role_code: Type.String({ maxLength: 40 }),
+    level_name: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 100 })])),
+    approver_user_id: Type.Optional(Type.Union([Type.Null(), Type.String({ format: 'uuid' })])),
+  });
+  type MatrixItemT = Static<typeof MatrixItem>;
+
   app.get('/approval-matrix', { schema: { tags: ['master'] } }, async (req) => {
     requirePerm(me(req), 'master.read');
     const r = await db.query(
-      `SELECT id, pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code, is_active
-         FROM approval_matrix ORDER BY pr_type NULLS FIRST, min_amount_vnd, step_no`);
+      `SELECT m.id, m.pr_type, m.min_amount_vnd, m.max_amount_vnd, m.step_no, m.required_role_code, m.level_name, m.approver_user_id,
+              u.full_name AS approver_name, m.is_active
+         FROM approval_matrix m LEFT JOIN users u ON u.id = m.approver_user_id
+        ORDER BY m.pr_type NULLS FIRST, m.min_amount_vnd, m.step_no`);
     return { items: r.rows };
   });
 
-  /** Thay toàn bộ Approval Matrix (Admin cấu hình). Kiểm tra khoảng giá trị liên tục, không chồng lấn. */
-  app.put('/approval-matrix', {
-    schema: {
-      tags: ['master'],
-      body: Type.Object({
-        items: Type.Array(Type.Object({
-          pr_type: Type.Union([Type.Null(), Type.String({ maxLength: 20 })]),
-          min_amount_vnd: Type.String({ pattern: '^[0-9]{1,18}$' }),
-          max_amount_vnd: Type.Union([Type.Null(), Type.String({ pattern: '^[0-9]{1,18}$' })]),
-          step_no: Type.Integer({ minimum: 1, maximum: 10 }),
-          required_role_code: Type.String({ maxLength: 40 }),
-        }), { minItems: 1, maxItems: 200 }),
-      }),
-    },
-  }, async (req) => {
-    const p = me(req);
-    requirePerm(p, 'master.manage');
-    for (const it of req.body.items) {
+  /** Kiểm tra cấu hình: khoảng hợp lệ, vai trò được phép, dải giá trị liên tục từ 0 đến không giới hạn, các cấp liên tục 1..n, người chỉ định đúng vai trò. */
+  async function validateMatrix(c: Parameters<Parameters<typeof withTx>[1]>[0], items: MatrixItemT[]) {
+    const FORBIDDEN = ['ADMIN', 'GUEST', 'AUDITOR', 'REQUESTOR'];
+    const groups = new Map<string, Map<string, MatrixItemT[]>>();
+    for (const it of items) {
       if (it.max_amount_vnd !== null && BigInt(it.max_amount_vnd) <= BigInt(it.min_amount_vnd)) {
         throw badRequest('INVALID_RANGE', 'max_amount_vnd must be greater than min_amount_vnd', it);
       }
+      if (FORBIDDEN.includes(it.required_role_code)) throw badRequest('INVALID_APPROVER_ROLE', `${it.required_role_code} cannot be an approver role`);
+      const g = groups.get(it.pr_type ?? '') ?? new Map<string, MatrixItemT[]>();
+      const key = `${it.min_amount_vnd}|${it.max_amount_vnd ?? ''}`;
+      g.set(key, [...(g.get(key) ?? []), it]);
+      groups.set(it.pr_type ?? '', g);
     }
-    return withTx(db, async (c) => {
-      const before = (await c.query('SELECT pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code FROM approval_matrix ORDER BY 1,2,4')).rows;
-      await c.query('DELETE FROM approval_matrix');
-      for (const it of req.body.items) {
-        await c.query(
-          'INSERT INTO approval_matrix (pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code) VALUES ($1,$2,$3,$4,$5)',
-          [it.pr_type, it.min_amount_vnd, it.max_amount_vnd, it.step_no, it.required_role_code],
-        );
+    for (const [type, bands] of groups) {
+      const sorted = [...bands.values()].map((v) => v[0]).sort((x, y) => (BigInt(x.min_amount_vnd) < BigInt(y.min_amount_vnd) ? -1 : 1));
+      if (BigInt(sorted[0].min_amount_vnd) !== 0n) throw badRequest('MATRIX_GAP', `Ma trận (${type || 'mọi loại'}) phải bắt đầu từ 0`);
+      for (let i = 0; i < sorted.length; i++) {
+        const next = sorted[i + 1];
+        if (!next) { if (sorted[i].max_amount_vnd !== null) throw badRequest('MATRIX_GAP', `Dải cuối (${type || 'mọi loại'}) phải không giới hạn trên`); }
+        else if (sorted[i].max_amount_vnd === null || BigInt(sorted[i].max_amount_vnd!) !== BigInt(next.min_amount_vnd)) {
+          throw badRequest('MATRIX_GAP', `Các dải giá trị (${type || 'mọi loại'}) phải liên tục, không chồng lấn`);
+        }
       }
-      await writeAudit(c, { ...auditCtx(req), action: 'config.approval_matrix_replaced', entity: 'approval_matrix', before, after: req.body.items });
-      return { items: req.body.items };
+      for (const v of bands.values()) {
+        const nos = v.map((x) => x.step_no).sort((x, y) => x - y);
+        if (nos.some((n, i) => n !== i + 1)) throw badRequest('MATRIX_STEPS', 'Các cấp trong mỗi dải phải liên tục 1..n, không trùng');
+      }
+    }
+    for (const it of items) {
+      if (!it.approver_user_id) continue;
+      const u = await c.query(
+        `SELECT 1 FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
+          WHERE u.id = $1 AND u.status = 'active' AND u.deleted_at IS NULL AND r.code = $2`, [it.approver_user_id, it.required_role_code]);
+      if (!u.rowCount) throw badRequest('INVALID_APPROVER_USER', 'Người chỉ định phải đang hoạt động và có đúng vai trò của cấp', it);
+    }
+  }
+
+  /** Maker: đề xuất thay đổi ma trận (chưa có hiệu lực). */
+  app.post('/approval-matrix/proposals', {
+    schema: { tags: ['master'], body: Type.Object({ items: Type.Array(MatrixItem, { minItems: 1, maxItems: 200 }), reason: Type.String({ minLength: 3, maxLength: 1000 }) }) },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'master.manage');
+    return withTx(db, async (c) => {
+      await validateMatrix(c, req.body.items);
+      const r = await c.query(
+        `INSERT INTO approval_matrix_proposals (items, reason, proposed_by) VALUES ($1::jsonb,$2,$3) RETURNING id, status, proposed_at`,
+        [JSON.stringify(req.body.items), req.body.reason, p.id]);
+      await writeAudit(c, { ...auditCtx(req), action: 'config.approval_matrix_proposed', entity: 'approval_matrix', entityId: r.rows[0].id, after: { reason: req.body.reason, items: req.body.items } });
+      return { id: r.rows[0].id, status: r.rows[0].status, proposed_at: r.rows[0].proposed_at };
+    });
+  });
+
+  app.get('/approval-matrix/proposals', { schema: { tags: ['master'] } }, async (req) => {
+    requirePerm(me(req), 'master.read');
+    const r = await db.query(
+      `SELECT pp.id, pp.items, pp.reason, pp.status, pp.proposed_at, pu.full_name AS proposed_by_name, pp.proposed_by,
+              pp.decided_at, du.full_name AS decided_by_name, pp.decision_comment
+         FROM approval_matrix_proposals pp JOIN users pu ON pu.id = pp.proposed_by LEFT JOIN users du ON du.id = pp.decided_by
+        ORDER BY pp.proposed_at DESC LIMIT 50`);
+    return { items: r.rows };
+  });
+
+  /** Checker: duyệt/từ chối. Người đề xuất không được tự duyệt (SoD). Khi duyệt, ma trận mới có hiệu lực ngay cho các lần trình duyệt sau (PR đang chạy giữ nguyên các bước đã tạo). */
+  app.post('/approval-matrix/proposals/:id/decision', {
+    schema: {
+      tags: ['master'], params: Type.Object({ id: Type.String({ format: 'uuid' }) }),
+      body: Type.Object({ decision: Type.Union([Type.Literal('approve'), Type.Literal('reject')]), comment: Type.Optional(Type.String({ maxLength: 1000 })) }),
+    },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'master.approve_config');
+    return withTx(db, async (c) => {
+      const cur = await c.query('SELECT * FROM approval_matrix_proposals WHERE id = $1 FOR UPDATE', [req.params.id]);
+      if (!cur.rowCount) throw notFound('Proposal');
+      const prop = cur.rows[0];
+      if (prop.status !== 'pending') throw conflict('Đề xuất đã được xử lý', 'PROPOSAL_NOT_PENDING');
+      if (prop.proposed_by === p.id) throw forbidden('Maker-checker: người đề xuất không được tự duyệt', 'SOD_VIOLATION');
+      if (req.body.decision === 'reject' && !req.body.comment) throw badRequest('COMMENT_REQUIRED', 'Cần ghi lý do từ chối');
+      if (req.body.decision === 'approve') {
+        const items = prop.items as MatrixItemT[];
+        await validateMatrix(c, items);
+        const before = (await c.query('SELECT pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code, level_name, approver_user_id FROM approval_matrix ORDER BY 1,2,4')).rows;
+        await c.query('DELETE FROM approval_matrix');
+        for (const it of items) {
+          await c.query(
+            'INSERT INTO approval_matrix (pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code, level_name, approver_user_id) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+            [it.pr_type, it.min_amount_vnd, it.max_amount_vnd, it.step_no, it.required_role_code, it.level_name ?? null, it.approver_user_id ?? null]);
+        }
+        await writeAudit(c, { ...auditCtx(req), action: 'config.approval_matrix_replaced', entity: 'approval_matrix', entityId: prop.id, before, after: items });
+      }
+      const status = req.body.decision === 'approve' ? 'approved' : 'rejected';
+      await c.query('UPDATE approval_matrix_proposals SET status = $2, decided_by = $3, decided_at = now(), decision_comment = $4 WHERE id = $1',
+        [prop.id, status, p.id, req.body.comment ?? null]);
+      await writeAudit(c, { ...auditCtx(req), action: `config.approval_matrix_proposal_${status}`, entity: 'approval_matrix', entityId: prop.id, after: { comment: req.body.comment ?? null } });
+      return { id: prop.id, status };
     });
   });
 

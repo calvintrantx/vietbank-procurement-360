@@ -38,7 +38,7 @@
 | `pr.delete` | Xoá mềm PR (chỉ khi DRAFT) | ALL | ALL | ALL | — | OWN | — | — | — | — | — | — | — | — | — | OWN | — | — | — | — |
 | `pr.assign` | Phân công PIC/Backup PIC, cấp quyền xem hồ sơ | ALL | ALL | ALL | TEAM | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `pr.transition` | Chuyển bước workflow mua sắm | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| `pr.approve` | Phê duyệt / từ chối PR theo Approval Matrix | ALL | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — |
+| `pr.approve` | Phê duyệt / từ chối PR theo Approval Matrix | ALL | ALL | ALL | — | — | — | — | — | — | ALL | ALL | ALL | — | — | — | — | — | — | — |
 | `pr.cancel` | Huỷ PR | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `pr.view_financial` | Xem trường tài chính (ngân sách, giá trị) | ALL | ALL | ALL | TEAM | OWN | — | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | OWN | — | DEPT | — | GRANT |
 | `pr.read_confidential` | Xem hồ sơ mật | ALL | ALL | ALL | — | — | — | — | — | — | ALL | ALL | ALL | — | ALL | — | — | — | — | — |
@@ -52,6 +52,7 @@
 | `user.manage` | Tạo/sửa/khoá tài khoản, gán vai trò | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
 | `role.manage` | Cấu hình vai trò & quyền | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
 | `master.read` | Xem master data | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL |
+| `master.approve_config` | Duyệt đề xuất thay đổi Approval Matrix (Checker) | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `master.manage` | Cấu hình master data, Approval Matrix | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
 | `audit.read` | Xem & kiểm tra toàn vẹn audit trail | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | ALL | — | — | — | — | — |
 | `plan.read` | Xem kế hoạch ngân sách & mua sắm | ALL | ALL | ALL | ALL | ALL | ALL | ALL | — | — | ALL | ALL | ALL | ALL | ALL | DEPT | — | DEPT | — | — |

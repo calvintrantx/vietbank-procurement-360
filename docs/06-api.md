@@ -59,7 +59,9 @@
 | POST | `/package-types` | `master.manage` | Thêm gói mua sắm (mã, tên Việt / Anh, cách tính giá `ITEMIZED` / `LUMP_SUM` / `MIXED`), ghi audit |
 | PATCH | `/package-types/:code` | `master.manage` | Sửa tên, thứ tự, ngừng dùng; không đổi cách tính giá khi đã có PR dùng (`PACKAGE_TYPE_IN_USE`) |
 | GET | `/approval-matrix` | `master.read` | Approval Matrix |
-| PUT | `/approval-matrix` | `master.manage` | Thay toàn bộ ma trận (kiểm tra khoảng giá trị, ghi audit) |
+| POST | `/approval-matrix/proposals` | `master.manage` | Maker: đề xuất ma trận mới (mỗi mục có `level_name`, `approver_user_id` tuỳ chọn). Kiểm tra: dải giá trị liên tục từ 0 đến không giới hạn, cấp liên tục 1..n, vai trò hợp lệ (không ADMIN/GUEST/AUDITOR/REQUESTOR), người chỉ định phải đang hoạt động và có đúng vai trò. Chưa có hiệu lực |
+| GET | `/approval-matrix/proposals` | `master.read` | 50 đề xuất gần nhất |
+| POST | `/approval-matrix/proposals/:id/decision` | `master.approve_config` | Checker `approve` / `reject` (reject cần `comment`). Người đề xuất không được tự duyệt (403 `SOD_VIOLATION`). Duyệt xong ma trận mới có hiệu lực cho lần trình duyệt sau; PR đang trình giữ các bước đã tạo. Endpoint `PUT /approval-matrix` cũ đã bị gỡ |
 
 ### PR `/api/v1/prs`
 | Method | Đường dẫn | Quyền | Mô tả |
@@ -67,6 +69,7 @@
 | GET | `/` | `pr.read` | Lọc: `q, status (nhiều giá trị, ngăn bởi dấu phẩy), priority, pr_type, expense_type, pic_id, department_id, category_id, overdue, mine, active`. Sắp xếp: `sort` ∈ created_at, deadline, code, priority, status, progress, budget, updated_at (`budget` chỉ khi có `pr.view_financial` phạm vi ALL), `order`. Phân trang: `page`, `page_size` ≤ 200. |
 | GET | `/:id` | `pr.read` | Chi tiết + `allowed_actions`, lịch sử, phê duyệt, đổi deadline, cấp quyền, `masked_fields` |
 | POST | `/` | `pr.create` | Tạo PR (DRAFT) |
+| GET | `/:id/approval-sheet` | `pr.read` | Phiếu trình ký PDF (khung stamp tên + ngày giờ theo bản ghi phê duyệt vòng mới nhất, ô ký tay). Cùng điều kiện phạm vi như chi tiết PR (ngoài phạm vi: 404); ghi audit `pr.approval_sheet_printed` |
 | PATCH | `/:id` | `pr.update` | Sửa; bắt buộc `version`; đổi deadline cần `deadline_change_reason` |
 | DELETE | `/:id` | `pr.delete` | Xoá mềm (chỉ DRAFT) |
 | POST | `/:id/transitions` | theo hành động | `{action, comment?, version}`. Hành động: submit, return_to_draft, advance, submit_for_approval, approve, reject, hold, resume, cancel |

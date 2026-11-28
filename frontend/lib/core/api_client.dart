@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -45,6 +46,31 @@ class ApiClient {
 
   /// POST trả về văn bản thô (vd. tệp CSV xuất báo cáo) thay vì JSON.
   Future<String> postText(String path, Object body) async => (await _send('POST', path, body: body, raw: true)) as String;
+
+  /// GET tệp nhị phân (vd. PDF phiếu trình ký). Tự làm mới token một lần khi hết hạn.
+  Future<Uint8List> getBytes(String path, {bool retried = false}) async {
+    final req = http.Request('GET', _uri(path));
+    req.headers['accept'] = 'application/pdf, application/json';
+    if (accessToken != null) req.headers['authorization'] = 'Bearer $accessToken';
+    final http.Response res;
+    try {
+      res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(seconds: 60)));
+    } on TimeoutException {
+      throw ApiException(0, 'TIMEOUT', 'Server did not respond in time');
+    } catch (e) {
+      throw ApiException(0, 'NETWORK_ERROR', 'Cannot reach the server');
+    }
+    if (res.statusCode == 401 && !retried && refreshToken != null && await _refresh()) return getBytes(path, retried: true);
+    if (res.statusCode >= 400) {
+      dynamic data;
+      try {
+        data = jsonDecode(utf8.decode(res.bodyBytes));
+      } catch (_) {}
+      final err = (data is Map && data['error'] is Map) ? data['error'] as Map : const {};
+      throw ApiException(res.statusCode, (err['code'] ?? 'HTTP_${res.statusCode}').toString(), (err['message'] ?? 'Request failed').toString());
+    }
+    return res.bodyBytes;
+  }
 
   Future<dynamic> _send(String method, String path, {Object? body, Map<String, dynamic>? query, bool retried = false, bool raw = false}) async {
     final req = http.Request(method, _uri(path, query));

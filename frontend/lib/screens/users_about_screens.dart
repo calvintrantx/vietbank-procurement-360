@@ -5,6 +5,7 @@ import '../core/app_state.dart';
 import '../core/config.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
+import '../widgets/approval_matrix_tab.dart';
 import '../widgets/audit_tab.dart';
 import '../widgets/brand_logo.dart';
 import '../widgets/common.dart';
@@ -137,8 +138,9 @@ class _UsersScreenState extends State<UsersScreen> {
     final perms = (_roles!['permissions'] as List).cast<Map>();
     final canManage = context.watch<AppState>().user!.can('user.manage');
     final canAudit = context.watch<AppState>().user!.can('audit.read');
+    final canMatrix = context.watch<AppState>().user!.can('master.read');
     return DefaultTabController(
-      length: canAudit ? 3 : 2,
+      length: 2 + (canMatrix ? 1 : 0) + (canAudit ? 1 : 0),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -155,6 +157,7 @@ class _UsersScreenState extends State<UsersScreen> {
               tabs: [
                 Tab(text: context.tr('nav.users')),
                 Tab(text: context.tr('users.matrix')),
+                if (canMatrix) Tab(text: context.tr('matrix.title')),
                 if (canAudit) Tab(text: context.tr('nav.audit')),
               ],
             ),
@@ -241,6 +244,7 @@ class _UsersScreenState extends State<UsersScreen> {
                       ),
                     ),
                   ),
+                  if (canMatrix) const ApprovalMatrixTab(),
                   if (canAudit) const AuditTab(),
                 ],
               ),

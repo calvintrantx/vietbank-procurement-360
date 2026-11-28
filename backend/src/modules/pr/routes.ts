@@ -16,6 +16,7 @@ import {
   requestPause, skipMilestone, updateChecklistItem,
 } from './intake-sla.js';
 import { conflict, forbidden } from '../../core/errors.js';
+import { approvalSheetData, renderApprovalSheet } from './approval-sheet.js';
 
 const Uuid = Type.String({ format: 'uuid' });
 const NullableUuid = Type.Union([Type.Null(), Uuid]);
@@ -136,6 +137,22 @@ const routes: FastifyPluginAsync = async (app) => {
     const p = me(req);
     requirePerm(p, 'pr.read');
     return prDetail(db, p, req.params.id);
+  });
+
+  app.get('/:id/approval-sheet', {
+    schema: { tags: ['pr'], params: Type.Object({ id: Uuid }) },
+  }, async (req, reply) => {
+    const p = me(req);
+    requirePerm(p, 'pr.read');
+    const { pr, approvals } = await withTx(db, async (c) => {
+      const d = await approvalSheetData(c, p, req.params.id);
+      await writeAudit(c, { ...auditCtx(req), action: 'pr.approval_sheet_printed', entity: 'pr', entityId: req.params.id, after: { rounds: d.approvals.length } });
+      return d;
+    });
+    const pdf = await renderApprovalSheet(pr, approvals, p.fullName ?? p.username);
+    return reply.header('Content-Type', 'application/pdf')
+      .header('Content-Disposition', `attachment; filename="phieu-trinh-ky-${String(pr.code).replace(/[^A-Za-z0-9-]/g, '_')}.pdf"`)
+      .header('Cache-Control', 'no-store').send(pdf);
   });
 
   app.post('/', {

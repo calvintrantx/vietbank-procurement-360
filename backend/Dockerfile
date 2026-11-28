@@ -19,6 +19,7 @@ COPY --from=build --chown=vbp:vbp /app/node_modules ./node_modules
 COPY --from=build --chown=vbp:vbp /app/dist ./dist
 COPY --chown=vbp:vbp package.json ./
 COPY --chown=vbp:vbp migrations ./migrations
+COPY --chown=vbp:vbp assets ./assets
 USER vbp
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

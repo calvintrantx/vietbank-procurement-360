@@ -9,9 +9,11 @@ export interface MatrixRow {
   max_amount_vnd: string | null;
   step_no: number;
   required_role_code: string;
+  level_name?: string | null;
+  approver_user_id?: string | null;
 }
 
-export interface ApprovalStep { step_no: number; required_role_code: string }
+export interface ApprovalStep { step_no: number; required_role_code: string; level_name: string | null; approver_user_id: string | null }
 
 /** Chọn các bước phê duyệt theo loại PR và giá trị (VND). Ưu tiên cấu hình riêng cho loại PR, nếu không có thì dùng cấu hình chung (pr_type NULL). */
 export function selectApprovalSteps(rows: MatrixRow[], prType: string, amountVnd: string): ApprovalStep[] {
@@ -24,14 +26,14 @@ export function selectApprovalSteps(rows: MatrixRow[], prType: string, amountVnd
     throw new AppError(422, 'APPROVAL_MATRIX_NOT_CONFIGURED', `No approval matrix rule for type ${prType} and amount ${amountVnd} VND`);
   }
   const steps = chosen
-    .map((r) => ({ step_no: Number(r.step_no), required_role_code: r.required_role_code }))
+    .map((r) => ({ step_no: Number(r.step_no), required_role_code: r.required_role_code, level_name: r.level_name ?? null, approver_user_id: r.approver_user_id ?? null }))
     .sort((a, b) => a.step_no - b.step_no);
   const nos = steps.map((s) => s.step_no);
   if (new Set(nos).size !== nos.length) throw new AppError(422, 'APPROVAL_MATRIX_INVALID', 'Duplicate step numbers in approval matrix');
   return steps;
 }
 
-export interface ApprovalRecord { step_no: number; required_role_code: string; status: string; approver_id: string | null }
+export interface ApprovalRecord { step_no: number; required_role_code: string; status: string; approver_id: string | null; designated_approver_id?: string | null }
 export interface PrParticipants { created_by: string; requester_id: string | null; pic_id: string | null; backup_pic_id: string | null }
 
 /**
@@ -49,6 +51,9 @@ export function checkApprover(actor: { id: string; roles: string[] }, pr: PrPart
   }
   if (!actor.roles.includes(pending.required_role_code)) {
     throw new AppError(403, 'APPROVER_ROLE_REQUIRED', `Step ${pending.step_no} requires role ${pending.required_role_code}`);
+  }
+  if (pending.designated_approver_id && pending.designated_approver_id !== actor.id) {
+    throw new AppError(403, 'APPROVER_NOT_DESIGNATED', `Step ${pending.step_no} is assigned to a specific approver`);
   }
   if (round.some((r) => r.status === 'approved' && r.approver_id === actor.id)) {
     throw new AppError(403, 'DUPLICATE_APPROVER', 'The same person cannot approve more than one step');

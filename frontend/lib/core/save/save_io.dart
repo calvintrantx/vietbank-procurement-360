@@ -1,9 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
-Future<String?> saveTextFile(String fileName, String content, String mime) async {
+Future<String?> saveTextFile(String fileName, String content, String mime) => _save(fileName, Uint8List.fromList(utf8.encode(content)));
+
+Future<String?> saveBytesFile(String fileName, Uint8List bytes, String mime) => _save(fileName, bytes);
+
+Future<String?> _save(String fileName, Uint8List bytes) async {
   Directory? dir;
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     try {
@@ -21,6 +26,6 @@ Future<String?> saveTextFile(String fileName, String content, String mime) async
   for (var i = 1; await file.exists(); i++) {
     file = File('${dir.path}${Platform.pathSeparator}$stem ($i)$ext');
   }
-  await file.writeAsBytes(utf8.encode(content), flush: true);
+  await file.writeAsBytes(bytes, flush: true);
   return file.path;
 }

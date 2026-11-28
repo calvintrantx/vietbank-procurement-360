@@ -13,7 +13,9 @@
 | Backend: kế hoạch / danh mục, hợp đồng & thanh toán, tiếp nhận & SLA, bàn giao, thông báo & email (bộ chuyển thư GIẢ LẬP), KPI, Dashboard & Báo cáo | Đã lập trình; **206/206 test backend đạt** (18 file), `tsc` sạch |
 | Giao diện Flutter: Dashboard & Báo cáo, KPI, Thông báo, **Kế hoạch / Ngân sách, TTMS / PO, Hợp đồng & Thanh toán, Gói mua sắm** | Đã lập trình; `flutter analyze` sạch, `flutter test` **17/17 đạt**, build web thành công. Trình duyệt: đã xem 4 màn hình mới với manager / buyer1 / auditor (không lỗi HTTP) và Dashboard/KPI/thông báo/drill-down từ trước. **Chưa kiểm tra trên trình duyệt:** luồng ghi (lập TTMS, tạo hợp đồng, thanh toán, bật/tắt gói), xuất CSV, hộp thoại lọc, trình tạo dashboard, báo cáo, giao diện tối, màn hình hẹp |
 | Giao diện còn thiếu | Tiếp nhận / SLA, bàn giao, quản trị thông báo, người dùng / matrix / MFA / audit, RFQ, tài liệu, nghiệm thu |
-| Ma trận phân quyền | Đã sinh lại từ mã nguồn: 55 quyền, 19 vai trò |
+| Ma trận phân quyền | Đã sinh lại từ mã nguồn: 56 quyền, 19 vai trò |
+| Stamp + phiếu trình ký PDF (PR) | Đã làm, đã test backend và xem PDF; chưa cho TTMS |
+| Approval Matrix 5 cấp cấu hình, Maker-Checker | Đã làm (backend, UI, test); ngưỡng tiền giả lập |
 | E2E (Docker) và bộ cài Windows / Android / iOS | Chưa chạy lại / chưa build |
 
 ## 1. Đã hoàn thành và đã kiểm thử

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
 import '../core/app_state.dart';
+import '../core/file_saver.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
@@ -94,6 +95,17 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
     }
   }
 
+  Future<void> _printSheet(Map p) async {
+    try {
+      final bytes = await context.read<AppState>().api.getBytes('/prs/${widget.id}/approval-sheet');
+      final name = 'phieu-trinh-ky-${(p['code'] as String).replaceAll(RegExp(r'[^A-Za-z0-9-]'), '_')}.pdf';
+      final path = await saveBytesFile(name, bytes);
+      if (mounted) showSnack(context, path == null ? context.tr('sheet.saved') : context.tr('sheet.saved_to', {'path': path}));
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_pr == null) return LoadingOrError(error: _error, onRetry: _load);
@@ -161,7 +173,19 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
 
     final approvals = SectionCard(
       title: context.tr('pr.approvals'),
-      child: (p['approvals'] as List).isEmpty
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              key: const Key('print-approval-sheet'),
+              onPressed: () => _printSheet(p),
+              icon: const Icon(Icons.print_outlined, size: 18),
+              label: Text(context.tr('sheet.print')),
+            ),
+          ),
+          (p['approvals'] as List).isEmpty
           ? Text(context.tr('common.empty'))
           : Column(
               children: [
@@ -188,19 +212,37 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
                       ),
                     ),
                     title: Text(
-                      '${context.tr('pr.round')} ${a['round_no']} · ${context.tr('pr.step')} ${a['step_no']}: ${context.label(a['required_role_code'] as String)}',
+                      '${context.tr('pr.round')} ${a['round_no']} · ${a['level_name'] ?? '${context.tr('pr.step')} ${a['step_no']}'}: ${context.label(a['required_role_code'] as String)}',
                     ),
-                    subtitle: Text(
-                      [
-                        context.label(a['status'] as String),
-                        a['approver_name'],
-                        a['comment'],
-                        a['decided_at'] != null ? formatDateTime(a['decided_at'] as String) : null,
-                      ].whereType<String>().join(' · '),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text([context.label(a['status'] as String), a['comment']].whereType<String>().join(' · ')),
+                        if (a['status'] == 'approved' || a['status'] == 'rejected')
+                          Container(
+                            key: Key('stamp-${a['step_no']}'),
+                            margin: const EdgeInsets.only(top: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: a['status'] == 'approved' ? const Color(0xFF1B6E2F) : const Color(0xFFA31515), width: 1.5),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              '${context.tr(a['status'] == 'approved' ? 'sheet.stamp_approved' : 'sheet.stamp_rejected')} · ${a['approver_name'] ?? ''} · ${formatDateTime(a['decided_at'] as String?)}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: a['status'] == 'approved' ? const Color(0xFF1B6E2F) : const Color(0xFFA31515),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
               ],
             ),
+        ],
+      ),
     );
 
     final history = SectionCard(

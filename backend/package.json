@@ -29,11 +29,13 @@
     "ajv-formats": "^3.0.1",
     "fastify": "^5.12.8",
     "jose": "^6.2.18",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "typebox": "^1.4.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.2",
     "tsx": "^4.23.15",

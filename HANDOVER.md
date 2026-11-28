@@ -13,6 +13,11 @@ v0.2 đang phát triển, mức **Development In Progress** (chưa Release Candi
 3. WP-C RFQ/RFP; WP-D tài liệu; WP-E Docker + backup + script bộ cài; WP-F bảo mật/tải.
 4. Hỏi Calvin (chưa trả lời): dashboard theo "Loại gói"; tài khoản demo SUPER_ADMIN; bắt buộc MFA cho SUPER_ADMIN.
 
+## Cập nhật 28/11 (CR của Calvin)
+
+- Đã làm: stamp + phiếu trình ký PDF cho PR; Approval Matrix 5 cấp cấu hình + Maker-Checker (backend, UI, test). Còn thiếu: phiếu trình ký cho TTMS / hợp đồng, test widget cho stamp, áp dụng cấu hình tương tự cho `approval_rules` của TTMS.
+- Calvin đã cài Git trên máy Windows; đang chờ Calvin tạo repo GitHub để đẩy mã và để thread khác build bộ cài.
+
 ## Lệnh môi trường cục bộ (không có Docker)
 
 ```bash

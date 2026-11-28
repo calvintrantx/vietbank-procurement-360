@@ -61,3 +61,16 @@ describe('Maker-checker / SoD', () => {
     expect(() => checkApprover({ id: 'u-dir', roles: ['DIRECTOR'] }, pr, [round[0]])).toThrow(/no pending/);
   });
 });
+
+describe('Designated approver (người duyệt chỉ định)', () => {
+  const pr = { created_by: 'u-c', requester_id: 'u-r', pic_id: 'u-p', backup_pic_id: null };
+  const round = [{ step_no: 1, required_role_code: 'MANAGER', status: 'pending', approver_id: null, designated_approver_id: 'u-m1' }];
+  it('only the designated person may approve even if holding the role', () => {
+    expect(() => checkApprover({ id: 'u-m2', roles: ['MANAGER'] }, pr, round)).toThrow(/specific approver/);
+    expect(checkApprover({ id: 'u-m1', roles: ['MANAGER'] }, pr, round).step_no).toBe(1);
+  });
+  it('selectApprovalSteps carries level name and approver', () => {
+    const rows: MatrixRow[] = [{ pr_type: null, min_amount_vnd: '0', max_amount_vnd: null, step_no: 1, required_role_code: 'MANAGER', level_name: 'Cấp 1', approver_user_id: 'u-m1' }];
+    expect(selectApprovalSteps(rows, 'it', '10')[0]).toMatchObject({ level_name: 'Cấp 1', approver_user_id: 'u-m1' });
+  });
+});

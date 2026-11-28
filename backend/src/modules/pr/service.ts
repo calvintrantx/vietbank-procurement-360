@@ -264,7 +264,7 @@ export async function deletePr(c: DbClient, p: Principal, id: string, ctx: Audit
 
 async function currentRound(c: DbClient, prId: string): Promise<{ round: number; steps: (ApprovalRecord & { id: string })[] }> {
   const r = await c.query(
-    `SELECT id, round_no, step_no, required_role_code, status, approver_id FROM pr_approvals
+    `SELECT id, round_no, step_no, required_role_code, status, approver_id, designated_approver_id FROM pr_approvals
       WHERE pr_id = $1 AND round_no = (SELECT max(round_no) FROM pr_approvals WHERE pr_id = $1) ORDER BY step_no`, [prId]);
   return { round: r.rows[0]?.round_no ?? 0, steps: r.rows };
 }
@@ -310,12 +310,12 @@ export async function transitionPr(
       const fin = await c.query('SELECT pr_type, budget_amount_vnd FROM purchase_requests WHERE id = $1', [id]);
       if (Number(fin.rows[0].budget_amount_vnd) <= 0) throw unprocessable('BUDGET_REQUIRED', 'Budget must be greater than 0 before approval');
       const matrix = (await c.query<MatrixRow>(
-        'SELECT pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code FROM approval_matrix WHERE is_active')).rows;
+        'SELECT pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code, level_name, approver_user_id FROM approval_matrix WHERE is_active')).rows;
       const steps = selectApprovalSteps(matrix, fin.rows[0].pr_type, String(fin.rows[0].budget_amount_vnd));
       const { round } = await currentRound(c, id);
       for (const s of steps) {
-        await c.query('INSERT INTO pr_approvals (pr_id, round_no, step_no, required_role_code) VALUES ($1,$2,$3,$4)',
-          [id, round + 1, s.step_no, s.required_role_code]);
+        await c.query('INSERT INTO pr_approvals (pr_id, round_no, step_no, required_role_code, level_name, designated_approver_id) VALUES ($1,$2,$3,$4,$5,$6)',
+          [id, round + 1, s.step_no, s.required_role_code, s.level_name, s.approver_user_id]);
       }
       break;
     }
@@ -396,7 +396,7 @@ export async function prDetail(c: DbClient, p: Principal, id: string) {
   const [history, approvals, deadlines, grants] = await Promise.all([
     c.query(`SELECT h.id, h.from_status, h.to_status, h.action, h.comment, h.created_at, u.full_name AS actor_name
                FROM pr_status_history h JOIN users u ON u.id = h.actor_id WHERE h.pr_id = $1 ORDER BY h.id`, [id]),
-    c.query(`SELECT a.id, a.round_no, a.step_no, a.required_role_code, a.status, a.comment, a.decided_at, u.full_name AS approver_name
+    c.query(`SELECT a.id, a.round_no, a.step_no, a.required_role_code, a.level_name, a.status, a.comment, a.decided_at, u.full_name AS approver_name
                FROM pr_approvals a LEFT JOIN users u ON u.id = a.approver_id WHERE a.pr_id = $1 ORDER BY a.round_no, a.step_no`, [id]),
     c.query(`SELECT dc.old_deadline, dc.new_deadline, dc.reason, dc.changed_at, u.full_name AS changed_by_name
                FROM deadline_changes dc JOIN users u ON u.id = dc.changed_by WHERE dc.entity = 'pr' AND dc.entity_id = $1 ORDER BY dc.id`, [id]),

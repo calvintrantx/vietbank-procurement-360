@@ -13,6 +13,7 @@ import 'package:vietbank_procurement_360/screens/package_screens.dart';
 import 'package:vietbank_procurement_360/screens/plan_screens.dart';
 import 'package:vietbank_procurement_360/screens/ttms_screens.dart';
 import 'package:vietbank_procurement_360/screens/users_about_screens.dart';
+import 'package:vietbank_procurement_360/widgets/approval_matrix_tab.dart';
 import 'package:vietbank_procurement_360/widgets/audit_tab.dart';
 import 'package:vietbank_procurement_360/widgets/forms.dart';
 import 'package:vietbank_procurement_360/widgets/intake_sla_panel.dart';
@@ -499,5 +500,51 @@ void main() {
     // người yêu cầu (u1) không được tự duyệt: nút duyệt bị ẩn
     await pumpScreen(tester, stateFor(f, ['pr.read', 'pr.transition', 'pr.update']), SingleChildScrollView(child: IntakeSlaPanel(pr: pr('u1'), onChanged: (_) {})));
     expect(find.byKey(const Key('pause-approve-z1')), findsNothing);
+  });
+  testWidgets('Approval matrix: maker edits thresholds and submits a proposal; checker approves only others\' proposals', (tester) async {
+    Map<String, Object?> row(int step, String role, String name) => {
+      'id': 'm$step', 'pr_type': null, 'min_amount_vnd': '0', 'max_amount_vnd': '100000000', 'step_no': step,
+      'required_role_code': role, 'level_name': name, 'approver_user_id': null, 'approver_name': null,
+    };
+    Map<String, Object?> proposal(String id, String by) => {
+      'id': id, 'items': [], 'reason': 'Đổi ngưỡng', 'status': 'pending', 'proposed_at': '2026-11-28T02:00:00Z',
+      'proposed_by': by, 'proposed_by_name': 'Người soạn', 'decided_at': null, 'decided_by_name': null, 'decision_comment': null,
+    };
+    final f = Fake({
+      'GET /master/approval-matrix': (_, _) => {'items': [row(1, 'MANAGER', 'Cấp 1 - Trưởng phòng'), row(2, 'DIRECTOR', 'Cấp 2 - Giám đốc')]},
+      'GET /master/approval-matrix/proposals': (_, _) => {'items': [proposal('own', 'u1'), proposal('other', 'u2')]},
+      'GET /users': (_, _) => {'items': []},
+      'GET /roles': (_, _) => {'roles': [], 'permissions': []},
+      'POST /master/approval-matrix/proposals': (_, _) => {'id': 'new', 'status': 'pending'},
+      'POST /master/approval-matrix/proposals/other/decision': (_, _) => {'id': 'other', 'status': 'approved'},
+    });
+    await pumpScreen(tester, stateFor(f, ['master.read', 'master.manage', 'master.approve_config']), const ApprovalMatrixTab());
+    expect(find.text('Cấp 1 - Trưởng phòng'), findsOneWidget);
+    expect(find.text('Cấp 2 - Giám đốc'), findsOneWidget);
+    // người soạn (u1) không thấy nút duyệt đề xuất của chính mình; thấy nút cho đề xuất của người khác
+    expect(find.byKey(const Key('matrix-approve-own')), findsNothing);
+    expect(find.byKey(const Key('matrix-approve-other')), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('matrix-submit'))).onPressed, isNull);
+
+    await tester.tap(find.byTooltip('Sửa ngưỡng tiền'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Đến, không gồm (VND)'), '200000000');
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('matrix-submit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'Nâng ngưỡng cấp 1 lên 200 triệu');
+    await tester.tap(find.text('Xác nhận'));
+    await tester.pumpAndSettle();
+    final sent = f.where('POST', '/master/approval-matrix/proposals').single.$3!;
+    expect(sent['reason'], 'Nâng ngưỡng cấp 1 lên 200 triệu');
+    final items = (sent['items'] as List).cast<Map>();
+    expect(items.length, 2);
+    expect(items.every((e) => e['max_amount_vnd'] == '200000000' && e['min_amount_vnd'] == '0'), isTrue);
+
+    await tester.ensureVisible(find.byKey(const Key('matrix-approve-other')));
+    await tester.tap(find.byKey(const Key('matrix-approve-other')));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/master/approval-matrix/proposals/other/decision').single.$3, {'decision': 'approve'});
   });
 }

@@ -12,3 +12,5 @@
 | D-08 | 27/11/2026 | Admin thường không đọc hồ sơ / tài chính / phê duyệt | CLAUDE.md quy tắc 5 |
 | D-09 | 27/11/2026 | Tiền lưu `numeric`, API trả chuỗi | CLAUDE.md quy tắc 6 |
 | D-10 | 27/11/2026 | Khi xung đột, ưu tiên yêu cầu mới nhất của Calvin | Directive §4 |
+| D-11 | 28/11/2026 | Không dùng chữ ký số. Xác nhận phê duyệt bằng **stamp** ghi tên người duyệt + ngày giờ; có phiếu trình ký PDF để in và ký tay bằng bút. Giữ Maker-Checker, SoD và audit. **Pháp chế Vietbank cần xác nhận giá trị pháp lý của stamp** | Calvin (Change Request 28/11) |
+| D-12 | 28/11/2026 | Approval Matrix mặc định 5 cấp (Trưởng phòng, Giám đốc Mua sắm, HĐQLMS, Phó Chủ tịch, Chủ tịch); thêm cấp, đổi ngưỡng tiền, đổi vai trò / người chỉ định qua màn hình cấu hình. Thay đổi đi theo Maker-Checker: `master.manage` đề xuất, `master.approve_config` (Director) khác người đề xuất mới duyệt. Ngưỡng tiền là GIẢ LẬP, chờ số liệu thật của Vietbank | Calvin (28/11) |

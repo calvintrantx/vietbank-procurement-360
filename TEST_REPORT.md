@@ -4,8 +4,8 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 
 | Bộ kiểm thử | Lệnh | Kết quả |
 |---|---|---|
-| Backend (unit + API, 18 file) | `cd backend && npm test` | **206/206 đạt**; `tsc` sạch. Chạy lại ngày 27/11 lúc 20:06 (58,8 giây) |
-| Flutter widget (`app_test`, `screens_test`) | `cd frontend && flutter test` | **17/17 đạt** (chạy lại ngày 27/11, gồm Nhật ký kiểm toán, quản lý người dùng, Tiếp nhận & SLA, Bàn giao & Khối lượng, tạm dừng SLA) |
+| Backend (unit + API, 18 file) | `cd backend && npm test` | **213/213 đạt** (19 file); `tsc` sạch. Chạy lại ngày 28/11 lúc 02:35 (45 giây), gồm Approval Matrix + phiếu trình ký |
+| Flutter widget (`app_test`, `screens_test`) | `cd frontend && flutter test` | **18/18 đạt** (chạy lại ngày 28/11, thêm Ma trận phê duyệt; trước đó gồm Nhật ký kiểm toán, quản lý người dùng, Tiếp nhận & SLA, Bàn giao & Khối lượng, tạm dừng SLA) |
 | Phân tích tĩnh Flutter | `flutter analyze` | Không có vấn đề |
 | Build web release | `flutter build web --release --no-web-resources-cdn` | Thành công |
 | Kiểm tra trình duyệt (Playwright, Chromium) | Đăng nhập manager, buyer1, auditor; mở Kế hoạch, TTMS, Hợp đồng, Gói mua sắm | Trang hiển thị đúng dữ liệu demo; **không có lỗi HTTP ≥ 400 và không có lỗi trang** trong 3 vai trò. Chụp ảnh đã xem tay |
@@ -16,10 +16,14 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 | Trình duyệt, Tiếp nhận & SLA trong chi tiết PR (manager, PR-2026-0010, dữ liệu dev) | Bấm "Hoàn thành mốc" khi chưa tiếp nhận; "Tiếp nhận có điều kiện" kèm điều kiện; "Hoàn thành mốc" lại | Lần 1: API trả 422 `INTAKE_NOT_ACCEPTED`, giao diện hiện thông báo lỗi (đúng quy tắc nghiệp vụ; lúc đó thông báo còn tiếng Anh vì thiếu khoá i18n, đã thêm 7 khoá lỗi vi/en). Sau khi tiếp nhận có điều kiện: `POST intake-decisions` 200, hiện "Quyết định gần nhất", rồi `POST .../complete` 200 và thông báo "Đã lưu". Chưa thử: sửa trạng thái từng mục checklist, thêm mục, tạm dừng SLA, các vai trò khác |
 | Trình duyệt, Bàn giao & Khối lượng (manager) | Mở màn Bàn giao & Khối lượng, tab Khối lượng công việc | Hiển thị 8 người với điểm tải và mức tải (Thấp / Bình thường / Cao / Quá tải), không lỗi HTTP. **Chưa thử** tạo bàn giao, xác nhận, hoàn nguyên trên trình duyệt (chỉ có widget test và test backend) |
 | Trình duyệt, SLA đầy đủ 15 mốc + Tạm dừng SLA (manager, PR-2026-0010) | Mở chi tiết PR, bấm "Yêu cầu tạm dừng" | Hiển thị 15 mốc với nút Hoàn thành / Bỏ qua, mục Tạm dừng SLA, hộp thoại yêu cầu tạm dừng đúng. **Chưa bấm Lưu**, chưa thử duyệt / kết thúc tạm dừng trên trình duyệt (có widget test và test backend) |
+| Trình duyệt, phiếu trình ký PDF (manager, PR-2026-0024, dữ liệu dev) | Mở chi tiết PR, bấm "In phiếu trình ký" | Hiện 3 khung stamp "ĐÃ DUYỆT · tên · ngày giờ" trên chi tiết PR; tải được `phieu-trinh-ky-PR-2026-0024.pdf` (PDF 1 trang). Đã xem ảnh PDF dựng từ API: tiếng Việt hiển thị đúng, có khung stamp và ô ký tay. Chưa kiểm thử in ra giấy, chưa có test widget cho màn chi tiết PR |
+| Trình duyệt, Ma trận phê duyệt (admin đề xuất, director duyệt; DB dev dựng lại bằng seed) | Người dùng & Phân quyền › Ma trận phê duyệt; sửa ngưỡng; gửi đề xuất; director bấm Duyệt | 5 dải, tối đa 5 cấp, không lỗi trang. `POST proposals` 200 rồi `POST decision` 200, hiện "Đã áp dụng ma trận mới". Đã thử với nội dung không đổi; chưa thử thêm cấp / đổi người chỉ định / từ chối trên trình duyệt (có test API cho các trường hợp lỗi) |
 | Kiểm tra phụ thuộc backend | `cd backend && npm audit --omit=dev --audit-level=high` (28/11) | **0 vulnerabilities** (chỉ phụ thuộc production của backend; chưa kiểm tra phụ thuộc dev, Flutter / pub, và chưa quét container) |
 
 ## Chưa kiểm thử (không được ghi Passed)
 
+- Phiếu trình ký cho TTMS / hợp đồng (chưa làm); in thật ra giấy; Pháp chế xác nhận stamp.
+- Ma trận phê duyệt: chỉ định người duyệt cụ thể trên PR thật (chỉ có unit test `checkApprover`), áp dụng cho `approval_rules` của TTMS (chưa làm).
 - Luồng ghi trên trình duyệt: lập TTMS, tạo hợp đồng, thanh toán, thêm kế hoạch (chỉ bật/tắt gói đã thử).
 - Xuất CSV, hộp thoại lọc, trình tạo dashboard, báo cáo.
 - Vai trò admin / director / finance / requestor trên màn hình mới (admin đã đăng nhập được với mật khẩu demo ở lần thử sau, ghi ở I-011; chỉ thử màn Gói).

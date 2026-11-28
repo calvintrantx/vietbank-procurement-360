@@ -4,6 +4,11 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Thay đổi theo yêu cầu 28/11 của Calvin
+- Không dùng chữ ký số: thay bằng **stamp xác nhận** (tên người duyệt + ngày giờ) trên chi tiết PR và **phiếu trình ký PDF** (`GET /prs/:id/approval-sheet`, nút "In phiếu trình ký") có khung stamp và ô ký tay bằng bút. Ghi audit khi in. Giá trị pháp lý của stamp cần Pháp chế Vietbank xác nhận.
+- **Approval Matrix 5 cấp cấu hình được** (migration 010): tên cấp, người phê duyệt chỉ định, thêm cấp, đổi ngưỡng tiền. Thay đổi đi theo Maker-Checker (đề xuất bởi `master.manage`, duyệt bởi `master.approve_config`, khác người). Màn hình mới: Người dùng & Phân quyền › Ma trận phê duyệt. Gỡ `PUT /master/approval-matrix`. Vai trò Phó Chủ tịch / Chủ tịch HĐQLMS được cấp `pr.approve`.
+- Ngưỡng tiền mặc định (100 triệu, 1 tỷ, 5 tỷ, 20 tỷ) là GIẢ LẬP. DB đã triển khai không tự có ma trận 5 cấp và quyền mới (xem I-009).
+
 ### Thêm mới (backend, đã kiểm thử; chưa có giao diện)
 - Tiếp nhận PR (checklist hồ sơ, quyết định tiếp nhận / có điều kiện / trả lại / từ chối) và SLA 15 mốc theo ngày làm việc, tạm dừng có maker-checker.
 - Áp dụng ý tưởng từ SRD Kế hoạch mua sắm tham khảo (chi tiết: `docs/08-srd-gap-analysis.md`):
@@ -30,7 +35,7 @@
 - Thông báo: chuông, hộp thư, đánh dấu đã đọc, tạo task từ thông báo.
 - Backend: drill-down nhận thêm `measure` để chỉ liệt kê đúng bản ghi được chỉ số đó đếm.
 - Vai trò mới SUPER_ADMIN (toàn quyền, không được gán cùng AUDITOR); Giám đốc có toàn bộ quyền ALL.
-- Ma trận phân quyền (`docs/03-permission-matrix.md`) sinh lại: 55 quyền, 19 vai trò.
+- Ma trận phân quyền (`docs/03-permission-matrix.md`) sinh lại: 56 quyền, 19 vai trò.
 - Test xác nhận một TTMS / PO gộp được dòng hàng của nhiều PR và PR con.
 - Gói mua sắm tuỳ chỉnh, áp dụng cho Hàng hoá, Thiết bị hạ tầng, Tư vấn, Dịch vụ, Dự án, Sự kiện, Giải pháp, Xây dựng, Cải tạo / sửa chữa, Khai trương... (migration 009, `/api/v1/master/package-types`): `ITEMIZED` (có đơn giá), `LUMP_SUM` (trọn gói), `MIXED` (Gói mua sắm Dự án); 10 loại mặc định (6 loại tổng hợp là `MIXED`); gắn vào PR, PR con kế thừa, lọc danh sách PR theo loại gói; đổi cách tính giá bị chặn khi đã có PR dùng; mọi thay đổi ghi audit.
 - TTMS / PO cho PR dạng gói không có đơn giá từng hạng mục: dòng TTMS tham chiếu `pr_id` (thay cho `pr_line_id`), giá trị kiểm theo tổng ngân sách PR / PR con; tự tạo dòng "gói" (SL 1) có ghi audit. PR đã có dòng hàng thì phải chọn dòng (`PR_HAS_LINES`).
