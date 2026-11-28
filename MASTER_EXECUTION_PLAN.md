@@ -34,8 +34,8 @@ Designed by Calvin Tran.
 | 4 | T-EA-015 | REQ-EA-015 | Phát triển: NFR có ngưỡng đo được: Availability, Response, Latency, Concurrent Users, Throughput, Data Volume, RPO/RTO — | Blocked | 5–10 |
 | 9 | T-CP-022 | REQ-CP-022 | Kiểm thử & đóng: Approval Matrix mặc định 9 dải (biên bao gồm; DECISION_LOG D-14) cấu hình được (thêm cấp, ngưỡng tiền,  | Blocked | 3–5 |
 | 10 | T-CP-032 | REQ-CP-032 | Phát triển: Chặn yêu cầu thanh toán khi mốc chưa nghiệm thu — còn: Quy tắc nghiệp vụ còn thiếu (DEF-001) | Not Started | 1–2 |
-| 11 | T-INT-004 | REQ-MN-054 | Review và merge nhánh feature/menu-restructure (migration 050–069) khi đạt hồi quy và AT-MN | Not Started | 1–3 |
-| 12 | T-MN-002 | REQ-MN-002 | Phát triển: Master Menu: 8 menu đầu đúng thứ tự (Tổng quan, Ngân sách/Kế hoạch, YCMS TTNS/PR, RFx, TTMS/PO, Gói mua sắm, | Not Started | 5–8 |
+| 11 | T-INT-004 | REQ-MN-054 | Review và merge PR #5 (feature/menu-restructure, migration 050–069) khi đạt hồi quy và AT-MN | Not Started | 1–3 |
+| 12 | T-MN-002 | REQ-MN-002 | Kiểm thử & đóng: Master Menu: 8 menu đầu đúng thứ tự (Tổng quan, Ngân sách/Kế hoạch, YCMS TTNS/PR, RFx, TTMS/PO, Gói mua | Not Started | 5–8 |
 | 13 | T-MN-013 | REQ-MN-013 | Hoàn thiện: Parent/Child PR: chia theo 10 tiêu chí; PR con đủ ~30 trường; truy xuất hai chiều; tách dữ liệu kế thừa/phát | Not Started | 5–8 |
 | 14 | T-MN-023 | REQ-MN-023 | Hoàn thiện: TTMS/PO Master: phân biệt TTMS (hồ sơ trình) và PO (đơn đặt hàng); không bắt buộc 1-1; Parent/Child PO — còn | Not Started | 3–6 |
 | 15 | T-MN-024 | REQ-MN-024 | Hoàn thiện: PR Traceability: 1 PR›nhiều TTMS/PO, nhiều PR/PR con›1 TTMS, 1 TTMS nhiều Vendor, mua từng phần; PO line›PR  | Not Started | 5–10 |

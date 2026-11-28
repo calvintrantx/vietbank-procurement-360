@@ -15,3 +15,4 @@ TR-013,28/11/2026,Android APK,flutter build apk,Windows (máy Calvin),"Built, no
 TR-014,28/11/2026,npm audit backend production,npm audit --omit=dev,Linux (thread Core),Passed,—,—,Rà soát PMO (thread này),0 lỗ hổng (chạy lại 28/11)
 TR-015,28/11/2026,Backend unit + API (main 836250d),cd backend && npx vitest run,"Linux, Node 22, PostgreSQL 16 cục bộ",Passed,232,232,Rà soát PMO (thread này),22 file; main mới có Approval Matrix 9 dải
 TR-016,28/11/2026,Backend typecheck + unit/API (PR #3 feature/admin-studio 43be887),npm run typecheck && npx vitest run,"Linux, Node 22, PostgreSQL 16 cục bộ",Passed,263,263,Rà soát PMO (thread này),25 file; typecheck sạch; migration 040_config_platform
+TR-017,28/11/2026,Backend typecheck + unit/API (PR #5 feature/menu-restructure 0a49fc9),npm run typecheck && npx vitest run,"Linux, Node 22, PostgreSQL 16 cục bộ",Passed,244,244,Rà soát PMO (thread này),Gồm navigation-org.test.ts; migration 050_navigation_org_structure

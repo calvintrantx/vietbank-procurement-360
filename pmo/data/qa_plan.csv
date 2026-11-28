@@ -9,8 +9,8 @@ QA-07,Hiệu năng / tải,NFR (Q-09),Not Started,Chờ duyệt ngưỡng NFR v�
 QA-08,Pentest / quét bảo mật,"OWASP ASVS, SAST/DAST",Not Started,npm audit prod 0 lỗ hổng; chưa pentest,Security
 QA-09,Kiểm thử đa nền tảng,"Windows, Web, Android, iOS",In Progress,Windows: Calvin cài và đăng nhập v0.2; Android APK chưa thử trên máy; iOS chưa build,Delivery
 QA-10,UAT,Người dùng Phòng Mua sắm,Blocked,Chưa có máy chủ UAT (BLK-001),PMO/QA
-AT-MN-01,Menu đúng thứ tự yêu cầu,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-002; REQ-MN-054; REQ-MN-055,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
-AT-MN-02,Tạo và điều chỉnh cơ cấu tổ chức,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-005,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-01,Menu đúng thứ tự yêu cầu,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-002; REQ-MN-054; REQ-MN-055,In Progress,API test đạt trên PR #5 (TR-017); chưa kiểm thử trên đủ 4 nền tảng,Thread Tái cấu trúc menu + PMO/QA
+AT-MN-02,Tạo và điều chỉnh cơ cấu tổ chức,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-005,In Progress,API test đạt trên PR #5 (TR-017); chưa kiểm thử trên đủ 4 nền tảng,Thread Tái cấu trúc menu + PMO/QA
 AT-MN-03,Tạo Dynamic Fields,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-048,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
 AT-MN-04,Tạo Excel Template,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-009,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA
 AT-MN-05,Import Excel chuẩn và không chuẩn,Acceptance test đặc tả Menu §55; yêu cầu: REQ-MN-009,Not Started,Chưa chạy; chỉ ghi Passed khi có bằng chứng thực tế,Thread Tái cấu trúc menu + PMO/QA

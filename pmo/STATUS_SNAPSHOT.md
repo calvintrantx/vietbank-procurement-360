@@ -6,14 +6,14 @@
 | Chỉ số | Giá trị |
 |---|---|
 | Yêu cầu (tổng / hiện hành) | 251 / 250 |
-| Implemented (Dev) | 91 (36.4%) |
+| Implemented (Dev) | 92 (36.8%) |
 | Partially Implemented | 95 |
 | Integrated | 79 (31.6%) |
-| Có test chạy đạt (Testing + Verified) | 131 (52.4%) |
+| Có test chạy đạt (Testing + Verified) | 133 (53.2%) |
 | Verified | 16 (6.4%) |
 | Completed (DoD) | 0 |
 | Blocked | 43 |
-| Not Started | 32 |
+| Not Started | 31 |
 | Defect mở (High+) | 7 (2) |
 | Test case Passed / Not Run / Blocked | 124 / 191 / 43 |
 | Release checklist Must đạt | 2/26 |
@@ -25,7 +25,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | M01 | Identity & Access (Auth, MFA, SSO) | 4 | 2 | 0 | 2 | 2 | 2 | 2 | 1 | 50% |
 | M02 | RBAC, Roles & Permissions | 12 | 5 | 6 | 4 | 10 | 2 | 10 | 1 | 17% |
-| M03 | Organization & Users | 1 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
+| M03 | Organization & Users | 1 | 0 | 1 | 0 | 1 | 0 | 1 | 0 | 0% |
 | M04 | Master Data & Configuration | 7 | 1 | 6 | 1 | 5 | 1 | 6 | 0 | 14% |
 | M05 | Budget & Procurement Planning | 7 | 2 | 4 | 2 | 2 | 0 | 7 | 0 | 0% |
 | M06 | PR/TTNS & Intake | 10 | 6 | 3 | 6 | 6 | 1 | 9 | 0 | 10% |
@@ -47,6 +47,6 @@
 | M22 | Integration Hub & Open Ecosystem | 10 | 0 | 2 | 0 | 0 | 0 | 10 | 8 | 0% |
 | M23 | Audit & Compliance | 4 | 2 | 2 | 3 | 4 | 2 | 2 | 1 | 50% |
 | M24 | Enterprise Architecture, Infra & NFR | 25 | 6 | 5 | 6 | 9 | 1 | 24 | 9 | 4% |
-| M25 | UI/UX, Branding & i18n | 12 | 7 | 4 | 7 | 8 | 2 | 10 | 0 | 17% |
+| M25 | UI/UX, Branding & i18n | 12 | 8 | 4 | 7 | 9 | 2 | 10 | 0 | 17% |
 | M26 | Cross-platform Build & Delivery | 10 | 6 | 2 | 4 | 5 | 1 | 9 | 7 | 10% |
 | M27 | Documentation, PMO & Handover | 14 | 7 | 2 | 5 | 7 | 2 | 12 | 1 | 14% |
