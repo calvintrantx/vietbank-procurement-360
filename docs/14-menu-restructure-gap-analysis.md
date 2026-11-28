@@ -1,0 +1,190 @@
+# 14. Tái cấu trúc Menu & Đặc tả chức năng chi tiết: Gap Analysis, Menu Catalogue, Master Execution Plan
+
+> Nguồn yêu cầu: "MASTER MENU RESTRUCTURING & DETAILED FUNCTIONAL SPECIFICATION" của Calvin (28/11/2026, 56 mục).
+> Mã yêu cầu thống nhất với thread PMO: **REQ-MN-0NN = mục §NN** của đặc tả (REQ-MN-002 … REQ-MN-055), tương ứng **R-080 … R-133** trong `REQUIREMENTS_MATRIX.csv` (R-080 = §2, +1 cho mỗi mục). Kiểm thử nghiệm thu §55: **AT-MN-01 … AT-MN-35** theo đúng thứ tự trong đặc tả.
+> Nhánh: `feature/menu-restructure`. Migration dải **050–069**.
+> Cập nhật: 28/11/2026, sau Phase MN-1.
+
+## 0. Cách đọc trạng thái
+
+| Trạng thái | Nghĩa |
+|---|---|
+| **Done (tested)** | Có Frontend + Backend + DB, đã có test tự động chạy thật và đạt trên nhánh này |
+| **Partial** | Đã có một phần trên `main` (thường là backend và một phần UI); thiếu trường / luồng mà đặc tả yêu cầu |
+| **Not started** | Chưa có code |
+| **Test Status** | `Passed (n)` = đã chạy, n test liên quan đạt; `Existing` = có test cũ trên main cho phần đã có, chưa có test cho phần mới; `None` = chưa có test |
+
+Không mục nào được ghi "Verified" cho tới khi có UAT với Phòng Mua sắm.
+
+## 1. Menu Catalogue (cấu trúc đã triển khai trong `nav_menus`)
+
+8 menu đầu theo thứ tự bắt buộc, **khoá vị trí**, không ẩn được, Administrator được đổi tên vi/en và icon. Menu 9+ do Claude sắp xếp theo chuỗi nghiệp vụ; Administrator đổi thứ tự / ẩn / đổi tên / đổi quyền được.
+
+| # | Mã | Menu | Route hiện tại | Quyền thấy menu | Trạng thái | Ghi chú hợp nhất |
+|:-:|---|---|---|---|---|---|
+| 1 | M01_OVERVIEW | Tổng quan – Overview | `/dashboard` | dashboard.read | Có (dashboard theo vai trò); cần tổ chức lại theo §3 | |
+| 2 | M02_BUDGET | Ngân sách / Kế hoạch | `/plans` | plan.read | Có (kế hoạch năm); thiếu nhiều submenu | Submenu "Cơ cấu tổ chức" (mới) |
+| 3 | M03_PR | YCMS – TTNS/PR | `/prs` | pr.read | Có; 8 submenu lọc thật | Submenu "PR chính", "PR con" (mới, lọc `root_only` / `children_only`) |
+| 4 | M04_RFX | Báo giá RFx – RFI/RFP/RFQ | `/rfqs` | rfq.read | Có RFQ/RFP; thiếu RFI, RFx độc lập | |
+| 5 | M05_TTMS | TTMS – PO | `/ttms` | ttms.read | Có | |
+| 6 | M06_PACKAGE | Gói mua sắm | (chưa có) | master.read | **PLANNED** (Phase MN-5): ẩn với người dùng cho tới khi có thực thể Gói | Hiện chỉ có "Loại gói" (`/packages`), chuyển vào submenu M06 và Quản trị |
+| 7 | M07_CONTRACT | Hợp đồng & Thanh toán | `/contracts` | contract.read | Có | |
+| 8 | M08_VENDOR | Nhà cung cấp | `/vendors` | vendor.read | Có | |
+| 9 | M09_DELIVERY | Giao hàng & Nghiệm thu | `/contracts` | delivery.read | Có (panel trong chi tiết hợp đồng) | Chưa có màn hình danh sách riêng |
+| 10 | M10_WORK | Công việc, SLA & Milestone | `/tasks` | task.read | Có | **Hợp nhất** đề xuất 10 + 11 (SLA/Milestone hiện nằm trong hồ sơ PR) |
+| 11 | M11_PEOPLE | Nhân sự & Workload | `/assignments` | pr.assign | Có | |
+| 12 | M12_KPI | KPI & Performance | `/kpi` | kpi.read | Có | |
+| 13 | M13_DOCUMENTS | Quản lý tài liệu | (chưa có) | pr.read | **PLANNED** (Phase MN-6) | Kho tài liệu đã có ở từng hồ sơ; thiếu màn hình kho tập trung |
+| 14 | M14_INBOX | Thông báo & Phê duyệt | `/notifications` | (mọi người) | Có thông báo; "hộp phê duyệt" tập trung chưa có | |
+| 15 | M15_AI | AI Copilot – Quản trị | `/ai-admin` | ai.admin \| ai.monitor \| ai.kb_manage | Có (migration 051, sau khi PR #2 merge) | Khung chat Copilot là nút nổi trên mọi màn hình (quyền `ai.use`); menu chỉ dẫn vào màn hình quản trị |
+| 16 | M16_REPORTS | Báo cáo & Dashboard | `/analytics` | dashboard.read | Có | |
+| 17 | M17_ADMIN | Quản trị hệ thống | (nhóm) | theo submenu | Có: Người dùng, **Cấu hình Menu**, **Cơ cấu tổ chức**, Loại gói, Nhật ký kiểm toán | Nhóm chỉ hiện khi người dùng thấy ít nhất 1 submenu |
+| 18 | M18_ABOUT | Giới thiệu | `/about` | (mọi người) | Có ("Designed by Calvin Tran") | |
+
+Toàn bộ 64 mục (18 menu + 46 submenu) với route, quyền, trạng thái AVAILABLE/PLANNED và Phase dự kiến: xem `backend/migrations/050_navigation_org_structure.sql` hoặc màn hình **Quản trị hệ thống › Cấu hình Menu**. Mục PLANNED **không bao giờ** hiện với người dùng cuối (không có giao diện minh hoạ suông).
+
+## 2. Bảng Gap Analysis (theo §54)
+
+Cột: Menu | Submenu | Module | Feature | Data Field | Current Status | Required Change | Dependency | Acceptance Criteria | Test Status.
+
+### 2.1. Khung chung, Menu 01 Tổng quan
+
+| REQ | Menu | Submenu | Module | Feature | Data Field (chính) | Current Status | Required Change | Dependency | Acceptance Criteria | Test Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| REQ-MN-002 | Tất cả | Tất cả | navigation | 8 menu bắt buộc + menu 9+ theo nghiệp vụ; Admin cấu hình tên/icon/thứ tự/quyền/Show-Hide | nav_menus: code, parent_code, label_vi/en, icon, route, permission, sort_order, is_visible, is_locked, availability, version | **Done (tested)** Phase MN-1 | Thêm quyền theo vai trò (danh sách role) nếu Calvin cần ngoài quyền | Không | AT-MN-01: 8 menu đúng thứ tự, khoá; người dùng chỉ thấy menu có quyền; mục PLANNED ẩn | Passed (8 API + 5 Flutter) |
+| REQ-MN-003 | 01 | Dashboard tổng quan | dashboard, analytics | Dashboard theo trình tự Ngân sách → PR → RFx → TTMS → Gói → HĐ → Nghiệm thu → Thanh toán → Hiệu quả | — | Partial: dashboard theo vai trò + 34 template + 17 dataset | Sắp xếp lại widget theo trình tự; thêm KPI card còn thiếu | REQ-MN-006…010, 051 | Dashboard hiển thị đủ 9 khối theo thứ tự | Existing |
+| REQ-MN-003 §3.1 | 01 | — | analytics | Global Filters (26 bộ lọc kết hợp) | năm TC, kỳ, Khối/TT/Phòng…, CAPEX/OPEX, Vendor, PIC, Currency… | Partial: bộ lọc theo dataset (đơn vị, thời gian, mảng) | Bộ lọc chung áp cho mọi widget, dùng cây tổ chức động | REQ-MN-005 (xong), 006 | Chọn nhiều điều kiện, mọi widget cập nhật | None |
+| REQ-MN-003 §3.2 | 01 | — | plans, finance | Budget Overview 19 chỉ số | đăng ký, duyệt, điều chỉnh, bổ sung, dự phòng (đã/chưa dùng), đã có PR, cam kết, khả dụng, đã TT, dự báo | Partial: approved/allocated/committed/paid/remaining (finance engine) | Thêm original/revised/additional/contingency, forecast | REQ-MN-006, 051 | Số liệu đối chiếu được với giao dịch nguồn, không cộng trùng | Existing (finance unit) |
+| REQ-MN-003 §3.3 | 01 | — | pr | PR Overview 23 chỉ số, PR chính/con, Aging, Bottleneck | — | Partial: đếm theo trạng thái, quá hạn | Thêm đếm PR chính/con/độc lập, chưa đủ hồ sơ, chờ phân công, hoàn thành một phần | REQ-MN-012, 013 | Không cộng trùng ngân sách PR chính + con | None |
+| REQ-MN-003 §3.4 | 01 | — | ttms | TTMS/PO Overview, Savings vs Cost Avoidance | — | Partial | Thêm savings / cost avoidance theo Dictionary | REQ-MN-026, 051 | Không coi ngân sách chưa dùng là tiết giảm | None |
+| REQ-MN-003 §3.5–3.7 | 01 | — | packages, contracts, payments | Package / Contract / Payment Overview, cảnh báo 30/60/90/180, Cash Flow | — | Partial (HĐ, thanh toán cơ bản); Gói: Not started | Sau Phase MN-5 | REQ-MN-031, 036, 038–040 | Đủ chỉ số; drill-down đến chứng từ | None |
+| REQ-MN-003 §3.8 | 01 | — | kpi, sla | Procurement Performance (lead time, SLA, savings, OTD…) | — | Partial (KPI engine, SLA) | Bổ sung chỉ số còn thiếu vào dataset | REQ-MN-051 | — | Existing |
+| REQ-MN-003 §3.9 | 01 | Dashboard tuỳ chỉnh | analytics | Show/Hide, kéo thả, resize, saved views, nhiều loại biểu đồ | dashboards.layout | Partial: dashboard builder (thêm/xoá widget, lưu), bar/line/pie/KPI | Kéo thả, resize, cross-filter, period comparison, thêm loại biểu đồ | — | AT-MN-28, 29 | Existing (analytics) |
+
+### 2.2. Menu 02 Ngân sách / Kế hoạch
+
+| REQ | Menu | Submenu | Module | Feature | Data Field (chính) | Current Status | Required Change | Dependency | Acceptance Criteria | Test Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| REQ-MN-004 | 02 | 17 submenu | navigation, plans | Cấu trúc submenu | — | Partial: 2 submenu AVAILABLE (Kế hoạch năm, Cơ cấu tổ chức), 8 PLANNED | Mở dần theo Phase MN-2 | REQ-MN-006…010 | Submenu chỉ mở khi có màn hình thật | Passed (route check) |
+| REQ-MN-005 | 02 / 17 | Cơ cấu tổ chức | org | Cơ cấu tổ chức động: loại đơn vị Admin tạo, nhiều cấp, đổi tên, di chuyển, ngừng, ngày hiệu lực, lịch sử | org_unit_types; departments + effective_from/to, version; org_unit_history | **Done (tested)** Phase MN-1 | Phân biệt Budget Owner / Requesting / Beneficiary / Project Owner / PIC ở các hồ sơ (Phase MN-2/3); tái dựng cây quá khứ đầy đủ (hiện `as_of` lọc đơn vị có hiệu lực, cha theo hiện tại) | Không | AT-MN-02: tạo cây 4 cấp, đổi tên, di chuyển (chặn vòng), ngừng (chặn khi còn con / người dùng), lịch sử có ngày hiệu lực | Passed (4 API + 1 Flutter) |
+| REQ-MN-006 | 02 | Kế hoạch ngân sách năm | plans | Budget Master 35 trường | Budget ID/Year/Version, Owner, Requesting/Beneficiary Unit, Cost Center, Funding Source, Original/Requested/Approved/Revised/Additional, Contingency, FX, VAT, Allocated/Committed/Actual/Available… | Partial: plan_items có budget_code, năm, đơn vị, CAPEX/OPEX, proposed/approved, FX, VAT, revisions | Tách Budget Master khỏi plan_items; thêm version, owner/beneficiary, cost center, funding source, contingency, revised/additional | REQ-MN-005 | Tạo / điều chỉnh có phiên bản; số khả dụng = duyệt − cam kết | Existing (planning) |
+| REQ-MN-007 | 02 | Danh mục gói | plans | Procurement Plan & Package 29 trường | Package ID, Budget ID, Business Justification, các ngày kế hoạch, Go-live… | Partial: plan_items có ngày kế hoạch, PIC, priority | Thực thể Package kế hoạch, ngân sách tổng trước BOM | REQ-MN-006 | Gói có ngân sách tổng khi chưa có BOM | None |
+| REQ-MN-008 | 02 | Chi tiết hạng mục | plans | Line Items 28 trường + Dynamic Fields | OEM, brand, model, SKU, spec, UoM, qty, đơn giá, discount, VAT, FX, contingency, báo giá tham chiếu… | Not started (catalog_items chỉ là danh mục chuẩn) | Bảng plan_package_lines; không cộng trùng cấp gói và hạng mục | REQ-MN-007, Admin Studio Custom Field (PR #3) | AT-MN-06 | None |
+| REQ-MN-009 | 02 | Excel Template & Import, AI Import | import | Template `Vietbank_Annual_Procurement_Planning_Template.xlsx` 8 sheet; Import chuẩn & không chuẩn (Upload → … → Reconcile); Mapping Profile | import_batches, mapping_profiles, source sheet/cell | Not started (có import theo mã ở danh mục) | Xây module import; AI chỉ gợi ý mapping, không tạo số tiền | REQ-MN-006…008; AI provider (PR #2, chưa duyệt) | AT-MN-04, 05: tổng trước/sau khớp, lưu nguồn từng ô | None |
+| REQ-MN-010 | 02 | Plan vs Actual, Forecast, báo cáo | plans, analytics | Sort/Filter/Group/Pivot/Drill-down đa chiều | — | Partial: báo cáo theo đơn vị, plan_payment_schedule | Pivot đa chiều theo cây tổ chức động | REQ-MN-005, 006 | AT-MN-07 | Existing |
+
+### 2.3. Menu 03 YCMS – TTNS/PR
+
+| REQ | Menu | Submenu | Module | Feature | Data Field (chính) | Current Status | Required Change | Dependency | Acceptance Criteria | Test Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| REQ-MN-011 | 03 | 14 submenu | navigation, pr | Submenu theo trạng thái | — | **8 submenu AVAILABLE** (tất cả, mới tiếp nhận, PR chính, PR con, đang xử lý, hoàn thành, quá hạn, tạm dừng/huỷ); 2 PLANNED | Trạng thái "chưa đủ hồ sơ", "chờ phân công", "hoàn thành một phần" cần trường trạng thái tiếp nhận / phân công | REQ-MN-012 H | Mỗi submenu là bộ lọc thật trên API | Passed (filter test) |
+| REQ-MN-012 A–H | 03 | — | pr | Hồ sơ TTNS/PR 8 nhóm trường | Số TTNS ≠ Số PR ≠ Internal ID; Budget/Plan/Package/Project ID; Confidentiality; các vai trò đơn vị; 15 mốc ngày; người duyệt ngân sách ≠ người chấp nhận hồ sơ ≠ người phân công; chi tiết hàng hoá; checklist hồ sơ | Partial: PR có ttns_ref, các ngày TTNS / nhận / đủ hồ sơ / chấp nhận, business_owner, team_lead, checklist + SLA 15 mốc, line items (tên, spec, UoM, qty, đơn giá) | Bổ sung: liên kết TTNS ↔ nhiều PR, Beneficiary/Technical Owner, OEM/brand/model/SKU/license/warranty trên line, các ngày còn thiếu | REQ-MN-005, 006 | AT-MN-08 | Existing (pr, intake-sla) |
+| REQ-MN-013 | 03 | PR chính / PR con | pr | Parent/Child: tách theo nhiều tiêu chí, kế thừa vs riêng, không vượt phạm vi, tiến độ PR chính tự cập nhật | parent_id, source_line_id | Partial: tách PR con theo line, kiểm soát số lượng/ngân sách, PR con kế thừa loại gói | Phân biệt trường kế thừa / riêng trên UI; tiêu chí tách; tự tổng hợp tiến độ PR chính | — | AT-MN-09; AT-MN-31 | Existing |
+
+### 2.4. Menu 04 RFx, Menu 05 TTMS/PO
+
+| REQ | Menu | Submenu | Module | Feature | Data Field (chính) | Current Status | Required Change | Dependency | Acceptance Criteria | Test Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| REQ-MN-014 | 04 | 14 submenu | rfq | Submenu RFx | — | 1 AVAILABLE, 3 PLANNED | — | REQ-MN-015…021 | — | Passed (route check) |
+| REQ-MN-015 | 04 | RFI / khảo sát | rfq | RFx từ PR và RFx độc lập (không cần PR), liên kết PR sau | rfqs.pr_id nullable, purpose | Partial: chỉ RFx từ PR, loại RFQ/RFP | Thêm RFI, RFx độc lập, liên kết PR sau | — | AT-MN-10, 11 | Existing (rfq) |
+| REQ-MN-016–017 | 04 | — | rfq | RFx Master & Item | version, deadlines, criteria, confidentiality; OEM/SKU/compliance | Partial: rfqs, rfq_items | Thêm trường, versioning; không gửi ngân sách nội bộ cho Vendor | — | — | Existing |
+| REQ-MN-018 | 04 | Vendor Invitation | rfq, vendors | Mời Vendor đủ điều kiện theo Category; ẩn danh đối thủ; gửi email từ mailbox Vietbank | — | Partial: mời NCC, email giả lập | Lọc theo Approved Category; quy trình ngoại lệ; không tiết lộ đối thủ (đã đúng: mỗi email riêng) | Mailbox thật (Calvin) | AT-MN-12 | Existing |
+| REQ-MN-019 | 04 | RFx Templates | templates | Template Word/Excel/PDF/Email | — | Not started | Module template dùng chung với TTMS (§28) | Admin Studio (PR #3) | — | None |
+| REQ-MN-020 | 04 | Quotation Tracking | rfq | Báo giá nhiều phiên bản, import Excel/PDF | quotation version, validity… | Partial: 1 báo giá / NCC / RFQ | Phiên bản báo giá + lịch sử đàm phán | — | AT-MN-13 | Existing |
+| REQ-MN-021 | 04 | Comparison & Evaluation | rfq | So sánh nhiều tiêu chí, trọng số, AI không chọn Vendor | — | Partial: so sánh giá, xếp hạng, chọn NCC Maker-Checker | Thêm TCO, trọng số kỹ thuật/thương mại | — | AT-MN-14 | Existing |
+| REQ-MN-022 | 05 | 14 submenu | ttms | Submenu | — | 1 AVAILABLE, 2 PLANNED | — | — | — | Passed (route check) |
+| REQ-MN-023–025 | 05 | — | ttms, contracts | Quan hệ nhiều-nhiều PR ↔ TTMS/PO, 1 PR nhiều TTMS/PO, truy xuất line → PR line → ngân sách. **Calvin chốt 28/11: TTMS và PO là một thực thể (không tách)** | ttms_lines.pr_line_id; contract_lines.ttms_line_id | Partial: TTMS gộp line nhiều PR; một PR tách được sang nhiều TTMS; HĐ từ line TTMS | Hiển thị số lượng đã mua / còn lại theo PR line; chặn mua vượt số lượng. Không tạo thực thể PO riêng | — | AT-MN-15, 16 | Existing (ttms-contract) |
+| REQ-MN-026 | 05 | Savings & Cost Analysis | finance | Savings / Cost Avoidance chuẩn hoá | initial quote, negotiated, approved, actual, contingency | Not started | Dictionary + công thức; tách tiết giảm do đàm phán khỏi giảm phạm vi | REQ-MN-051 | AT-MN-32 | None |
+| REQ-MN-027 | 05 | Approval History | ttms | Ngày + người duyệt từng cấp, HĐQLMS từng thành viên | ttms_approvals | Partial: nội bộ + HĐQLMS 5 ghế, D-13…D-15 | Bổ sung các mốc ngày còn thiếu | — | AT-MN-17 | Existing |
+| REQ-MN-028 | 05 | TTMS Templates | ttms | Sinh Word/PDF, khoá phiên bản | doc_version, locked_at | Partial: khoá nội dung, phiếu trình ký PDF cho PR (chưa cho TTMS) | Template Word, PDF TTMS, watermark | REQ-MN-019 | — | None |
+
+### 2.5. Menu 06 Gói mua sắm, Menu 07 Hợp đồng & Thanh toán, Menu 08 Nhà cung cấp
+
+| REQ | Menu | Submenu | Module | Feature | Data Field (chính) | Current Status | Required Change | Dependency | Acceptance Criteria | Test Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| REQ-MN-029–034 | 06 | 12 submenu, 17 tab | packages | Gói mua sắm là đối tượng tổng hợp, liên kết hồ sơ nguồn, không nhập lại; Tree/Kanban/Gantt; kiểm soát tài chính | procurement_packages + bảng liên kết (plan, PR, TTMS, HĐ) | Not started (chỉ có package_types) | Thực thể mới; tổng hợp từ finance engine; liên kết nhiều-nhiều | REQ-MN-006, 013, 023, 036 | AT-MN-18, 19 | None |
+| REQ-MN-035 | 07 | 24 submenu | contracts | Submenu HĐ + thanh toán | — | 1 AVAILABLE, 2 PLANNED | — | — | — | Passed (route check) |
+| REQ-MN-036 | 07 | Contract Register | contracts | Hợp đồng 7 nhóm trường, loại HĐ, tự động gia hạn | auto_renewal, renewal_term, notice_period, notice_deadline… | Partial: contracts (CONTRACT/APPENDIX/PO, ngày, giá trị, owner, trạng thái) | Thêm loại HĐ cấu hình được, auto-renewal, notice deadline, bảo lãnh, điều khoản | Thread Core (đang làm thanh toán/nghiệm thu) | AT-MN-20, 21 | Existing |
+| REQ-MN-037 | 07 | — | documents | Tài liệu HĐ, preview PDF đã ký, redaction | — | Partial: kho tài liệu, watermark PDF, quyền 3 cấp | Preview trong app, redaction giá | — | AT-MN-22 | Existing (documents) |
+| REQ-MN-038 | 07 | Payment Schedule | payments | Lịch thanh toán chi tiết, ngày đến hạn theo sự kiện | payment_milestones | Partial: milestone % / số tiền / ngày | Payment trigger, due date theo nghiệm thu / hoá đơn | Thread Core | AT-MN-23 | Existing |
+| REQ-MN-039 | 07 | Actual Payment | payments | Thanh toán từng phần; Paid chỉ khi có bằng chứng | payments (CHECK PAID cần actual_date + ref + confirmed_by) | Partial: nhiều giao dịch / mốc; PAID cần xác nhận | Bằng chứng bắt buộc (evidence_document_id), variance days | Thread Core | AT-MN-24 | Existing |
+| REQ-MN-040 | 07 | Cash Flow | payments, analytics | Trạng thái 14 loại, dự báo dòng tiền, Planned vs Actual | — | Partial | Forecast từ lịch thanh toán | REQ-MN-038 | AT-MN-25, 26 | None |
+| REQ-MN-041–042 | 08 | 17 submenu | vendors | Vendor Master 4 nhóm trường, nhiều contact, nhiều người ký / giấy uỷ quyền | vendor_contacts, vendor_signatories | Partial: vendors (mã, tên, MST, loại, trạng thái, 1 contact) | Bảng contact, người ký, uỷ quyền theo thời gian; Vendor Type cấu hình được | — | — | Existing |
+| REQ-MN-043 | 08 | Lịch sử quan hệ | vendors | Tự tổng hợp từ RFx, TTMS, HĐ, thanh toán | — | Not started | View tổng hợp; tách "ngày giao dịch đầu tiên có bằng chứng" và "ngày do người dùng nhập" | REQ-MN-020, 023, 036 | AT-MN-27 | None |
+| REQ-MN-044–045 | 08 | DD, Scorecard | vendors | Due Diligence có nguồn/ngày xác minh; Scorecard cấu hình tiêu chí | vendor_due_diligence, vendor_scorecards | Partial | Tiêu chí / trọng số cấu hình; trạng thái Conditional/Restricted… | — | — | Existing (vendors) |
+
+### 2.6. Yêu cầu chung (§46–§55)
+
+| REQ | Feature | Current Status | Required Change | Dependency | Acceptance Criteria | Test Status |
+|---|---|---|---|---|---|---|
+| REQ-MN-046 | Standard Record Detail Page (header, related records, timeline, audit) | Partial: PR detail có tab; các module khác khác nhau | Widget chi tiết chuẩn dùng chung | — | — | None |
+| REQ-MN-047 | Advanced Table (sort đa cột, group, pivot, ẩn/hiện cột, saved views, export) | Partial: sort, lọc, phân trang, xuất CSV ở báo cáo | Component bảng dùng chung | — | — | None |
+| REQ-MN-048 | Dynamic Field & Form | Partial ở **PR #3** (Admin Studio: Custom Field có phiên bản, backend) | Dùng chung sau khi PR #3 merge | PR #3 | AT-MN-03 | (PR #3: Passed backend) |
+| REQ-MN-049 | Master Data dùng chung | Partial: master/all; **loại đơn vị nay lấy từ DB** | Exchange rate theo ngày, UoM, contract/payment type cấu hình | — | — | Passed (master unit types) |
+| REQ-MN-050 | End-to-end integrity, many-to-many line item, chống trùng | Partial: finance engine (phân bổ Hamilton, không cộng trùng) | Mở rộng cho Package và quan hệ 1 PR nhiều TTMS/PO | — | AT-MN-31, 32 | Existing (finance unit) |
+| REQ-MN-051 | Financial Calculation Dictionary | Not started | Bảng `financial_metrics` + tài liệu; mọi dashboard đọc định nghĩa từ đây | — | — | None |
+| REQ-MN-052 | Security & approval governance | Partial: RBAC 4 tầng, maker-checker, SoD, watermark, redaction một phần; **menu không cấp quyền dữ liệu** | Quyền Print/Download/Share/Export/Configure độc lập ở mọi module | — | AT-MN-33 | Existing (rbac) + Passed (menu) |
+| REQ-MN-053 | AI & Automation | Partial ở PR #2 (retrieval-only; chưa có LLM được duyệt) | Theo Phase của thread AI | Phê duyệt nhà cung cấp AI | AT-MN-34 | (PR #2) |
+| REQ-MN-054 | Gap Analysis + bộ tài liệu | Tài liệu này + cập nhật các tài liệu liên quan | Cập nhật sau mỗi Phase | — | — | — |
+| REQ-MN-055 | 35 Acceptance Tests | Xem mục 3 | — | — | — | — |
+
+## 3. Trạng thái 35 Acceptance Test (§55)
+
+| AT | Nội dung | Trạng thái | Bằng chứng |
+|---|---|---|---|
+| AT-MN-01 | Menu đúng thứ tự yêu cầu | **Passed** | `backend/test/api/navigation-org.test.ts` (2 test), `frontend/test/navigation_test.dart` (sidebar đúng thứ tự, menu dự phòng) |
+| AT-MN-02 | Tạo và điều chỉnh cơ cấu tổ chức | **Passed** | `navigation-org.test.ts` (tạo cây 4 cấp, đổi tên, di chuyển chặn vòng, ngừng / kích hoạt lại, lịch sử, as_of); `navigation_test.dart` (màn hình) |
+| AT-MN-03 | Tạo Dynamic Fields | Ở PR #3 (backend) | Chưa trên nhánh này |
+| AT-MN-04…07 | Excel Template, Import chuẩn/không chuẩn, bóc tách Line Item, phân tích đa chiều | Not started | Phase MN-2 |
+| AT-MN-08, 09 | Tạo PR chính, tạo & phân bổ PR con | Existing test trên main (pr, package-types) | Cần bổ sung trường mới (Phase MN-3) |
+| AT-MN-10, 11 | RFx từ PR, RFx độc lập | 10: Existing; 11: Not started | Phase MN-4 |
+| AT-MN-12…14 | Chọn Vendor đủ điều kiện, nhiều phiên bản báo giá, so sánh | Existing một phần | Phase MN-4 |
+| AT-MN-15…17 | Hợp nhất PR vào TTMS, 1 PR nhiều PO, phê duyệt TTMS | Existing (ttms-contract) | Kiểm lại ở MN-4 (TTMS = PO, không có PO riêng) |
+| AT-MN-18, 19 | Gói mua sắm dự án, truy xuất PR/PO từ gói | Not started | Phase MN-5 |
+| AT-MN-20, 21 | Auto-renewal, Renewal Notice Deadline | Not started | Phase MN-5 |
+| AT-MN-22 | Preview HĐ PDF đã ký | Partial (tải về có watermark) | Phase MN-5 |
+| AT-MN-23…26 | Payment Schedule, thanh toán từng phần, Planned vs Actual, dòng tiền | Existing một phần | Phase MN-5 |
+| AT-MN-27 | Vendor History | Not started | Phase MN-6 |
+| AT-MN-28, 29 | Dashboard Show/Hide, kéo thả | Partial (thêm/xoá widget) | Phase MN-7 |
+| AT-MN-30 | Drill-down đến dữ liệu nguồn | Existing (analytics drill-down) | — |
+| AT-MN-31, 32 | Không tính trùng ngân sách / Savings | 31: Existing (finance unit); 32: Not started | Phase MN-4 |
+| AT-MN-33 | Kiểm tra phân quyền | Existing (rbac) + Passed cho menu/org | Mở rộng mỗi Phase |
+| AT-MN-34 | AI Data Governance | Ở PR #2 | — |
+| AT-MN-35 | Windows, Web, iOS, Android | Web: build OK trước đây; Windows: PR #1; Android/iOS: chưa build | Cần keystore / Apple Developer |
+
+## 4. Master Execution Plan (Dependencies & Critical Path)
+
+```
+MN-1 Menu + Cơ cấu tổ chức (XONG)
+  └─► MN-2 Budget Master + Plan Package + Line Items + Excel Template/Import ──┐
+        └─► MN-3 Nâng cấp PR (TTNS↔PR, trường mở rộng, Parent/Child kế thừa) ─┤
+              └─► MN-4 RFx độc lập + phiên bản báo giá + Dictionary + Savings ─┤
+                    └─► MN-5 Gói mua sắm (tổng hợp) + HĐ auto-renewal + Payment Schedule/Cash Flow
+                          └─► MN-6 Vendor contacts/uỷ quyền/lịch sử + kho tài liệu tập trung
+                                └─► MN-7 Dashboard Tổng quan mới (global filter, kéo thả) + bảng nâng cao
+                                      └─► MN-8 Regression toàn bộ, E2E, build, tài liệu
+```
+
+| Phase | Nội dung | REQ | Phụ thuộc ngoài | Ước lượng |
+|---|---|---|---|---|
+| MN-1 | Menu động 8+10, cấu hình Menu, cơ cấu tổ chức động | 002, 005, một phần 004/011/049 | — | **Xong** |
+| MN-2 | Budget Master có phiên bản, Package kế hoạch, Line Items, Template Excel 8 sheet, Import chuẩn + không chuẩn (rule-based; AI gợi ý mapping khi có provider), Reconcile | 006–010 | Custom Field (PR #3) cho Dynamic Fields theo mảng | Lớn |
+| MN-3 | TTNS ↔ nhiều PR, trường §12 còn thiếu, phân biệt kế thừa / riêng ở PR con, tự cập nhật tiến độ PR chính, submenu còn lại | 011–013 | — | Vừa |
+| MN-4 | RFI + RFx độc lập, phiên bản báo giá, so sánh TCO / trọng số, Financial Calculation Dictionary, Savings / Cost Avoidance, số lượng đã mua / còn lại theo PR line (TTMS = PO) | 014–028, 051 | — | Lớn |
+| MN-5 | Thực thể Gói mua sắm + 17 tab, HĐ auto-renewal + notice deadline, Payment Schedule theo sự kiện, Cash Flow | 029–040 | Phối hợp thread Core (thanh toán / nghiệm thu) | Lớn |
+| MN-6 | Vendor contacts, người ký / uỷ quyền, lịch sử quan hệ tự tổng hợp, kho tài liệu tập trung | 041–045, 037 | — | Vừa |
+| MN-7 | Dashboard Tổng quan theo §3 (global filter, Show/Hide, kéo thả, resize, saved views), Advanced Table, Record Detail chuẩn | 003, 046, 047 | — | Lớn |
+| MN-8 | Regression, E2E trình duyệt, build Web/Windows/Android, cập nhật toàn bộ tài liệu §54 | 054, 055 | Keystore, chứng chỉ | Vừa |
+
+**Critical Path:** MN-2 → MN-3 → MN-4 → MN-5 (dữ liệu ngân sách và liên kết line item là nền cho mọi tổng hợp phía sau). MN-6 và MN-7 có thể chạy song song một phần sau MN-4.
+
+## 5. Quyết định thiết kế Phase MN-1
+
+1. **Không tạo bảng đơn vị mới**: dùng lại `departments` (đã có `parent_id`, `unit_type`) để giữ liên kết với users / PR / kế hoạch; thay CHECK cứng 5 loại bằng khoá ngoại sang `org_unit_types` do Admin quản lý.
+2. **8 menu bắt buộc khoá vị trí và không ẩn được** (đặc tả gọi là "thứ tự bắt buộc"). Admin vẫn đổi tên / icon. Nếu Calvin muốn cho ẩn trong một số trường hợp, chỉ cần bỏ kiểm tra `NAV_LOCKED` cho `is_visible`.
+3. **Menu Gói mua sắm (06) ở trạng thái PLANNED** và bị ẩn với người dùng cho tới khi có thực thể Gói (Phase MN-5), thay vì dựng màn hình rỗng. Vì vậy người dùng hiện thấy 7 trong 8 menu bắt buộc; thứ tự vẫn đúng.
+4. **Hợp nhất** đề xuất 10 "Quản lý công việc" và 11 "SLA & Milestone" thành một menu; SLA / milestone gắn với hồ sơ PR.
+5. **Menu chỉ là lối vào**: quyền dữ liệu vẫn kiểm tra ở API từng module; đổi quyền hiển thị menu không mở thêm dữ liệu.
+6. Quyền mới `nav.configure`, `org.manage` (ADMIN; DIRECTOR và SUPER_ADMIN theo quy tắc toàn quyền đã chốt 27/11). Migration 050 tự cấp cho DB đã có dữ liệu (không phải cấp tay như I-009).
+7. `GET /org/units?as_of=` trả các đơn vị có hiệu lực tại ngày đó theo **cấp trên hiện tại**; lịch sử di chuyển xem ở `/org/units/:id/history`. Tái dựng cây quá khứ đầy đủ để ở Phase MN-7 (báo cáo theo cơ cấu tại thời điểm).
+8. **TTMS và PO là một** (Calvin chốt 28/11/2026): giữ quyết định cũ "TTMS chính là PO". Menu 05 chỉ có một mục TTMS/PO; không dựng module hay bảng PO riêng. Yêu cầu "1 PR nhiều PO" thực hiện bằng nhiều TTMS lấy line từ cùng một PR.

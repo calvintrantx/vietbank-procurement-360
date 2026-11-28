@@ -161,3 +161,20 @@ curl -s -X POST http://localhost:8088/api/v1/prs/<id>/transitions \
   -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -d '{"action":"advance","version":3}'
 ```
+
+## Menu động và Cơ cấu tổ chức (Phase MN-1, migration 050)
+
+| Method | Đường dẫn | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/navigation` | đăng nhập | Cây menu của người dùng: chỉ mục đang hiện, đã triển khai, có quyền. Nhóm không có route chỉ hiện khi còn submenu |
+| GET | `/navigation/config` | `nav.configure` | Toàn bộ menu (kể cả ẩn / PLANNED), danh sách icon, danh sách quyền |
+| PATCH | `/navigation/config/:code` | `nav.configure` | Đổi `label_vi`, `label_en`, `icon`, `permission`, `sort_order`, `is_visible` (bắt buộc `version`). Lỗi: `NAV_LOCKED`, `NAV_RESERVED_ORDER`, `INVALID_ICON`, `INVALID_PERMISSION`, `VERSION_CONFLICT` |
+| POST | `/navigation/config/reorder` | `nav.configure` | `{parent_code, codes[]}`: sắp lại mọi mục không khoá cùng cha (menu cấp 1 bắt đầu từ vị trí 9) |
+| GET | `/org/unit-types` | `master.read` | Loại đơn vị + số đơn vị đang dùng |
+| POST / PATCH | `/org/unit-types[/:code]` | `org.manage` | Thêm / sửa / ngừng loại (chặn ngừng khi còn đơn vị dùng: `UNIT_TYPE_IN_USE`) |
+| GET | `/org/units?as_of=&include_inactive=` | `master.read` | Danh sách phẳng có `path`, `depth`, `user_count` |
+| POST | `/org/units` | `org.manage` | Tạo đơn vị (mã, tên vi/en, loại, cấp trên, ngày hiệu lực, lý do) |
+| PATCH | `/org/units/:id` | `org.manage` | Đổi tên / loại / cấp trên / thứ tự, bắt buộc `version`; chặn vòng `ORG_CYCLE`; ghi lịch sử theo ngày hiệu lực |
+| POST | `/org/units/:id/deactivate`, `/reactivate` | `org.manage` | Ngừng (chặn khi còn đơn vị con / người dùng hoạt động) / kích hoạt lại, cần lý do |
+| GET | `/org/units/:id/history` | `master.read` | Lịch sử CREATE / RENAME / MOVE / RETYPE / UPDATE / DEACTIVATE / REACTIVATE |
+| GET | `/prs?children_only=true` | `pr.read` | (mới) chỉ PR con; `root_only=true` chỉ PR chính / độc lập |

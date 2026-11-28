@@ -4,6 +4,7 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 
 | Bộ kiểm thử | Lệnh | Kết quả |
 |---|---|---|
+| **Nhánh `feature/menu-restructure` (Phase MN-1, 28/11 ~12:30 UTC)** | backend `npx vitest run`; frontend `flutter analyze`, `flutter test` | Backend **244/244 đạt** (23 file; 12 test mới trong `test/api/navigation-org.test.ts`), `tsc` sạch. Flutter **29/29 đạt** (6 test mới trong `test/navigation_test.dart`), analyze sạch. E2E trình duyệt `e2e/menu-restructure.mjs` **13/13 đạt**; nâng cấp DB có dữ liệu bằng migration 050 giữ nguyên dữ liệu. Chi tiết: `docs/test-reports/menu-mn1.md` |
 | Backend (unit + API) | `cd backend && npm test` | **231/231 đạt** (22 file); `tsc` sạch. Chạy lại ngày 28/11 lúc 07:15, gồm thêm tài liệu (quét mã độc, watermark, link hết hạn), giao hàng / nghiệm thu, MFA tắt / đặt lại. Trước đó (02:49): 222/222 |
 | Flutter widget (`app_test`, `screens_test`) | `cd frontend && flutter test` | **23/23 đạt** (28/11 lúc 07:14, thêm Tài liệu, Giao hàng và nghiệm thu, Bảo mật tài khoản). Trước đó 20/20 (chạy lại ngày 28/11, thêm Ma trận phê duyệt, Nhà cung cấp và RFQ; trước đó gồm Nhật ký kiểm toán, quản lý người dùng, Tiếp nhận & SLA, Bàn giao & Khối lượng, tạm dừng SLA) |
 | Phân tích tĩnh Flutter | `flutter analyze` | Không có vấn đề |
@@ -42,7 +43,19 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 - Docker E2E v0.2, hiệu năng, tải, đồng thời, backup/restore, nâng cấp, pentest.
 - Bộ cài Windows / Android / iOS: chưa build. UAT: chưa có.
 
+## Lần chạy 28/11/2026 (chặn thanh toán khi chưa nghiệm thu, trên main đã gộp PR #1 và #2)
+- Backend: `tsc` sạch; 263/263 test (25 file) đạt. Frontend: `flutter analyze` sạch; 29/29 test đạt.
+- Chưa chạy lại Docker E2E; chưa có trình duyệt thử luồng thanh toán trên giao diện.
+
 ## Lần chạy 28/11/2026 (sau khi đổi Approval Matrix sang 9 dải)
 - Backend: `tsc` sạch; 232/232 test (22 file) đạt, gồm test mới cho 9 dải và biên bao gồm.
 - Frontend: `flutter analyze` sạch; 23/23 test đạt.
 - Chưa chạy lại Docker E2E và CI sau thay đổi này (CI sẽ chạy khi push).
+
+## Rà soát PMO/QA 28/11/2026 (chạy lại độc lập, Linux, Node 22, PostgreSQL 16 cục bộ)
+- main 836250d: `npm run typecheck` sạch; `npx vitest run` 232/232 (22 file) đạt.
+- feature/ai-copilot 7998a3b (PR #2): typecheck sạch; 262/262 (25 file) đạt.
+- feature/admin-studio 43be887 (PR #3): typecheck sạch; 263/263 (25 file) đạt.
+- Coverage backend (main cf6faf5): lines 84,76%, statements 79,18%, branches 70,05%, functions 89,77%.
+- `npm audit --omit=dev`: 0 lỗ hổng.
+- **Không chạy lại**: Flutter (không có SDK trong môi trường rà soát), E2E Playwright, Docker E2E, bộ cài Windows/Android. 35 acceptance test Menu (AT-MN-01…35) chưa chạy.

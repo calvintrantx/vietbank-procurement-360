@@ -260,7 +260,7 @@ export async function availableItems(c: DbClient, year: number, departmentId: st
        JOIN departments d ON d.id = $2
        LEFT JOIN users u ON u.id = ci.procurement_pic_id
       WHERE pc.fiscal_year = $1 AND pc.status = 'APPROVED'
-        AND (pci.unit_scope = 'ALL' OR pci.unit_scope = CASE WHEN d.unit_type = 'BU' THEN 'BRANCH' ELSE 'HEAD_OFFICE' END)
+        AND (pci.unit_scope = 'ALL' OR pci.unit_scope = CASE WHEN EXISTS (SELECT 1 FROM org_unit_types ut WHERE ut.code = d.unit_type AND ut.is_branch) THEN 'BRANCH' ELSE 'HEAD_OFFICE' END)
       ORDER BY ci.id, (pci.unit_scope = 'ALL')`, [year, departmentId]);
   return r.rows.sort((a, b) => a.code.localeCompare(b.code));
 }

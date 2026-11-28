@@ -1,10 +1,25 @@
 # PROJECT STATUS: VIETBANK PROCUREMENT 360
 
+## PMO 28/11/2026 (Master Requirements Reconciliation)
+
+- Nguồn sự thật duy nhất cho yêu cầu, task, rủi ro, quyết định, kiểm thử: `pmo/data/*.csv`. Sinh lại toàn bộ báo cáo: `python3 pmo/generate.py` (cần openpyxl, python-docx, matplotlib).
+- Register: **251 yêu cầu** (1 Superseded), trong đó 55 yêu cầu Menu Restructuring `REQ-MN-001…055` (ID cũ R-080…R-133), 16 yêu cầu Verified. WBS 243 task, effort còn lại **811–1674 ngày công** (range, không phải deadline).
+- Báo cáo: pmo/output/ (7 xlsx: Master_Requirements_Register, Project_Master_Tracker, Requirements_Traceability_Matrix, Development_Roadmap, Quality_Assurance_and_Test_Tracker, Risk_and_Issue_Register, Final_Release_Checklist; 2 docx: Project_Status_and_Execution_Plan, Master_Software_Description_and_System_Specification).
+- Lỗi mở: 6 defect (1 High: DEF-002; DEF-001 đã sửa trên main 9b5c86d). Release checklist Must đạt 2/26. Mức hiện tại: **Development In Progress**, chưa Release Candidate.
+- Câu hỏi chờ Calvin: 12 mục (Q-01, Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-13, Q-15), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
+
 **Cập nhật:** 27/11/2026  |  **Phiên bản:** 0.1.0 (v0.2 đang làm, xem mục 0)  |  **Giai đoạn:** 1 xong, 2 xong phần lõi (theo lộ trình 7 giai đoạn)
 
 > Bộ hồ sơ điều hành: `MASTER_REQUIREMENTS.md`, `REQUIREMENTS_MATRIX.csv`, `DEVELOPMENT_BACKLOG.md`, `ISSUE_REGISTER.md`, `TEST_REPORT.md`, `HANDOVER.md`. Mức hiện tại: **Development In Progress**.
 
 > **Chưa sẵn sàng Go-live.** Đây là bản nền tảng chạy được, dùng dữ liệu giả lập và logo tạm.
+
+## 0a. Tái cấu trúc Menu & module (nhánh `feature/menu-restructure`, 28/11)
+
+| Phase | Nội dung | Trạng thái |
+|---|---|---|
+| MN-1 | Menu động (8 menu bắt buộc + 10 menu, 46 submenu), Cấu hình Menu, Cơ cấu tổ chức động | **Xong, đã test** (backend 244/244, Flutter 29/29, E2E trình duyệt 13/13, nâng cấp DB có dữ liệu OK) |
+| MN-2 … MN-8 | Budget/Plan/Line Items/Import › PR › RFx/Savings › Gói/HĐ/Thanh toán › Vendor › Dashboard › Regression/Build | Chưa bắt đầu. Kế hoạch và Gap: `docs/14-menu-restructure-gap-analysis.md` |
 
 ## 0. Tiến độ v0.2 (đang làm, chưa phát hành)
 
@@ -16,8 +31,20 @@
 | Ma trận phân quyền | Đã sinh lại từ mã nguồn: 66 quyền (gồm 4 quyền AI, 3 quyền giao hàng), 19 vai trò |
 | AI Copilot (nhánh `feature/ai-copilot`, 28/11) | Phase 1 + lõi Phase 2 đã lập trình: gateway, KB có phiên bản, AI Search, tra cứu dữ liệu qua Reporting Engine, Admin Console, Monitoring. Backend 253/253 test, Flutter 26/26, E2E trình duyệt 20/20. **Chưa gọi LLM thật** (chưa có provider được duyệt / khoá API), đang chạy chế độ tra cứu KB. Phase 3–5 chưa làm. Xem `docs/10-ai-copilot.md` |
 | Stamp + phiếu trình ký PDF (PR) | Đã làm, đã test backend và xem PDF; chưa cho TTMS |
+| Chặn yêu cầu thanh toán đợt khi mốc chưa nghiệm thu | Đã làm (backend, test, thông báo); chưa thử trên giao diện |
 | Approval Matrix cấu hình, Maker-Checker | Đã làm (backend, UI, test). Mặc định 9 dải theo Calvin 28/11; số cấp mỗi dải giả lập |
 | E2E (Docker) và bộ cài Windows / Android / iOS | Chưa chạy lại / chưa build |
+
+## 0b. Administration Studio, Phase A (nhánh `feature/admin-studio`, PR nháp, chưa merge)
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Gap Analysis 35 yêu cầu chiến lược R-045…R-079 (`docs/11`), lộ trình kiến trúc (`docs/12`), ADR-001…004 | Đã viết; ADR-001 (giữ Modular Monolith) **Calvin đã chấp thuận 28/11** |
+| Nền tảng cấu hình có quản trị (Maker › Checker › Approver, phiên bản, hiệu lực, rollback, xuất/nhập) | Đã triển khai + đã kiểm thử (backend) |
+| Expression Engine an toàn (không eval), Custom Field 16 loại, Automation WHEN-IF-THEN qua outbox, Workflow định nghĩa + mô phỏng | Đã triển khai + đã kiểm thử (backend); Workflow **chưa điều khiển hồ sơ thật** |
+| Giao diện Studio (Phase B) | Đã làm: danh sách, tạo, vòng đời phiên bản, giám sát Automation, Formula tester. Flutter 35/35, E2E 20/20 (1 lần 19/20, xem báo cáo). Trình soạn trực quan (form / canvas) chưa làm, hiện sửa JSON |
+| Kiểm thử | **261/261 test backend đạt** (25 file, 31 test mới), `tsc` sạch. Chi tiết: `docs/test-reports/admin-studio-phase-a.md` |
+| Ma trận phân quyền | Sinh lại: 66 quyền, 20 vai trò (thêm BUSINESS_ADMIN), 25 cặp SoD |
 
 ## 1. Đã hoàn thành và đã kiểm thử
 
@@ -92,6 +119,7 @@ Mã nguồn Flutter là một codebase cho cả 4 nền tảng, và tên ứng d
 | 3 | Rate limit lưu trong bộ nhớ của 1 instance API | Không chính xác khi chạy nhiều instance | Dùng Redis khi mở rộng |
 | 4 | Token chỉ giữ trong bộ nhớ trình duyệt | Tải lại trang phải đăng nhập lại | Giai đoạn 2/6: cookie HttpOnly (Web), Keychain/Keystore (mobile) |
 | 5 | Chưa có kho mã nguồn (Git remote) | Khó cộng tác và theo dõi phiên bản | Gắn repo GitHub/GitLab nội bộ |
+| 6 | DB đã có dữ liệu không tự nhận quyền `config.*` mới | Quản lý / Admin không thấy Studio | Cấp quyền qua quản trị vai trò hoặc script khi triển khai Phase A |
 
 ## 6. Việc tiếp theo đề xuất
 
