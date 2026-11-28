@@ -39,6 +39,8 @@ class _PrListScreenState extends State<PrListScreen> {
   bool _overdue = false;
   bool _mine = false;
   bool _active = false;
+  /// Lọc theo cấp PR (từ submenu): 'root' = PR chính / độc lập, 'child' = PR con.
+  String? _level;
   int _page = 1;
   final int _pageSize = 20;
   List<Map<String, dynamic>>? _items;
@@ -67,6 +69,7 @@ class _PrListScreenState extends State<PrListScreen> {
     _overdue = q['overdue'] == 'true';
     _mine = q['mine'] == 'true';
     _active = q['active'] == 'true';
+    _level = q['children_only'] == 'true' ? 'child' : (q['root_only'] == 'true' ? 'root' : null);
     _priority = null;
     _page = 1;
   }
@@ -92,6 +95,8 @@ class _PrListScreenState extends State<PrListScreen> {
           if (_overdue) 'overdue': 'true',
           if (_mine) 'mine': 'true',
           if (_active) 'active': 'true',
+          if (_level == 'root') 'root_only': 'true',
+          if (_level == 'child') 'children_only': 'true',
           'page': _page,
           'page_size': _pageSize,
           'sort': 'deadline',
@@ -121,7 +126,10 @@ class _PrListScreenState extends State<PrListScreen> {
           Row(
             children: [
               Expanded(
-                child: Text(context.tr('nav.prs'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                child: Text(
+                  _level == null ? context.tr('nav.prs') : context.tr('pr.level.$_level'),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
               if (user.can('pr.create'))
                 FilledButton.icon(onPressed: () => context.go('/prs/new'), icon: const Icon(Icons.add), label: Text(context.tr('pr.new'))),

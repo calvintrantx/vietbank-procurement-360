@@ -77,6 +77,9 @@ export const PERMISSIONS: PermissionDef[] = [
   { code: 'dashboard.manage', module: 'dashboard', action: 'manage', description: 'Sửa cấu hình dashboard mẫu của hệ thống' },
   { code: 'report.export', module: 'report', action: 'export', description: 'Xuất dữ liệu báo cáo / dashboard ra file (có ghi nhật ký)' },
   { code: 'kpi.approve', module: 'kpi', action: 'approve', description: 'Duyệt / trả lại kết quả KPI (khác người trình và người được đánh giá)' },
+  // Tái cấu trúc Menu & cơ cấu tổ chức động (REQ-MN-002, REQ-MN-005; migration 050)
+  { code: 'nav.configure', module: 'nav', action: 'configure', description: 'Cấu hình Menu / Submenu: tên, icon, thứ tự, quyền, Show/Hide (trong phạm vi cho phép)' },
+  { code: 'org.manage', module: 'org', action: 'manage', description: 'Tạo / đổi tên / di chuyển / ngừng đơn vị và loại đơn vị trong cơ cấu tổ chức' },
 ];
 
 export interface RoleDef { code: string; name_vi: string; name_en: string; description: string; permissions: Record<string, Scope> }
@@ -183,6 +186,7 @@ export const ROLES: RoleDef[] = [
     code: 'ADMIN', name_vi: 'Quản trị hệ thống', name_en: 'System Administrator', description: 'Tài khoản, kỹ thuật, cấu hình. Không đọc hồ sơ mật, không phê duyệt, không xem tài chính',
     permissions: {
       'user.read': 'all', 'user.manage': 'all', 'role.manage': 'all', 'master.read': 'all', 'master.manage': 'all', 'notification.manage': 'all',
+      'nav.configure': 'all', 'org.manage': 'all',
     },
   },
   {

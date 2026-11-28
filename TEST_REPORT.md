@@ -4,6 +4,7 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 
 | Bộ kiểm thử | Lệnh | Kết quả |
 |---|---|---|
+| **Nhánh `feature/menu-restructure` (Phase MN-1, 28/11 ~12:30 UTC)** | backend `npx vitest run`; frontend `flutter analyze`, `flutter test` | Backend **244/244 đạt** (23 file; 12 test mới trong `test/api/navigation-org.test.ts`), `tsc` sạch. Flutter **29/29 đạt** (6 test mới trong `test/navigation_test.dart`), analyze sạch. E2E trình duyệt `e2e/menu-restructure.mjs` **13/13 đạt**; nâng cấp DB có dữ liệu bằng migration 050 giữ nguyên dữ liệu. Chi tiết: `docs/test-reports/menu-mn1.md` |
 | Backend (unit + API) | `cd backend && npm test` | **231/231 đạt** (22 file); `tsc` sạch. Chạy lại ngày 28/11 lúc 07:15, gồm thêm tài liệu (quét mã độc, watermark, link hết hạn), giao hàng / nghiệm thu, MFA tắt / đặt lại. Trước đó (02:49): 222/222 |
 | Flutter widget (`app_test`, `screens_test`) | `cd frontend && flutter test` | **23/23 đạt** (28/11 lúc 07:14, thêm Tài liệu, Giao hàng và nghiệm thu, Bảo mật tài khoản). Trước đó 20/20 (chạy lại ngày 28/11, thêm Ma trận phê duyệt, Nhà cung cấp và RFQ; trước đó gồm Nhật ký kiểm toán, quản lý người dùng, Tiếp nhận & SLA, Bàn giao & Khối lượng, tạm dừng SLA) |
 | Phân tích tĩnh Flutter | `flutter analyze` | Không có vấn đề |

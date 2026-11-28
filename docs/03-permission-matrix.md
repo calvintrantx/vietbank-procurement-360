@@ -93,6 +93,8 @@
 | `dashboard.manage` | Sửa cấu hình dashboard mẫu của hệ thống | ALL | ALL | ALL | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — |
 | `report.export` | Xuất dữ liệu báo cáo / dashboard ra file (có ghi nhật ký) | ALL | ALL | ALL | ALL | — | ALL | ALL | ALL | — | — | — | — | ALL | ALL | — | — | — | — | — |
 | `kpi.approve` | Duyệt / trả lại kết quả KPI (khác người trình và người được đánh giá) | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `nav.configure` | Cấu hình Menu / Submenu: tên, icon, thứ tự, quyền, Show/Hide (trong phạm vi cho phép) | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
+| `org.manage` | Tạo / đổi tên / di chuyển / ngừng đơn vị và loại đơn vị trong cơ cấu tổ chức | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
 
 ## 4. Danh sách vai trò
 

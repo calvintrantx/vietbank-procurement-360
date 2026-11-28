@@ -26,6 +26,8 @@ import 'screens/splash_screen.dart';
 import 'screens/task_screens.dart';
 import 'screens/security_screen.dart';
 import 'screens/users_about_screens.dart';
+import 'screens/menu_config_screen.dart';
+import 'screens/org_structure_screen.dart';
 import 'widgets/app_shell.dart';
 
 void main() {
@@ -70,7 +72,7 @@ class _VbpAppState extends State<VbpApp> {
         GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
         GoRoute(path: '/change-password', builder: (_, _) => const ChangePasswordScreen()),
         ShellRoute(
-          builder: (context, state, child) => AppShell(location: state.matchedLocation, child: child),
+          builder: (context, state, child) => AppShell(location: state.uri.toString(), child: child),
           routes: [
             GoRoute(path: '/dashboard', builder: (_, _) => const DashboardScreen()),
             GoRoute(
@@ -116,6 +118,8 @@ class _VbpAppState extends State<VbpApp> {
             GoRoute(path: '/users', builder: (_, _) => const UsersScreen()),
             GoRoute(path: '/security', builder: (_, _) => const SecurityScreen()),
             GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),
+            GoRoute(path: '/admin/menus', builder: (_, _) => const MenuConfigScreen()),
+            GoRoute(path: '/org-structure', builder: (_, _) => const OrgStructureScreen()),
           ],
         ),
       ],

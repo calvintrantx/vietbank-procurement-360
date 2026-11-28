@@ -43,6 +43,7 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 11. Font Be Vietnam Pro không có glyph mũi tên / emoji: dùng "›" hoặc icon Material.
 12. Cập nhật `CHANGELOG.md` và `PROJECT_STATUS.md` sau mỗi thay đổi đáng kể.
 13. **Dashboard / báo cáo:** chỉ số mới khai báo trong `backend/src/modules/analytics/datasets.ts` (kèm định nghĩa, công thức, đơn vị; chỉ số tiền đặt `financial`), dùng lại điều kiện phạm vi của module gốc; không nhận SQL từ client. Sau khi sửa, sinh lại tài liệu: `cd backend && npx tsx scripts/gen-analytics-doc.ts > ../docs/09-dashboards-reporting.md`.
+14. **Menu:** menu lấy từ bảng `nav_menus` (API `/navigation`). Màn hình mới phải thêm dòng `nav_menus` bằng migration (dải 050–069 cho luồng tái cấu trúc menu) và route trong `frontend/lib/main.dart`. 8 menu đầu (`is_locked`) không đổi thứ tự. Mục chưa triển khai để `availability = 'PLANNED'` (bị ẩn với người dùng). Icon mới thêm cả vào `NAV_ICONS` (backend) và `frontend/lib/widgets/nav_icons.dart`.
 
 ## Cấu trúc backend
 

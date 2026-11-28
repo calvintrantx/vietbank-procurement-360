@@ -4,6 +4,15 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Tái cấu trúc Menu và Cơ cấu tổ chức động, Phase MN-1 (28/11, nhánh `feature/menu-restructure`)
+- Đặc tả "Master Menu Restructuring" của Calvin (56 mục), mã REQ-MN-002…055 / R-080…R-133 / AT-MN-01…35 (thống nhất với thread PMO). Gap Analysis, Menu Catalogue và Master Execution Plan: `docs/14-menu-restructure-gap-analysis.md`.
+- Migration **050**: bảng `nav_menus` (18 menu + 46 submenu; 8 menu đầu theo thứ tự bắt buộc, khoá vị trí, không ẩn được; mục chưa triển khai đánh dấu PLANNED và không hiện với người dùng), `org_unit_types` (12 loại mặc định: Khối, Trung tâm, Phòng, Bộ phận, Văn phòng HĐQT, Văn phòng TGĐ, Ban, Ban Dự án, Dự án, Chi nhánh, Đơn vị kinh doanh, Đơn vị khác; Admin thêm được), `departments` thêm ngày hiệu lực + version, `org_unit_history`. Bỏ CHECK cứng 5 loại đơn vị (thay bằng khoá ngoại). Không xoá dữ liệu.
+- API mới: `GET /navigation` (menu theo quyền), `GET/PATCH /navigation/config`, `POST /navigation/config/reorder`; `/org/unit-types`, `/org/units` (cây, `as_of`), tạo / sửa / di chuyển (chặn vòng) / ngừng / kích hoạt lại, `/org/units/:id/history`. PR: bộ lọc `children_only`. `master/all` trả `unit_types` từ DB.
+- Quyền mới `nav.configure`, `org.manage` (64 quyền). Migration tự cấp cho ADMIN, DIRECTOR, SUPER_ADMIN trên DB đã có dữ liệu.
+- Phạm vi danh mục mua sắm theo chi nhánh dùng cờ `org_unit_types.is_branch` (trước đây so cứng `unit_type = 'BU'`).
+- Giao diện: sidebar dựng từ `/navigation` (nhóm mở rộng có submenu, tô sáng submenu đang mở, menu dự phòng khi API lỗi), màn hình **Cấu hình Menu** (`/admin/menus`) và **Cơ cấu tổ chức** (`/org-structure`), danh sách PR chính / PR con.
+- Test: 12 test API mới, 6 test Flutter mới, E2E `e2e/menu-restructure.mjs` (13 kiểm tra). Toàn bộ: backend 244/244, Flutter 29/29, E2E 13/13.
+
 ### Approval Matrix 9 dải, bỏ chờ Pháp chế (28/11)
 - Ma trận PR mặc định mới (chỉ nạp khi bảng trống): 9 dải ≤50tr, ≤100tr, ≤200tr, ≤300tr, ≤500tr, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ với 1,1,2,2,2,2,3,4,5 cấp (số cấp là giả lập). **Đổi quy tắc biên**: dải là "≤ ngưỡng" (bao gồm), trước đây loại trừ ngưỡng trên. Cơ sở dữ liệu đã có ma trận cũ giữ nguyên, đổi qua màn hình cấu hình.
 - Test cập nhật: unit biên bao gồm, test seed 9 dải, test thêm cấp ở dải >2 tỷ, test PR đổi ngân sách 1,5 tỷ để còn 3 cấp.
