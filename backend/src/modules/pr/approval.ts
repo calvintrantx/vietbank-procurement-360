@@ -18,8 +18,11 @@ export interface ApprovalStep { step_no: number; required_role_code: string; lev
 /** Chọn các bước phê duyệt theo loại PR và giá trị (VND). Ưu tiên cấu hình riêng cho loại PR, nếu không có thì dùng cấu hình chung (pr_type NULL). */
 export function selectApprovalSteps(rows: MatrixRow[], prType: string, amountVnd: string): ApprovalStep[] {
   const amount = BigInt(amountVnd.split('.')[0]);
-  const inRange = (r: MatrixRow) =>
-    BigInt(r.min_amount_vnd.split('.')[0]) <= amount && (r.max_amount_vnd === null || amount < BigInt(r.max_amount_vnd.split('.')[0]));
+  // Dải "≤ max": giá trị đúng bằng ngưỡng thuộc dải thấp hơn (VD 50 triệu thuộc dải ≤ 50 triệu). Dải đầu (min = 0) gồm cả 0.
+  const inRange = (r: MatrixRow) => {
+    const min = BigInt(r.min_amount_vnd.split('.')[0]);
+    return (amount > min || min === 0n) && (r.max_amount_vnd === null || amount <= BigInt(r.max_amount_vnd.split('.')[0]));
+  };
   const specific = rows.filter((r) => r.pr_type === prType && inRange(r));
   const chosen = specific.length ? specific : rows.filter((r) => r.pr_type === null && inRange(r));
   if (!chosen.length) {

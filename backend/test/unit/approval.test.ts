@@ -12,11 +12,12 @@ const matrix: MatrixRow[] = [
 ];
 
 describe('Approval matrix', () => {
-  it('selects steps by amount with exclusive upper bound', () => {
-    expect(selectApprovalSteps(matrix, 'it', '99999999').map((s) => s.required_role_code)).toEqual(['MANAGER']);
-    expect(selectApprovalSteps(matrix, 'it', '100000000').map((s) => s.required_role_code)).toEqual(['MANAGER', 'DIRECTOR']);
-    expect(selectApprovalSteps(matrix, 'it', '999999999').length).toBe(2);
-    expect(selectApprovalSteps(matrix, 'goods', '1000000000').map((s) => s.required_role_code)).toEqual(['MANAGER', 'DIRECTOR', 'COMMITTEE']);
+  it('selects steps by amount with inclusive upper bound (≤ max)', () => {
+    expect(selectApprovalSteps(matrix, 'it', '0').map((s) => s.required_role_code)).toEqual(['MANAGER']);
+    expect(selectApprovalSteps(matrix, 'it', '100000000').map((s) => s.required_role_code)).toEqual(['MANAGER']);
+    expect(selectApprovalSteps(matrix, 'it', '100000001').map((s) => s.required_role_code)).toEqual(['MANAGER', 'DIRECTOR']);
+    expect(selectApprovalSteps(matrix, 'it', '1000000000').length).toBe(2);
+    expect(selectApprovalSteps(matrix, 'goods', '1000000001').map((s) => s.required_role_code)).toEqual(['MANAGER', 'DIRECTOR', 'COMMITTEE']);
   });
 
   it('handles very large amounts without float errors (BigInt)', () => {
