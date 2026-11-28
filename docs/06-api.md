@@ -74,6 +74,24 @@
 | POST | `/:id/due-diligence` | `vendor.manage` | Ghi nhận thẩm định (`LEGAL`, `FINANCIAL`, `TAX`, `REFERENCE`, `SECURITY`, `OTHER`; kết quả `PASS` / `CONDITIONAL` / `FAIL`) |
 | POST | `/:id/scorecards` | `vendor.manage` | Chấm điểm theo kỳ `YYYY-Qn` / `Hn` / `FY`, 5 tiêu chí thang 1 đến 5, tổng trên 100 (30/25/20/15/10); trùng kỳ trả 409 |
 
+### RFQ / RFP `/api/v1/rfqs`
+
+Phạm vi theo quyền xem PR của hồ sơ gốc (ngoài phạm vi: 404). Mọi thao tác ghi đều có audit `rfq.*`.
+
+| Method | Đường dẫn | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/` | `rfq.read` | Danh sách (lọc `pr_id`, `status`) |
+| GET | `/:id` | `rfq.read` | Chi tiết: hạng mục, NCC được mời, bảng so sánh, `can_manage`, `can_award` |
+| POST | `/` | `rfq.manage` | Tạo theo `pr_id`; hạng mục lấy từ dòng PR (hoặc 1 hạng mục trọn gói); `vendor_ids` tuỳ chọn |
+| POST | `/:id/invitations` | `rfq.manage` | Mời NCC (chỉ `ACTIVE`; danh sách đen: 422 `VENDOR_NOT_ACTIVE`) |
+| POST | `/:id/issue` | `rfq.manage` | DRAFT › ISSUED (cần ít nhất 1 NCC) |
+| POST | `/:id/quotes` | `rfq.manage` | Ghi nhận báo giá của NCC được mời (phải báo đủ mọi hạng mục, mỗi NCC một báo giá; tổng tính bằng numeric, VAT theo `vat_rate`) |
+| GET | `/:id/comparison` | `rfq.read` | So sánh: giá thấp nhất từng hạng mục, tổng, xếp hạng, chênh lệch % so với giá thấp nhất, cờ `fewer_than_three` |
+| POST | `/:id/close` | `rfq.manage` | ISSUED › CLOSED (cần ít nhất 1 báo giá) |
+| POST | `/:id/award` | `rfq.award` | CLOSED › AWARDED. Người tạo RFQ không được tự chọn (403 `SOD_VIOLATION`). Cần `reason` ≥ 10 ký tự nếu không chọn giá thấp nhất hoặc có dưới 3 báo giá (422 `AWARD_REASON_REQUIRED`) |
+| GET | `/:id/ttms-draft` | `rfq.read` | Dữ liệu điền sẵn cho `POST /ttms` (dòng PR hoặc `pr_id` + giá NCC đã chọn) |
+| POST | `/:id/cancel` | `rfq.manage` | Huỷ (cần lý do; không huỷ khi đã chọn NCC) |
+
 ### PR `/api/v1/prs`
 | Method | Đường dẫn | Quyền | Mô tả |
 |---|---|---|---|

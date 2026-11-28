@@ -25,6 +25,7 @@ import notificationRoutes from './modules/notifications/routes.js';
 import kpiRoutes from './modules/kpi/routes.js';
 import analyticsRoutes from './modules/analytics/routes.js';
 import vendorRoutes from './modules/vendors/routes.js';
+import rfqRoutes from './modules/rfq/routes.js';
 import ttmsRoutes from './modules/ttms/routes.js';
 import contractRoutes from './modules/contracts/routes.js';
 import documentRoutes from './modules/documents/routes.js';
@@ -162,6 +163,7 @@ export async function buildApp(config: AppConfig, db: pg.Pool): Promise<FastifyI
     await api.register(kpiRoutes, { prefix: '/kpi' });
     await api.register(analyticsRoutes, { prefix: '/analytics' });
     await api.register(vendorRoutes, { prefix: '/vendors' });
+    await api.register(rfqRoutes, { prefix: '/rfqs' });
     await api.register(ttmsRoutes, { prefix: '/ttms' });
     await api.register(contractRoutes, { prefix: '/contracts' });
     await api.register(documentRoutes, { prefix: '/documents' });

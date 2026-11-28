@@ -12,6 +12,7 @@ import 'package:vietbank_procurement_360/screens/contract_screens.dart';
 import 'package:vietbank_procurement_360/screens/package_screens.dart';
 import 'package:vietbank_procurement_360/screens/plan_screens.dart';
 import 'package:vietbank_procurement_360/screens/ttms_screens.dart';
+import 'package:vietbank_procurement_360/screens/rfq_screens.dart';
 import 'package:vietbank_procurement_360/screens/users_about_screens.dart';
 import 'package:vietbank_procurement_360/screens/vendor_screens.dart';
 import 'package:vietbank_procurement_360/widgets/approval_matrix_tab.dart';
@@ -584,5 +585,52 @@ void main() {
     await tester.pumpAndSettle();
     final body = rw.where('POST', '/vendors/v1/scorecards').single.$3!;
     expect(body, {'period': '2026-Q4', 'quality': 3, 'delivery': 3, 'price': 3, 'service': 3, 'compliance': 3});
+  });
+  testWidgets('RFQ detail: comparison shows ranks; award button only for an eligible user; quote form blocks submit without a vendor', (tester) async {
+    Map<String, Object?> rfq({required String status, required bool canAward}) => {
+      'id': 'r1', 'code': 'RFQ-2026-0001', 'kind': 'RFQ', 'title': 'RFQ thiết bị', 'status': status, 'currency': 'VND', 'pr_code': 'PR-2026-0001', 'pr_title': 'Mua thiết bị',
+      'due_date': null, 'awarded_vendor_id': null, 'award_reason': null, 'can_manage': true, 'can_award': canAward,
+      'items': [{'id': 'i1', 'line_no': 1, 'description': 'Máy chủ', 'uom': 'cái', 'quantity': '2.000'}],
+      'invitations': [
+        {'vendor_id': 'v1', 'vendor_code': 'NCC-1', 'vendor_name': 'An', 'vendor_status': 'ACTIVE', 'has_quote': true},
+        {'vendor_id': 'v2', 'vendor_code': 'NCC-2', 'vendor_name': 'Bình', 'vendor_status': 'ACTIVE', 'has_quote': true},
+        {'vendor_id': 'v3', 'vendor_code': 'NCC-3', 'vendor_name': 'Chi', 'vendor_status': 'ACTIVE', 'has_quote': false},
+      ],
+      'comparison': {
+        'quote_count': 2, 'fewer_than_three': true, 'lowest_vendor_id': 'v2',
+        'quotes': [
+          {'vendor_id': 'v2', 'vendor_code': 'NCC-2', 'vendor_name': 'Bình', 'vat_rate': '10.000', 'amount_before_vat': '190000000.00', 'vat_amount': '19000000.00', 'total_amount': '209000000.00', 'delivery_days': 30, 'rank': 1, 'delta_pct': '0.00'},
+          {'vendor_id': 'v1', 'vendor_code': 'NCC-1', 'vendor_name': 'An', 'vat_rate': '10.000', 'amount_before_vat': '200000000.00', 'vat_amount': '20000000.00', 'total_amount': '220000000.00', 'delivery_days': null, 'rank': 2, 'delta_pct': '5.26'},
+        ],
+        'items': [{'id': 'i1', 'line_no': 1, 'description': 'Máy chủ', 'uom': 'cái', 'quantity': '2.000', 'prices': [
+          {'vendor_id': 'v2', 'unit_price': '95000000.00', 'amount': '190000000.00', 'is_lowest': true},
+          {'vendor_id': 'v1', 'unit_price': '100000000.00', 'amount': '200000000.00', 'is_lowest': false},
+        ]}],
+      },
+    };
+    final f1 = Fake({'GET /rfqs/r1': (_, _) => rfq(status: 'CLOSED', canAward: false)});
+    await pumpScreen(tester, stateFor(f1, ['rfq.read', 'rfq.manage']), const RfqDetailScreen(id: 'r1'));
+    expect(find.textContaining('dưới 3 báo giá'), findsOneWidget);
+    expect(find.textContaining('#2 (+5.26%)'), findsOneWidget);
+    expect(find.byKey(const Key('rfq-award')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    final f2 = Fake({'GET /rfqs/r1': (_, _) => rfq(status: 'CLOSED', canAward: true), 'POST /rfqs/r1/award': (_, _) => {'id': 'r1', 'status': 'AWARDED'}});
+    await pumpScreen(tester, stateFor(f2, ['rfq.read', 'rfq.manage', 'rfq.award']), const RfqDetailScreen(id: 'r1'));
+    expect(find.byKey(const Key('rfq-award')), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    final f3 = Fake({'GET /rfqs/r1': (_, _) => rfq(status: 'ISSUED', canAward: false), 'POST /rfqs/r1/quotes': (_, _) => {}});
+    await pumpScreen(tester, stateFor(f3, ['rfq.read', 'rfq.manage']), const RfqDetailScreen(id: 'r1'));
+    await tester.tap(find.byKey(const Key('rfq-quote')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, '1. Máy chủ (2.000 cái) *'), '98000000');
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    final posted = f3.where('POST', '/rfqs/r1/quotes');
+    // chưa chọn nhà cung cấp: form phải chặn gửi (trường bắt buộc)
+    expect(posted, isEmpty);
   });
 }

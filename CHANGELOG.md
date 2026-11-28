@@ -4,6 +4,10 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### RFQ / RFP (28/11)
+- Migration 012; 3 quyền mới `rfq.read`, `rfq.manage`, `rfq.award` (tổng 59 quyền). Luồng: tạo theo PR › mời NCC (chặn danh sách đen) › phát hành › ghi nhận báo giá › đóng › so sánh giá › chọn NCC (Maker-Checker, lý do khi không chọn giá thấp nhất hoặc dưới 3 báo giá) › tạo TTMS nháp từ RFQ.
+- Màn hình RFQ / RFP (danh sách, chi tiết, bảng so sánh). Báo giá do Phòng Mua sắm nhập thay NCC; cổng NCC tự nộp báo giá chưa làm.
+
 ### Nhà cung cấp (28/11)
 - Migration 011; API chi tiết NCC, thẩm định (Due Diligence), chấm điểm Scorecard (trọng số 30/25/20/15/10); màn hình **Nhà cung cấp** (danh sách, thêm, chi tiết, đổi trạng thái / danh sách đen có lý do). Có test backend và widget.
 
@@ -38,7 +42,7 @@
 - Thông báo: chuông, hộp thư, đánh dấu đã đọc, tạo task từ thông báo.
 - Backend: drill-down nhận thêm `measure` để chỉ liệt kê đúng bản ghi được chỉ số đó đếm.
 - Vai trò mới SUPER_ADMIN (toàn quyền, không được gán cùng AUDITOR); Giám đốc có toàn bộ quyền ALL.
-- Ma trận phân quyền (`docs/03-permission-matrix.md`) sinh lại: 56 quyền, 19 vai trò.
+- Ma trận phân quyền (`docs/03-permission-matrix.md`) sinh lại: 59 quyền, 19 vai trò.
 - Test xác nhận một TTMS / PO gộp được dòng hàng của nhiều PR và PR con.
 - Gói mua sắm tuỳ chỉnh, áp dụng cho Hàng hoá, Thiết bị hạ tầng, Tư vấn, Dịch vụ, Dự án, Sự kiện, Giải pháp, Xây dựng, Cải tạo / sửa chữa, Khai trương... (migration 009, `/api/v1/master/package-types`): `ITEMIZED` (có đơn giá), `LUMP_SUM` (trọn gói), `MIXED` (Gói mua sắm Dự án); 10 loại mặc định (6 loại tổng hợp là `MIXED`); gắn vào PR, PR con kế thừa, lọc danh sách PR theo loại gói; đổi cách tính giá bị chặn khi đã có PR dùng; mọi thay đổi ghi audit.
 - TTMS / PO cho PR dạng gói không có đơn giá từng hạng mục: dòng TTMS tham chiếu `pr_id` (thay cho `pr_line_id`), giá trị kiểm theo tổng ngân sách PR / PR con; tự tạo dòng "gói" (SL 1) có ghi audit. PR đã có dòng hàng thì phải chọn dòng (`PR_HAS_LINES`).

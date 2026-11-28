@@ -19,6 +19,7 @@ const _items = [
   _NavItem('/dashboard', Icons.space_dashboard_outlined, 'nav.dashboard', 'dashboard.read'),
   _NavItem('/prs', Icons.receipt_long_outlined, 'nav.prs', 'pr.read'),
   _NavItem('/plans', Icons.account_balance_wallet_outlined, 'nav.plans', 'plan.read'),
+  _NavItem('/rfqs', Icons.request_quote_outlined, 'nav.rfq', 'rfq.read'),
   _NavItem('/ttms', Icons.description_outlined, 'nav.ttms', 'ttms.read'),
   _NavItem('/contracts', Icons.handshake_outlined, 'nav.contracts', 'contract.read'),
   _NavItem('/tasks', Icons.task_alt_outlined, 'nav.tasks', 'task.read'),

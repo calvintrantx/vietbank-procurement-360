@@ -68,6 +68,9 @@
 | `ttms.update` | Sửa TTMS khi chưa khoá, trình duyệt | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `ttms.approve` | Review/duyệt TTMS cấp nội bộ Phòng Mua sắm | ALL | ALL | ALL | TEAM | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `ttms.committee` | Phê duyệt TTMS cấp HĐQLMS | ALL | ALL | — | — | — | — | — | — | — | ALL | ALL | ALL | — | — | — | — | — | — | — |
+| `rfq.read` | Xem RFQ/RFP, báo giá, so sánh giá (theo phạm vi PR) | ALL | ALL | ALL | TEAM | OWN | ALL | — | — | — | — | — | — | — | ALL | — | — | — | — | — |
+| `rfq.manage` | Tạo RFQ/RFP, mời NCC, ghi nhận báo giá | ALL | ALL | ALL | TEAM | OWN | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `rfq.award` | Chọn nhà cung cấp trúng (khác người tạo RFQ) | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `vendor.read` | Xem nhà cung cấp | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | — | — | — | ALL | — |
 | `vendor.manage` | Thêm/sửa nhà cung cấp | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `contract.read` | Xem hợp đồng / phụ lục / PO | ALL | ALL | ALL | TEAM | OWN | ALL | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | — | — | — | ALL | OWN |

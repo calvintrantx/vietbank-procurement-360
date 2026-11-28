@@ -13,6 +13,7 @@ import 'screens/change_password_screen.dart';
 import 'screens/contract_screens.dart';
 import 'screens/kpi_screens.dart';
 import 'screens/package_screens.dart';
+import 'screens/rfq_screens.dart';
 import 'screens/vendor_screens.dart';
 import 'screens/plan_screens.dart';
 import 'screens/ttms_screens.dart';
@@ -106,6 +107,8 @@ class _VbpAppState extends State<VbpApp> {
             GoRoute(path: '/ttms', builder: (_, _) => const TtmsListScreen()),
             GoRoute(path: '/contracts', builder: (_, _) => const ContractsScreen()),
             GoRoute(path: '/assignments', builder: (_, _) => const AssignmentsScreen()),
+            GoRoute(path: '/rfqs', builder: (_, _) => const RfqListScreen()),
+            GoRoute(path: '/rfqs/:id', builder: (_, s) => RfqDetailScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
             GoRoute(path: '/vendors', builder: (_, _) => const VendorsScreen()),
             GoRoute(path: '/packages', builder: (_, _) => const PackageTypesScreen()),
             GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),

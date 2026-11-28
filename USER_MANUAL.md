@@ -13,6 +13,15 @@ Trạng thái: **sơ bộ**, chỉ mô tả các màn hình đã có. Chưa qua 
 
 Chưa có màn hình: tiếp nhận PR/SLA, bàn giao, quản trị người dùng đầy đủ, RFQ, tài liệu, nghiệm thu.
 
+## RFQ / RFP và so sánh giá
+
+1. **RFQ / RFP › Tạo**: chọn PR (hạng mục lấy từ các dòng PR; PR không có dòng thì có một hạng mục trọn gói).
+2. **Mời nhà cung cấp** (không mời được NCC trong danh sách đen), rồi **Phát hành**.
+3. **Ghi nhận báo giá** thay cho từng NCC: đơn giá chưa VAT của mọi hạng mục, VAT, thời gian giao. Sau đó **Đóng nhận báo giá**.
+4. Bảng **So sánh báo giá** tô xanh giá thấp nhất từng hạng mục, hiện tổng gồm VAT, xếp hạng và % chênh lệch.
+5. Người có quyền chọn NCC (khác người tạo RFQ) bấm **Chọn nhà cung cấp**; phải ghi lý do nếu không chọn giá thấp nhất hoặc có dưới 3 báo giá.
+6. **Lập TTMS từ RFQ này** tạo TTMS nháp với giá của NCC đã chọn; sau đó làm tiếp ở màn TTMS.
+
 ## Phiếu trình ký và stamp xác nhận
 
 - Khi một bước phê duyệt xong, chi tiết PR hiện **stamp** gồm trạng thái, tên người duyệt và ngày giờ. Hệ thống không dùng chữ ký số.
