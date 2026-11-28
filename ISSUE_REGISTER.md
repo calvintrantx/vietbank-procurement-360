@@ -5,12 +5,12 @@ Cập nhật 27/11/2026. Mức: Critical / High / Medium / Low.
 | ID | Mức | Loại | Mô tả | Trạng thái |
 |---|---|---|---|---|
 | I-001 | High | Gap | Nhiều API đã có nhưng chưa có UI (tiếp nhận/SLA, bàn giao, người dùng, matrix, MFA, audit, quản trị thông báo) | Mở |
-| I-002 | High | Gap | Chưa chạy lại Docker E2E với migration 003–009 | Mở |
+| I-002 | High | Gap | Chưa chạy lại Docker E2E với migration 003–011 | Mở |
 | I-003 | High | Blocker | Không thể build/ký Windows, Android, iOS trong môi trường Linux | Blocked (xem backlog) |
 | I-004 | High | Rủi ro | Bộ chuyển email là GIẢ LẬP; chưa gửi email thật | Mở (cố ý, chờ hộp thư + phê duyệt) |
 | I-005 | Medium | Rủi ro | Chỉ tiêu KPI mặc định là GIẢ LẬP, chưa được Phòng Mua sắm xác nhận | Mở |
 | I-006 | Medium | Gap | Token chỉ giữ trong bộ nhớ: tải lại trang phải đăng nhập lại | Mở |
-| I-007 | Medium | Gap | Vendors / documents có API cơ bản nhưng **chưa có test riêng** | Mở |
+| I-007 | Medium | Gap | Vendors đã có test riêng (28/11). Documents vẫn có API cơ bản nhưng **chưa có test riêng** | Mở (còn documents) |
 | I-008 | Medium | Gap | npm audit backend (production) đã chạy: 0 lỗ hổng. Còn thiếu: phụ thuộc Flutter, quét container, pentest / ZAP, kiểm thử tải / đồng thời | Mở (một phần) |
 | I-009 | Medium | Gap | DB đã triển khai trước đó không tự nhận quyền mới cho vai trò cũ (seedReference chỉ cấp quyền mới cho vai trò hiện có) | Ghi nhận, cần ghi vào hướng dẫn nâng cấp |
 | I-010 | Low | Debt | Chưa rõ nguồn gốc nguyên văn các Master/Supplementary Prompt cũ | Mở |

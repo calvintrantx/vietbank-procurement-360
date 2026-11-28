@@ -4,8 +4,8 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 
 | Bộ kiểm thử | Lệnh | Kết quả |
 |---|---|---|
-| Backend (unit + API, 18 file) | `cd backend && npm test` | **213/213 đạt** (19 file); `tsc` sạch. Chạy lại ngày 28/11 lúc 02:35 (45 giây), gồm Approval Matrix + phiếu trình ký |
-| Flutter widget (`app_test`, `screens_test`) | `cd frontend && flutter test` | **18/18 đạt** (chạy lại ngày 28/11, thêm Ma trận phê duyệt; trước đó gồm Nhật ký kiểm toán, quản lý người dùng, Tiếp nhận & SLA, Bàn giao & Khối lượng, tạm dừng SLA) |
+| Backend (unit + API, 18 file) | `cd backend && npm test` | **218/218 đạt** (20 file); `tsc` sạch. Chạy lại ngày 28/11 lúc 02:44, gồm Approval Matrix, phiếu trình ký, Vendors |
+| Flutter widget (`app_test`, `screens_test`) | `cd frontend && flutter test` | **19/19 đạt** (chạy lại ngày 28/11, thêm Ma trận phê duyệt và Nhà cung cấp; trước đó gồm Nhật ký kiểm toán, quản lý người dùng, Tiếp nhận & SLA, Bàn giao & Khối lượng, tạm dừng SLA) |
 | Phân tích tĩnh Flutter | `flutter analyze` | Không có vấn đề |
 | Build web release | `flutter build web --release --no-web-resources-cdn` | Thành công |
 | Kiểm tra trình duyệt (Playwright, Chromium) | Đăng nhập manager, buyer1, auditor; mở Kế hoạch, TTMS, Hợp đồng, Gói mua sắm | Trang hiển thị đúng dữ liệu demo; **không có lỗi HTTP ≥ 400 và không có lỗi trang** trong 3 vai trò. Chụp ảnh đã xem tay |
@@ -18,6 +18,7 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 | Trình duyệt, SLA đầy đủ 15 mốc + Tạm dừng SLA (manager, PR-2026-0010) | Mở chi tiết PR, bấm "Yêu cầu tạm dừng" | Hiển thị 15 mốc với nút Hoàn thành / Bỏ qua, mục Tạm dừng SLA, hộp thoại yêu cầu tạm dừng đúng. **Chưa bấm Lưu**, chưa thử duyệt / kết thúc tạm dừng trên trình duyệt (có widget test và test backend) |
 | Trình duyệt, phiếu trình ký PDF (manager, PR-2026-0024, dữ liệu dev) | Mở chi tiết PR, bấm "In phiếu trình ký" | Hiện 3 khung stamp "ĐÃ DUYỆT · tên · ngày giờ" trên chi tiết PR; tải được `phieu-trinh-ky-PR-2026-0024.pdf` (PDF 1 trang). Đã xem ảnh PDF dựng từ API: tiếng Việt hiển thị đúng, có khung stamp và ô ký tay. Chưa kiểm thử in ra giấy, chưa có test widget cho màn chi tiết PR |
 | Trình duyệt, Ma trận phê duyệt (admin đề xuất, director duyệt; DB dev dựng lại bằng seed) | Người dùng & Phân quyền › Ma trận phê duyệt; sửa ngưỡng; gửi đề xuất; director bấm Duyệt | 5 dải, tối đa 5 cấp, không lỗi trang. `POST proposals` 200 rồi `POST decision` 200, hiện "Đã áp dụng ma trận mới". Đã thử với nội dung không đổi; chưa thử thêm cấp / đổi người chỉ định / từ chối trên trình duyệt (có test API cho các trường hợp lỗi) |
+| Trình duyệt, Nhà cung cấp (proc.admin, dữ liệu dev) | Mở danh sách, chi tiết NCC-00001, ghi nhận thẩm định, chấm điểm kỳ 2026-Q4 | `POST due-diligence` 201 và `POST scorecards` 201; hiện thẩm định "Pháp chế · Đạt", điểm 60/100 (đúng với 5 tiêu chí mặc định 3). Chưa thử đổi trạng thái / danh sách đen và thêm NCC trên trình duyệt (có test backend và widget) |
 | Kiểm tra phụ thuộc backend | `cd backend && npm audit --omit=dev --audit-level=high` (28/11) | **0 vulnerabilities** (chỉ phụ thuộc production của backend; chưa kiểm tra phụ thuộc dev, Flutter / pub, và chưa quét container) |
 
 ## Chưa kiểm thử (không được ghi Passed)

@@ -63,6 +63,17 @@
 | GET | `/approval-matrix/proposals` | `master.read` | 50 đề xuất gần nhất |
 | POST | `/approval-matrix/proposals/:id/decision` | `master.approve_config` | Checker `approve` / `reject` (reject cần `comment`). Người đề xuất không được tự duyệt (403 `SOD_VIOLATION`). Duyệt xong ma trận mới có hiệu lực cho lần trình duyệt sau; PR đang trình giữ các bước đã tạo. Endpoint `PUT /approval-matrix` cũ đã bị gỡ |
 
+### Nhà cung cấp `/api/v1/vendors`
+
+| Method | Đường dẫn | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/` | `vendor.read` | Danh sách, tìm theo mã / tên / MST, lọc `status` |
+| GET | `/:id` | `vendor.read` | Chi tiết + thẩm định + bảng chấm điểm + điểm trung bình |
+| POST | `/` | `vendor.manage` | Tạo (mã tự sinh `NCC-nnnnn`; MST 10 hoặc 13 số, trùng trả 409 `DUPLICATE_TAX_CODE`) |
+| PATCH | `/:id` | `vendor.manage` | Sửa; đổi trạng thái (gồm `BLACKLISTED`) bắt buộc `status_reason`. NCC danh sách đen bị chặn khỏi TTMS và hợp đồng |
+| POST | `/:id/due-diligence` | `vendor.manage` | Ghi nhận thẩm định (`LEGAL`, `FINANCIAL`, `TAX`, `REFERENCE`, `SECURITY`, `OTHER`; kết quả `PASS` / `CONDITIONAL` / `FAIL`) |
+| POST | `/:id/scorecards` | `vendor.manage` | Chấm điểm theo kỳ `YYYY-Qn` / `Hn` / `FY`, 5 tiêu chí thang 1 đến 5, tổng trên 100 (30/25/20/15/10); trùng kỳ trả 409 |
+
 ### PR `/api/v1/prs`
 | Method | Đường dẫn | Quyền | Mô tả |
 |---|---|---|---|

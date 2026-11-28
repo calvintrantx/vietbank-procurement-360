@@ -13,6 +13,7 @@ import 'package:vietbank_procurement_360/screens/package_screens.dart';
 import 'package:vietbank_procurement_360/screens/plan_screens.dart';
 import 'package:vietbank_procurement_360/screens/ttms_screens.dart';
 import 'package:vietbank_procurement_360/screens/users_about_screens.dart';
+import 'package:vietbank_procurement_360/screens/vendor_screens.dart';
 import 'package:vietbank_procurement_360/widgets/approval_matrix_tab.dart';
 import 'package:vietbank_procurement_360/widgets/audit_tab.dart';
 import 'package:vietbank_procurement_360/widgets/forms.dart';
@@ -546,5 +547,42 @@ void main() {
     await tester.tap(find.byKey(const Key('matrix-approve-other')));
     await tester.pumpAndSettle();
     expect(f.where('POST', '/master/approval-matrix/proposals/other/decision').single.$3, {'decision': 'approve'});
+  });
+  testWidgets('Vendors: list, detail with due diligence and scorecard, add scorecard sends integer scores; no manage = no add buttons', (tester) async {
+    Map<String, Object?> detail() => {
+      'id': 'v1', 'code': 'NCC-00001', 'name': 'Công ty ABC', 'tax_code': '0312345678', 'vendor_type': 'OEM', 'status': 'ACTIVE',
+      'contact_name': 'Lan', 'email': 'a@vendor.test', 'phone': null,
+      'due_diligence': [{'id': 'd1', 'check_type': 'LEGAL', 'result': 'PASS', 'valid_until': '2027-06-30', 'notes': 'Đủ giấy phép', 'checked_at': '2026-11-20T00:00:00Z', 'checked_by_name': 'Kiểm tra viên'}],
+      'scorecards': [{'id': 's1', 'period': '2026-Q3', 'quality': 4, 'delivery': 3, 'price': 5, 'service': 2, 'compliance': 4, 'total_score': '73.00', 'comment': null, 'evaluated_at': '2026-10-01T00:00:00Z', 'evaluated_by_name': 'Kiểm tra viên'}],
+      'average_score': 73,
+    };
+    Fake mk() => Fake({
+      'GET /vendors': (_, _) => {'items': [{'id': 'v1', 'code': 'NCC-00001', 'name': 'Công ty ABC', 'tax_code': '0312345678', 'vendor_type': 'OEM', 'status': 'ACTIVE', 'contact_name': 'Lan', 'email': 'a@vendor.test'}], 'total': 1},
+      'GET /vendors/v1': (_, _) => detail(),
+      'POST /vendors/v1/scorecards': (_, _) => {'id': 's2'},
+    });
+    final ro = mk();
+    await pumpScreen(tester, stateFor(ro, ['vendor.read']), const VendorsScreen());
+    expect(find.byKey(const Key('vendor-add')), findsNothing);
+    await tester.tap(find.byKey(const Key('vendor-NCC-00001')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2026-Q3 · 73.00/100'), findsOneWidget);
+    expect(find.textContaining('Đủ giấy phép'), findsOneWidget);
+    expect(find.byKey(const Key('vendor-score-add')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    final rw = mk();
+    await pumpScreen(tester, stateFor(rw, ['vendor.read', 'vendor.manage']), const VendorsScreen());
+    expect(find.byKey(const Key('vendor-add')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('vendor-NCC-00001')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('vendor-score-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Kỳ đánh giá *'), '2026-Q4');
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    final body = rw.where('POST', '/vendors/v1/scorecards').single.$3!;
+    expect(body, {'period': '2026-Q4', 'quality': 3, 'delivery': 3, 'price': 3, 'service': 3, 'compliance': 3});
   });
 }

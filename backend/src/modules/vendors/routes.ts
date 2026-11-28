@@ -8,6 +8,14 @@ import { lit, Paging, Uuid } from '../../core/schemas.js';
 import { withTx } from '../../db/pool.js';
 
 export const VENDOR_TYPES = ['OEM', 'DISTRIBUTOR', 'SI', 'SERVICE', 'CONTRACTOR', 'OTHER'] as const;
+export const DD_TYPES = ['LEGAL', 'FINANCIAL', 'TAX', 'REFERENCE', 'SECURITY', 'OTHER'] as const;
+export const DD_RESULTS = ['PASS', 'CONDITIONAL', 'FAIL'] as const;
+/** Trọng số scorecard (tổng 100): chất lượng 30, giao hàng 25, giá 20, dịch vụ 15, tuân thủ 10. */
+export const SCORE_WEIGHTS = { quality: 30, delivery: 25, price: 20, service: 15, compliance: 10 } as const;
+export function scorecardTotal(s: Record<keyof typeof SCORE_WEIGHTS, number>): number {
+  const t = (Object.keys(SCORE_WEIGHTS) as (keyof typeof SCORE_WEIGHTS)[]).reduce((a, k) => a + (s[k] / 5) * SCORE_WEIGHTS[k], 0);
+  return Math.round(t * 100) / 100;
+}
 export const VENDOR_STATUSES = ['ACTIVE', 'BLACKLISTED', 'INACTIVE'] as const;
 
 const fields = {
@@ -40,6 +48,76 @@ const routes: FastifyPluginAsync = async (app) => {
          FROM vendors v WHERE ${where.join(' AND ')} ORDER BY v.name LIMIT ${params.add(size)} OFFSET ${params.add(((req.query.page ?? 1) - 1) * size)}`,
       params.values);
     return { items: r.rows.map(({ total_count, ...x }) => x), total: Number(r.rows[0]?.total_count ?? 0) };
+  });
+
+  app.get('/:id', { schema: { tags: ['vendor'], params: Type.Object({ id: Uuid }) } }, async (req) => {
+    requirePerm(me(req), 'vendor.read');
+    const v = await db.query('SELECT id, code, name, tax_code, vendor_type, status, contact_name, email, phone, created_at FROM vendors WHERE id = $1', [req.params.id]);
+    if (!v.rowCount) throw notFound('Vendor');
+    const [dd, sc] = await Promise.all([
+      db.query(`SELECT d.id, d.check_type, d.result, d.valid_until, d.notes, d.checked_at, u.full_name AS checked_by_name
+                  FROM vendor_due_diligence d JOIN users u ON u.id = d.checked_by WHERE d.vendor_id = $1 ORDER BY d.checked_at DESC`, [req.params.id]),
+      db.query(`SELECT s.id, s.period, s.quality, s.delivery, s.price, s.service, s.compliance, s.total_score, s.comment, s.evaluated_at, u.full_name AS evaluated_by_name
+                  FROM vendor_scorecards s JOIN users u ON u.id = s.evaluated_by WHERE s.vendor_id = $1 ORDER BY s.period DESC`, [req.params.id]),
+    ]);
+    const scores = sc.rows.map((r) => Number(r.total_score));
+    return {
+      ...v.rows[0], due_diligence: dd.rows, scorecards: sc.rows,
+      average_score: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100 : null,
+    };
+  });
+
+  app.post('/:id/due-diligence', {
+    schema: {
+      tags: ['vendor'], params: Type.Object({ id: Uuid }),
+      body: Type.Object({
+        check_type: lit(DD_TYPES), result: lit(DD_RESULTS),
+        valid_until: Type.Optional(Type.String({ format: 'date' })), notes: Type.Optional(Type.String({ maxLength: 2000 })),
+      }),
+    },
+  }, async (req, reply) => {
+    const p = me(req);
+    requirePerm(p, 'vendor.manage');
+    const row = await withTx(db, async (c) => {
+      const v = await c.query('SELECT id FROM vendors WHERE id = $1', [req.params.id]);
+      if (!v.rowCount) throw notFound('Vendor');
+      const r = await c.query(
+        `INSERT INTO vendor_due_diligence (vendor_id, check_type, result, valid_until, notes, checked_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+        [req.params.id, req.body.check_type, req.body.result, req.body.valid_until ?? null, req.body.notes ?? null, p.id]);
+      await writeAudit(c, { ...auditCtx(req), action: 'vendor.due_diligence_recorded', entity: 'vendor', entityId: req.params.id, after: r.rows[0] });
+      return r.rows[0];
+    });
+    return reply.status(201).send(row);
+  });
+
+  const Score = Type.Integer({ minimum: 1, maximum: 5 });
+  app.post('/:id/scorecards', {
+    schema: {
+      tags: ['vendor'], params: Type.Object({ id: Uuid }),
+      body: Type.Object({
+        period: Type.String({ pattern: '^[0-9]{4}-(Q[1-4]|H[12]|FY)$' }),
+        quality: Score, delivery: Score, price: Score, service: Score, compliance: Score,
+        comment: Type.Optional(Type.String({ maxLength: 2000 })),
+      }),
+    },
+  }, async (req, reply) => {
+    const p = me(req);
+    requirePerm(p, 'vendor.manage');
+    const b = req.body;
+    const total = scorecardTotal(b);
+    const row = await withTx(db, async (c) => {
+      const v = await c.query('SELECT id FROM vendors WHERE id = $1', [req.params.id]);
+      if (!v.rowCount) throw notFound('Vendor');
+      const dup = await c.query('SELECT 1 FROM vendor_scorecards WHERE vendor_id = $1 AND period = $2', [req.params.id, b.period]);
+      if (dup.rowCount) throw conflict('DUPLICATE_SCORECARD', `A scorecard for ${b.period} already exists`);
+      const r = await c.query(
+        `INSERT INTO vendor_scorecards (vendor_id, period, quality, delivery, price, service, compliance, total_score, comment, evaluated_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+        [req.params.id, b.period, b.quality, b.delivery, b.price, b.service, b.compliance, total, b.comment ?? null, p.id]);
+      await writeAudit(c, { ...auditCtx(req), action: 'vendor.scorecard_recorded', entity: 'vendor', entityId: req.params.id, after: r.rows[0] });
+      return r.rows[0];
+    });
+    return reply.status(201).send(row);
   });
 
   app.post('/', { schema: { tags: ['vendor'], body: Type.Object(fields) } }, async (req, reply) => {

@@ -35,7 +35,9 @@ describe('Approval matrix 5 levels, Maker-Checker', () => {
     expect(ok.status, JSON.stringify(ok.body)).toBe(200);
     expect((await ctx.api('admin', 'GET', M)).body.items.length).toBe(original.length + 1);
     // không duyệt lại lần 2
-    expect((await ctx.api('director', 'POST', `${M}/proposals/${id}/decision`, { decision: 'approve' })).status).toBe(409);
+    const again = await ctx.api('director', 'POST', `${M}/proposals/${id}/decision`, { decision: 'approve' });
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('PROPOSAL_NOT_PENDING');
     // khôi phục
     const back = await ctx.api('admin', 'POST', `${M}/proposals`, { items: original, reason: 'Khôi phục cấu hình mặc định' });
     expect((await ctx.api('director', 'POST', `${M}/proposals/${back.body.id}/decision`, { decision: 'approve' })).status).toBe(200);

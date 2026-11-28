@@ -4,6 +4,9 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Nhà cung cấp (28/11)
+- Migration 011; API chi tiết NCC, thẩm định (Due Diligence), chấm điểm Scorecard (trọng số 30/25/20/15/10); màn hình **Nhà cung cấp** (danh sách, thêm, chi tiết, đổi trạng thái / danh sách đen có lý do). Có test backend và widget.
+
 ### Thay đổi theo yêu cầu 28/11 của Calvin
 - Không dùng chữ ký số: thay bằng **stamp xác nhận** (tên người duyệt + ngày giờ) trên chi tiết PR và **phiếu trình ký PDF** (`GET /prs/:id/approval-sheet`, nút "In phiếu trình ký") có khung stamp và ô ký tay bằng bút. Ghi audit khi in. Giá trị pháp lý của stamp cần Pháp chế Vietbank xác nhận.
 - **Approval Matrix 5 cấp cấu hình được** (migration 010): tên cấp, người phê duyệt chỉ định, thêm cấp, đổi ngưỡng tiền. Thay đổi đi theo Maker-Checker (đề xuất bởi `master.manage`, duyệt bởi `master.approve_config`, khác người). Màn hình mới: Người dùng & Phân quyền › Ma trận phê duyệt. Gỡ `PUT /master/approval-matrix`. Vai trò Phó Chủ tịch / Chủ tịch HĐQLMS được cấp `pr.approve`.

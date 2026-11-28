@@ -24,6 +24,7 @@ const _items = [
   _NavItem('/tasks', Icons.task_alt_outlined, 'nav.tasks', 'task.read'),
   _NavItem('/analytics', Icons.insights_outlined, 'nav.analytics', 'dashboard.read'),
   _NavItem('/assignments', Icons.swap_horiz, 'nav.assignments', 'pr.assign'),
+  _NavItem('/vendors', Icons.storefront_outlined, 'nav.vendors', 'vendor.read'),
   _NavItem('/kpi', Icons.emoji_events_outlined, 'nav.kpi', 'kpi.read'),
   _NavItem('/packages', Icons.inventory_2_outlined, 'nav.packages', 'master.read'),
   _NavItem('/users', Icons.admin_panel_settings_outlined, 'nav.users', 'user.read'),

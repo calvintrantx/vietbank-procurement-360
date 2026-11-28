@@ -208,7 +208,7 @@ const routes: FastifyPluginAsync = async (app) => {
       const cur = await c.query('SELECT * FROM approval_matrix_proposals WHERE id = $1 FOR UPDATE', [req.params.id]);
       if (!cur.rowCount) throw notFound('Proposal');
       const prop = cur.rows[0];
-      if (prop.status !== 'pending') throw conflict('Đề xuất đã được xử lý', 'PROPOSAL_NOT_PENDING');
+      if (prop.status !== 'pending') throw conflict('PROPOSAL_NOT_PENDING', 'Đề xuất đã được xử lý');
       if (prop.proposed_by === p.id) throw forbidden('Maker-checker: người đề xuất không được tự duyệt', 'SOD_VIOLATION');
       if (req.body.decision === 'reject' && !req.body.comment) throw badRequest('COMMENT_REQUIRED', 'Cần ghi lý do từ chối');
       if (req.body.decision === 'approve') {
