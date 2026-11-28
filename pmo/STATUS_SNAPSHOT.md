@@ -6,10 +6,10 @@
 | Chỉ số | Giá trị |
 |---|---|
 | Yêu cầu (tổng / hiện hành) | 251 / 250 |
-| Implemented (Dev) | 92 (36.8%) |
-| Partially Implemented | 95 |
-| Integrated | 80 (32.0%) |
-| Có test chạy đạt (Testing + Verified) | 133 (53.2%) |
+| Implemented (Dev) | 93 (37.2%) |
+| Partially Implemented | 94 |
+| Integrated | 93 (37.2%) |
+| Có test chạy đạt (Testing + Verified) | 134 (53.6%) |
 | Verified | 16 (6.4%) |
 | Completed (DoD) | 0 |
 | Blocked | 43 |
@@ -17,7 +17,7 @@
 | Defect mở (High+) | 7 (2) |
 | Test case Passed / Not Run / Blocked | 124 / 191 / 43 |
 | Release checklist Must đạt | 2/26 |
-| Effort còn lại (ngày công) | 811–1674 |
+| Effort còn lại (ngày công) | 809–1671 |
 
 ## Module Status Summary
 
@@ -33,7 +33,7 @@
 | M08 | Assignment, Workload & Capacity | 3 | 2 | 1 | 2 | 3 | 0 | 3 | 0 | 0% |
 | M09 | Vendor Management | 8 | 2 | 5 | 3 | 3 | 0 | 8 | 0 | 0% |
 | M10 | RFQ, Quotation & Negotiation | 13 | 2 | 9 | 3 | 4 | 0 | 13 | 1 | 0% |
-| M11 | TTMS/PO & Approval | 17 | 5 | 5 | 3 | 5 | 0 | 17 | 2 | 0% |
+| M11 | TTMS/PO & Approval | 17 | 6 | 4 | 4 | 6 | 0 | 17 | 2 | 0% |
 | M12 | Contract & Appendix | 7 | 1 | 4 | 2 | 3 | 0 | 7 | 0 | 0% |
 | M13 | Delivery & Acceptance | 1 | 1 | 0 | 0 | 1 | 0 | 1 | 0 | 0% |
 | M14 | Payment, Budget Control & Finance | 9 | 3 | 4 | 3 | 5 | 0 | 9 | 1 | 0% |
@@ -43,10 +43,10 @@
 | M18 | Dashboard & Reporting | 11 | 4 | 7 | 5 | 5 | 0 | 11 | 1 | 0% |
 | M19 | Notification & Automation | 12 | 5 | 5 | 5 | 11 | 0 | 12 | 2 | 0% |
 | M20 | Low-code Administration Studio | 10 | 1 | 4 | 0 | 5 | 0 | 10 | 0 | 0% |
-| M21 | AI Copilot & AI Studio | 19 | 9 | 3 | 0 | 10 | 0 | 19 | 7 | 0% |
+| M21 | AI Copilot & AI Studio | 19 | 9 | 3 | 11 | 10 | 0 | 19 | 7 | 0% |
 | M22 | Integration Hub & Open Ecosystem | 10 | 0 | 2 | 0 | 0 | 0 | 10 | 8 | 0% |
 | M23 | Audit & Compliance | 4 | 2 | 2 | 3 | 4 | 2 | 2 | 1 | 50% |
 | M24 | Enterprise Architecture, Infra & NFR | 25 | 6 | 5 | 6 | 9 | 1 | 24 | 9 | 4% |
-| M25 | UI/UX, Branding & i18n | 12 | 8 | 4 | 7 | 9 | 2 | 10 | 0 | 17% |
+| M25 | UI/UX, Branding & i18n | 12 | 8 | 4 | 8 | 9 | 2 | 10 | 0 | 17% |
 | M26 | Cross-platform Build & Delivery | 10 | 6 | 2 | 5 | 5 | 1 | 9 | 7 | 10% |
 | M27 | Documentation, PMO & Handover | 14 | 7 | 2 | 5 | 7 | 2 | 12 | 1 | 14% |
