@@ -34,3 +34,20 @@ Sau đó đóng gói bằng Inno Setup thành `ERP_Procurement_Setup.exe` (short
 ## Android / iOS (CHƯA BUILD, Blocked)
 
 Android: Android SDK + keystore, `flutter build appbundle`. iOS: macOS + Xcode + Apple Developer, `flutter build ipa`.
+
+## Chuẩn bị các mục ngoài mã nguồn (giải thích cho người không chuyên)
+
+| Mục | Là gì | Miễn phí? | Cần làm gì |
+|---|---|---|---|
+| `API_BASE_URL` | Địa chỉ máy chủ backend mà app Windows / Android gọi tới | Có | Thử nghiệm: chạy Docker trên laptop, dùng `http://<IP laptop>:8080/api/v1` trong mạng nội bộ. Chính thức: dùng địa chỉ máy chủ do IT cấp. Bản web trong Docker dùng `/api/v1`, không cần mục này |
+| Chứng chỉ ký Windows | Ký file `.exe` để Windows không báo "nhà phát hành không xác định". Không liên quan chữ ký phê duyệt | Không (có phí hằng năm) | Tuỳ chọn. Không có thì vẫn cài được, Windows SmartScreen có cảnh báo |
+| Keystore Android | File khoá để ký app Android | Có | Tự tạo bằng lệnh bên dưới, giữ file và mật khẩu cẩn thận (mất thì không cập nhật app được) |
+| Apple Developer | Tài khoản để ký và phát hành app iOS | Không (99 USD/năm) | Đề xuất tạm bỏ iOS, iPhone dùng bản web |
+| SMTP | Máy chủ gửi email thông báo | Có (thử) | Thử: Gmail + mật khẩu ứng dụng (bật xác thực 2 bước). Chính thức: SMTP nội bộ của IT. Khi phát triển hệ thống dùng hộp thư giả lập |
+
+Tạo keystore Android (chạy một lần, trên máy của anh):
+```
+keytool -genkey -v -keystore vbp360-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias vbp360
+```
+Không đưa file `.jks` hay mật khẩu vào Git hay chat. Chuyển file sang base64 và đặt vào GitHub Secrets của repo khi cần build phát hành. Các tên secret cụ thể sẽ ghi vào `release.yml` khi phần Android được thử.
+

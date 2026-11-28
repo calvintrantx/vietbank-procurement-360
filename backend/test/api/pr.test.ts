@@ -129,7 +129,7 @@ describe('PR lifecycle with approval matrix and maker-checker', () => {
   });
 
   it('reject returns to NEGOTIATION, supersedes pending steps and opens a new round', async () => {
-    let pr = await newPr('buyer2', { budget_amount: '2000000000' });
+    let pr = await newPr('buyer2', { budget_amount: '1500000000' });
     pr = await flow('buyer2', pr, ['submit', 'accept', 'advance', 'advance', 'advance', 'submit_for_approval']);
     expect(pr.approvals).toHaveLength(3);
     expect((await act('manager', pr, 'reject')).status).toBe(400); // thiếu lý do

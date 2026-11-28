@@ -9,6 +9,10 @@
 - Sửa `ERP_Procurement.iss`: Inno Setup không có sẵn `Vietnamese.isl` (lỗi biên dịch) nên đóng gói kèm `installer/windows/Languages/`; thêm icon, `PrivilegesRequiredOverridesAllowed` (cài không cần Admin), tên gỡ cài đặt.
 - Sửa `scripts/build-windows.ps1`: tự tìm Flutter / ISCC (kể cả Inno Setup cài theo người dùng), dừng khi một bước lỗi, `--build-name`.
 - Android: thêm quyền `INTERNET` (bản release thiếu quyền này nên không gọi được API). APK build được, chưa chạy thử trên thiết bị.
+### Approval Matrix 9 dải, bỏ chờ Pháp chế (28/11)
+- Ma trận PR mặc định mới (chỉ nạp khi bảng trống): 9 dải ≤50tr, ≤100tr, ≤200tr, ≤300tr, ≤500tr, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ với 1,1,2,2,2,2,3,4,5 cấp (số cấp là giả lập). **Đổi quy tắc biên**: dải là "≤ ngưỡng" (bao gồm), trước đây loại trừ ngưỡng trên. Cơ sở dữ liệu đã có ma trận cũ giữ nguyên, đổi qua màn hình cấu hình.
+- Test cập nhật: unit biên bao gồm, test seed 9 dải, test thêm cấp ở dải >2 tỷ, test PR đổi ngân sách 1,5 tỷ để còn 3 cấp.
+- Logo chữ VB (D-13), stamp không cần Pháp chế (D-11). Xem DECISION_LOG D-13 đến D-15.
 
 ### MFA trên giao diện, Docker E2E (28/11)
 - Màn hình **Bảo mật tài khoản** (`/security`, menu người dùng): bật MFA bằng mã QR hoặc khoá thủ công, tắt bằng mật khẩu + mã 6 số (`POST /auth/mfa/disable`). Quản trị (`user.manage`) đặt lại MFA khi mất thiết bị (`POST /users/:id/mfa-reset`, có lý do, ghi audit, thu hồi phiên; không tự đặt lại cho mình; chỉ SUPER_ADMIN đặt lại cho SUPER_ADMIN). Thêm phụ thuộc Flutter `qr_flutter`.
