@@ -24,7 +24,8 @@ export async function migrate(pool: pg.Pool, dir = MIGRATIONS_DIR, log: (m: stri
     const files = (await readdir(dir)).filter((f) => /^\d{3}_.+\.sql$/.test(f)).sort();
     for (const file of files) {
       const sql = await readFile(path.join(dir, file), 'utf8');
-      const checksum = createHash('sha256').update(sql).digest('hex');
+      // Chuẩn hoá xuống dòng: cùng một file lấy từ Git trên Windows (CRLF) hay Linux (LF) phải ra cùng checksum.
+      const checksum = createHash('sha256').update(sql.replace(/\r\n/g, '\n')).digest('hex');
       if (done.has(file)) {
         if (done.get(file) !== checksum) throw new Error(`Migration ${file} was modified after being applied`);
         continue;

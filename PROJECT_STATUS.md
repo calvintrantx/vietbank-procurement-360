@@ -25,7 +25,7 @@
 | Gap Analysis 35 yêu cầu chiến lược R-045…R-079 (`docs/11`), lộ trình kiến trúc (`docs/12`), ADR-001…004 | Đã viết; ADR-001 (giữ Modular Monolith) **Calvin đã chấp thuận 28/11** |
 | Nền tảng cấu hình có quản trị (Maker › Checker › Approver, phiên bản, hiệu lực, rollback, xuất/nhập) | Đã triển khai + đã kiểm thử (backend) |
 | Expression Engine an toàn (không eval), Custom Field 16 loại, Automation WHEN-IF-THEN qua outbox, Workflow định nghĩa + mô phỏng | Đã triển khai + đã kiểm thử (backend); Workflow **chưa điều khiển hồ sơ thật** |
-| Giao diện Studio | Chưa làm (Phase B) |
+| Giao diện Studio (Phase B) | Đã làm: danh sách, tạo, vòng đời phiên bản, giám sát Automation, Formula tester. Flutter 35/35, E2E 20/20 (1 lần 19/20, xem báo cáo). Trình soạn trực quan (form / canvas) chưa làm, hiện sửa JSON |
 | Kiểm thử | **261/261 test backend đạt** (25 file, 31 test mới), `tsc` sạch. Chi tiết: `docs/test-reports/admin-studio-phase-a.md` |
 | Ma trận phân quyền | Sinh lại: 66 quyền, 20 vai trò (thêm BUSINESS_ADMIN), 25 cặp SoD |
 
@@ -98,7 +98,7 @@ Mã nguồn Flutter là một codebase cho cả 4 nền tảng, và tên ứng d
 | # | Vấn đề | Ảnh hưởng | Đề xuất |
 |:-:|---|---|---|
 | 1 | Logo dùng chữ VB (Calvin chốt 28/11), chưa có Brand Guidelines | Thấp: chỉ ảnh hưởng nhận diện | Không cần hành động; có guideline thì thay `BrandLogo` / `BrandColors` |
-| 2 | Ngưỡng 9 dải đã theo Calvin; số cấp duyệt và chức danh từng dải là giả định | Phê duyệt sai thẩm quyền nếu dùng thật | Calvin nêu số cấp / chức danh từng dải |
+| 2 | Ngưỡng 9 dải theo Calvin; cấp duyệt đặt tên Approver 1..5, số cấp mỗi dải là giả định | Phê duyệt sai thẩm quyền nếu dùng thật | Đổi qua màn hình cấu hình khi có quy chế thật |
 | 3 | Rate limit lưu trong bộ nhớ của 1 instance API | Không chính xác khi chạy nhiều instance | Dùng Redis khi mở rộng |
 | 4 | Token chỉ giữ trong bộ nhớ trình duyệt | Tải lại trang phải đăng nhập lại | Giai đoạn 2/6: cookie HttpOnly (Web), Keychain/Keystore (mobile) |
 | 5 | Chưa có kho mã nguồn (Git remote) | Khó cộng tác và theo dõi phiên bản | Gắn repo GitHub/GitLab nội bộ |

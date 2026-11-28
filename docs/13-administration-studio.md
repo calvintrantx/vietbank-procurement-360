@@ -6,10 +6,10 @@ Designed by Calvin Tran. 28/11/2026. Trạng thái ghi theo quy ước: **Đã t
 
 | Studio (mục 15) | Builder tương ứng (mục 2) | Backend | Giao diện | Ghi chú |
 |---|---|---|---|---|
-| Form & Dynamic Field Studio | Form Builder, Dynamic Field Builder | **Đã triển khai + kiểm thử** (CUSTOM_FIELD_SET, nhập dữ liệu PR/Task) | Dự kiến (Phase B) | 16 loại trường, quyền từng trường, công thức server |
-| Workflow Studio | Workflow Builder | **Đã triển khai + kiểm thử**: định nghĩa, kiểm tra, mô phỏng. Chưa điều khiển hồ sơ thật | Dự kiến (Phase B canvas) | Engine thực thi: Phase C (R-055) |
-| Automation Studio | Automation Builder | **Đã triển khai + kiểm thử** (WHEN-IF-THEN, giám sát, retry) | Dự kiến | Hành động: NOTIFY, CREATE_TASK, LOG |
-| Business Rules Studio | Business Rules Builder, Formula Builder | Expression Engine + API thử công thức **đã kiểm thử**; loại BUSINESS_RULE dự kiến | Dự kiến | |
+| Form & Dynamic Field Studio | Form Builder, Dynamic Field Builder | **Đã triển khai + kiểm thử** (CUSTOM_FIELD_SET, nhập dữ liệu PR/Task) | Studio chung (soạn JSON) **đã có**; trình soạn kéo-thả dự kiến | 16 loại trường, quyền từng trường, công thức server |
+| Workflow Studio | Workflow Builder | **Đã triển khai + kiểm thử**: định nghĩa, kiểm tra, mô phỏng. Chưa điều khiển hồ sơ thật | Studio chung (soạn JSON, chạy thử) **đã có**; canvas dự kiến | Engine thực thi: Phase C (R-055) |
+| Automation Studio | Automation Builder | **Đã triển khai + kiểm thử** (WHEN-IF-THEN, giám sát, retry) | **Đã có** (soạn JSON, màn hình giám sát, chạy lại) | Hành động: NOTIFY, CREATE_TASK, LOG |
+| Business Rules Studio | Business Rules Builder, Formula Builder | Expression Engine + API thử công thức **đã kiểm thử**; loại BUSINESS_RULE dự kiến | Formula tester **đã có** | |
 | Role & Permission Studio | Role & Permission Builder | Ma trận quyền xem được (có sẵn); Role Builder dự kiến (Phase B) | Có màn hình xem ma trận | |
 | Approval Matrix (thuộc Workflow Studio) | Approval Matrix Builder | Có sẵn (R-038) với Maker-Checker riêng; chuyển sang nền chung dự kiến | Có sẵn | |
 | SLA & KPI Studio | SLA & KPI Builder | KPI Engine cấu hình được (có sẵn); SLA theo bước workflow dự kiến | Có màn hình KPI | |

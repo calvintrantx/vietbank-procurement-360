@@ -37,3 +37,16 @@
 - Chưa có giao diện Studio (Phase B).
 - DB đã chạy trước đây cần cấp thêm `config.*` cho MANAGER / ADMIN / AUDITOR (liên quan I-009), vì `seedReference` chỉ cấp quyền khởi tạo cho vai trò chưa có quyền.
 - Tiến trình nền Automation chạy trong process API (`AUTOMATION_INTERVAL_SEC`); chạy nhiều instance an toàn nhờ `SKIP LOCKED` và khoá duy nhất, nhưng chưa test tải.
+
+## 5. Phase B (giao diện), chạy ngày 28/11/2026
+
+| Loại kiểm thử | Số ca | Kết quả |
+|---|:-:|---|
+| `flutter analyze` | — | **0 lỗi** |
+| Flutter widget test (toàn bộ) | 35 | **35/35 đạt**, trong đó 12 test mới ở `frontend/test/studio_test.dart` |
+| Backend sau khi merge main | 263 (25 file) | **263/263 đạt**, `tsc` sạch |
+| E2E trình duyệt `e2e/admin-studio.mjs` (Flutter Web build release + API + PostgreSQL thật, dữ liệu demo) | 20 bước | Chạy 3 lần: lần 1 **19/20** (bước "danh sách hiện v1 đang hiệu lực" không thấy trong 15 giây; API trả đúng bản hiệu lực, kiểm tra lại bằng tay thấy hiển thị đúng), lần 2 và 3 **20/20**. Chưa xác định nguyên nhân lần lỗi, ghi nhận là bước có thể chập chờn |
+
+Luồng E2E: admin tạo quy tắc Automation từ mẫu › kiểm tra hợp lệ › trình; admin không thấy nút phê duyệt; manager kiểm tra đạt; director phê duyệt (hiệu lực ngay) › trạng thái Đã phát hành; Formula tester tính `ROUND(3*125000*1.1,0)` = 412500; màn hình giám sát Automation tải được; không có lỗi JavaScript.
+
+Chưa kiểm thử: giao diện tiếng Anh / giao diện tối / màn hình hẹp cho Studio; rollback, tắt khẩn cấp và chạy lại run lỗi mới kiểm bằng widget test (backend đã có test API).

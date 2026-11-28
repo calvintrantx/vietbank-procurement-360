@@ -4,6 +4,13 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Administration Studio - Phase B: giao diện (28/11, nhánh `feature/admin-studio`)
+- Màn hình **Administration Studio** (`/studio`, quyền `config.read`): danh sách cấu hình theo loại, tạo cấu hình từ mẫu JSON, lịch sử phiên bản (người soạn / kiểm tra / phê duyệt, ngày hiệu lực).
+- Vòng đời phiên bản trên giao diện: sửa nháp, kiểm tra, chạy thử (sandbox), so sánh với bản hiệu lực, trình, rút, kiểm tra đạt / từ chối (bắt buộc lý do), phê duyệt có ngày hiệu lực, rollback, tắt / bật khẩn cấp. Nút hiện theo quyền; SoD vẫn do backend chặn.
+- Giám sát Automation (lọc trạng thái, chạy lại run lỗi, xử lý ngay) và Formula tester.
+- Test: 12 widget test mới (Flutter 35/35 đạt); E2E `e2e/admin-studio.mjs` với API + PostgreSQL thật: admin soạn › manager kiểm tra › director phê duyệt (20 bước). Chưa làm: trình soạn trực quan (form / workflow canvas), hiện vẫn sửa nội dung dạng JSON.
+- ADR-001 (giữ Modular Monolith) được Calvin chấp thuận 28/11 (D-16).
+
 ### Administration Studio - Phase A: nền tảng cấu hình Low-code (28/11, nhánh `feature/admin-studio`)
 - Migration 040. Module mới `backend/src/modules/config/`, API `/api/v1/config` (23 endpoint). 4 quyền mới `config.read`, `config.design`, `config.review`, `config.approve`; vai trò mới BUSINESS_ADMIN; SoD BUSINESS_ADMIN × AUDITOR. Ma trận quyền sinh lại bằng script mới `backend/scripts/gen-permission-matrix.ts`.
 - **Configuration Governance**: phiên bản DRAFT › IN_REVIEW › REVIEWED › PUBLISHED / REJECTED / WITHDRAWN; người soạn, người kiểm tra, người phê duyệt phải khác nhau (service + CHECK DB); phiên bản đã publish bất biến và không xoá được (trigger); ngày hiệu lực hẹn trước; rollback tạo phiên bản mới; tắt khẩn cấp; đánh giá ảnh hưởng (chặn xoá / đổi loại trường đang có dữ liệu); xuất / nhập cấu hình có checksum, nhập chỉ tạo bản nháp; audit mọi bước.
@@ -14,9 +21,15 @@
 - Tài liệu: `docs/11-enterprise-gap-analysis.md` (35 yêu cầu R-045…R-079), `docs/12-architecture-roadmap.md` (9 sơ đồ), `docs/13-administration-studio.md`, `docs/adr/ADR-001…004`, `docs/test-reports/admin-studio-phase-a.md`.
 - Test: 17 unit + 14 API mới; toàn bộ backend **261/261 đạt**. Chưa làm: giao diện Studio (Flutter), Form Builder, Workflow canvas, Role Builder.
 
+### Bộ cài Windows / Android: build và cài thử thật (28/11)
+- Build trên Windows 11 (Flutter 3.50.1, VS Build Tools 2026 C++, Inno Setup 6): `ERP_Procurement_Setup.exe` tạo được, cài được, mở app và đăng nhập được.
+- Sửa `ERP_Procurement.iss`: Inno Setup không có sẵn `Vietnamese.isl` (lỗi biên dịch) nên đóng gói kèm `installer/windows/Languages/`; thêm icon, `PrivilegesRequiredOverridesAllowed` (cài không cần Admin), tên gỡ cài đặt.
+- Sửa `scripts/build-windows.ps1`: tự tìm Flutter / ISCC (kể cả Inno Setup cài theo người dùng), dừng khi một bước lỗi, `--build-name`.
+- Android: thêm quyền `INTERNET` (bản release thiếu quyền này nên không gọi được API). APK build được, chưa chạy thử trên thiết bị.
 ### Approval Matrix 9 dải, bỏ chờ Pháp chế (28/11)
 - Ma trận PR mặc định mới (chỉ nạp khi bảng trống): 9 dải ≤50tr, ≤100tr, ≤200tr, ≤300tr, ≤500tr, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ với 1,1,2,2,2,2,3,4,5 cấp (số cấp là giả lập). **Đổi quy tắc biên**: dải là "≤ ngưỡng" (bao gồm), trước đây loại trừ ngưỡng trên. Cơ sở dữ liệu đã có ma trận cũ giữ nguyên, đổi qua màn hình cấu hình.
 - Test cập nhật: unit biên bao gồm, test seed 9 dải, test thêm cấp ở dải >2 tỷ, test PR đổi ngân sách 1,5 tỷ để còn 3 cấp.
+- Tên cấp mặc định đổi thành Approver 1..5 (D-14). Thêm thẻ `apple-mobile-web-app-capable` cho bản web trên iPhone (D-15); đã chụp màn hình đăng nhập bằng Chromium giả lập iPhone 13, chưa thử trên Safari thật.
 - Logo chữ VB (D-13), stamp không cần Pháp chế (D-11). Xem DECISION_LOG D-13 đến D-15.
 
 ### MFA trên giao diện, Docker E2E (28/11)
