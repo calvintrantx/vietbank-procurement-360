@@ -73,3 +73,9 @@ lib/main.dart   GoRouter: splash → login → (bắt buộc đổi mật khẩu
 - E2E dùng Playwright trên Flutter Web: bật semantics bằng cách click `flt-semantics-placeholder`; nhập liệu bằng click rồi `keyboard.type` (không dùng `fill` trực tiếp).
 - API giới hạn 10 lần đăng nhập / phút / IP. Chạy E2E liên tục có thể gặp 429; khởi động lại container `api` để xoá bộ đếm.
 - Build image API sau proxy doanh nghiệp: xem `docs/07-deployment.md` mục 5.
+
+## PMO và theo dõi yêu cầu
+
+- Nguồn sự thật cho yêu cầu, task, rủi ro, quyết định, kiểm thử: `pmo/data/*.csv`. Không sửa tay file trong `pmo/output/`, `MASTER_EXECUTION_PLAN.md`, `RISK_REGISTER.md`, `PLATFORM_COMPATIBILITY.md`, `pmo/STATUS_SNAPSHOT.md`: sửa CSV rồi chạy `python3 pmo/generate.py`.
+- ID: `REQ-<nhóm>-nnn` (Register), `R-nnn` (REQUIREMENTS_MATRIX.csv, ID cũ), `Q-nn` (câu hỏi chờ quyết định), `D-nn` (quyết định đã chốt trong DECISION_LOG), `AT-MN-nn` (acceptance test Menu), `DEF/BLK/RSK/ISS-nnn` (Risk & Issue).
+- Khi hoàn thành một yêu cầu: cập nhật Development/Integration/Test Status và Evidence (lệnh test, kết quả thật) trong `requirements.csv`. Chỉ đặt `Verified` khi có kiểm thử thực tế có bằng chứng.

@@ -4,6 +4,12 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### PMO: Master Requirements Register và kế hoạch thực thi (28/11)
+- Thêm `pmo/` (nguồn dữ liệu CSV duy nhất + `generate.py`) sinh 7 file Excel (Register, Master Tracker, RTM, Roadmap, QA & Test, Risk & Issue, Release Checklist) và 2 file Word (Status & Execution Plan, Software Description & System Specification).
+- Register 251 yêu cầu, gồm 55 yêu cầu Menu Restructuring (REQ-MN-001…055) và 35 acceptance test AT-MN-01…35; ánh xạ R-045…R-079 (Admin Studio) và R-080…R-133 (Menu).
+- Thêm `SECURITY_REVIEW.md`, `MASTER_EXECUTION_PLAN.md`, `RISK_REGISTER.md`, `PLATFORM_COMPATIBILITY.md`; cập nhật các tài liệu điều hành. Không đổi mã ứng dụng.
+- Chạy lại kiểm thử: main 836250d 232/232, nhánh AI 262/262, nhánh Admin Studio 263/263, npm audit production 0 lỗ hổng.
+
 ### Administration Studio - Phase B: giao diện (28/11, nhánh `feature/admin-studio`)
 - Màn hình **Administration Studio** (`/studio`, quyền `config.read`): danh sách cấu hình theo loại, tạo cấu hình từ mẫu JSON, lịch sử phiên bản (người soạn / kiểm tra / phê duyệt, ngày hiệu lực).
 - Vòng đời phiên bản trên giao diện: sửa nháp, kiểm tra, chạy thử (sandbox), so sánh với bản hiệu lực, trình, rút, kiểm tra đạt / từ chối (bắt buộc lý do), phê duyệt có ngày hiệu lực, rollback, tắt / bật khẩn cấp. Nút hiện theo quyền; SoD vẫn do backend chặn.
