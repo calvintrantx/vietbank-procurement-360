@@ -15,6 +15,13 @@
 - Giao diện: nút Copilot nổi, khung chat (bên phải hoặc toàn màn hình khi hẹp), lịch sử, gợi ý theo màn hình, thẻ dữ liệu có nguồn, AI Search, màn hình **Quản trị AI** (Cấu hình, Provider, Knowledge Base, Giám sát, Mẫu prompt). i18n riêng `lib/core/i18n_ai.dart`.
 - Chưa làm: gọi LLM thật (chưa có provider được duyệt), AI tạo báo cáo, Phase 3–5.
 
+### Bảo mật kho tài liệu và giao diện tài liệu (28/11)
+- Migration 013. **Quét mã độc khi upload**: lớp tích hợp sẵn (chữ ký EICAR, PDF có hành động `/Launch`, DOCX/XLSX có macro) và ClamAV tuỳ chọn qua `CLAMAV_HOST`/`CLAMAV_PORT`; đã cấu hình ClamAV mà không kết nối được thì từ chối upload (503 `SCAN_UNAVAILABLE`). Lớp tích hợp sẵn KHÔNG thay thế phần mềm diệt virus; ClamAV chưa được thử trong môi trường này.
+- **Watermark động** cho PDF mật khi tải (người tải, thời điểm, mã tài liệu; không đóng dấu được thì không trả file) và cho mọi PDF tải qua link. Ảnh và Office chưa có watermark.
+- **Link chia sẻ có thời hạn** (chỉ PDF): token ngẫu nhiên, DB chỉ lưu hash, hiệu lực 1-168 giờ, 1-50 lượt tải, thu hồi được, tải không cần đăng nhập, giới hạn 30 lượt/phút/IP, ghi audit mỗi lần tạo/thu hồi/tải.
+- Giao diện: bảng **Tài liệu đính kèm** trong chi tiết PR, TTMS, hợp đồng (tải lên, tải về, tạo / xem / thu hồi link). Thêm phụ thuộc Flutter `file_picker`.
+- Test: `backend/test/api/documents.test.ts` (7 test), 1 widget test mới. Chưa kiểm tra bằng tay: chọn tệp thật bằng hộp thoại hệ điều hành (Playwright không điều khiển được), chứng từ thanh toán (payment) chưa có giao diện tải lên, OCR chưa làm.
+
 ### RFQ / RFP (28/11)
 - Migration 012; 3 quyền mới `rfq.read`, `rfq.manage`, `rfq.award` (tổng 59 quyền). Luồng: tạo theo PR › mời NCC (chặn danh sách đen) › phát hành › ghi nhận báo giá › đóng › so sánh giá › chọn NCC (Maker-Checker, lý do khi không chọn giá thấp nhất hoặc dưới 3 báo giá) › tạo TTMS nháp từ RFQ.
 - Màn hình RFQ / RFP (danh sách, chi tiết, bảng so sánh). Báo giá do Phòng Mua sắm nhập thay NCC; cổng NCC tự nộp báo giá chưa làm.

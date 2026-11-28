@@ -6,6 +6,7 @@ import '../core/app_state.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
 import '../widgets/common.dart';
+import '../widgets/documents_panel.dart';
 import '../widgets/forms.dart';
 
 const _contractStatuses = ['DRAFT', 'ACTIVE', 'COMPLETED', 'TERMINATED', 'CANCELLED'];
@@ -316,6 +317,8 @@ class _ContractDialogState extends State<_ContractDialog> {
                           ),
                         ),
                       ),
+                    const Divider(),
+                    DocumentsPanel(entity: 'contract', entityId: widget.id, canUpload: c['can_update'] == true),
                   ],
                 ),
               ),

@@ -72,6 +72,31 @@ class ApiClient {
     return res.bodyBytes;
   }
 
+  /// Tải tệp lên (multipart/form-data). Trả về JSON của máy chủ.
+  Future<dynamic> upload(String path, Map<String, String> fields, String filename, Uint8List bytes, {bool retried = false}) async {
+    final req = http.MultipartRequest('POST', _uri(path))..fields.addAll(fields);
+    req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+    if (accessToken != null) req.headers['authorization'] = 'Bearer $accessToken';
+    final http.Response res;
+    try {
+      res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(seconds: 120)));
+    } on TimeoutException {
+      throw ApiException(0, 'TIMEOUT', 'Server did not respond in time');
+    } catch (e) {
+      throw ApiException(0, 'NETWORK_ERROR', 'Cannot reach the server');
+    }
+    if (res.statusCode == 401 && !retried && refreshToken != null && await _refresh()) return upload(path, fields, filename, bytes, retried: true);
+    dynamic data;
+    try {
+      data = jsonDecode(utf8.decode(res.bodyBytes));
+    } catch (_) {}
+    if (res.statusCode >= 400) {
+      final err = (data is Map && data['error'] is Map) ? data['error'] as Map : const {};
+      throw ApiException(res.statusCode, (err['code'] ?? 'HTTP_${res.statusCode}').toString(), (err['message'] ?? 'Request failed').toString());
+    }
+    return data;
+  }
+
   Future<dynamic> _send(String method, String path, {Object? body, Map<String, dynamic>? query, bool retried = false, bool raw = false}) async {
     final req = http.Request(method, _uri(path, query));
     req.headers['accept'] = raw ? 'text/csv, application/json' : 'application/json';

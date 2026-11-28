@@ -50,7 +50,7 @@ Kết quả: **93/93 test backend đạt, 6/6 test Flutter đạt, E2E 18/18 đ�
 
 ### Giai đoạn 3–7 (chưa bắt đầu)
 - [ ] Nhà cung cấp, Due Diligence, Scorecard, Blacklist; RFQ, báo giá, so sánh giá, BOM/SKU, VAT; PO
-- [ ] Hợp đồng, phụ lục, gia hạn, cảnh báo 30/60/90/180 ngày; kho tài liệu, OCR, watermark động, link chia sẻ có hạn, quét mã độc
+- [ ] Hợp đồng, phụ lục, gia hạn, cảnh báo 30/60/90/180 ngày; kho tài liệu: đã có quét mã độc (tích hợp sẵn + ClamAV tuỳ chọn, chưa thử ClamAV), watermark PDF, link chia sẻ có hạn, giao diện tải lên/tải về (28/11); còn thiếu OCR, watermark ảnh/Office, giao diện chứng từ thanh toán
 - [ ] SLA Engine theo ngày làm việc / ngày lễ, KPI, tài chính (budget, committed, actual, savings), báo cáo, Report Builder, xuất Excel/PDF, lập lịch gửi
 - [ ] Cấu hình Admin: Custom Fields, Workflow, KPI/SLA, VAT, Report Templates, vai trò tuỳ chỉnh qua UI
 - [ ] Thông báo in-app / email / push, escalation

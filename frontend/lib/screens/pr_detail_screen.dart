@@ -9,6 +9,7 @@ import '../core/format.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/documents_panel.dart';
 import '../widgets/intake_sla_panel.dart';
 
 const _mainSequence = [
@@ -117,6 +118,7 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
 
     final intakeSla = IntakeSlaPanel(pr: p, onChanged: (n) => setState(() => _pr = n));
 
+    final docs = DocumentsPanel(entity: 'pr', entityId: widget.id, canUpload: p['can_update'] == true || p['can_transition'] == true);
     final info = SectionCard(
       title: context.tr('nav.prs'),
       trailing: p['can_update'] == true && !['CLOSED', 'CANCELLED'].contains(p['status'])
@@ -350,7 +352,7 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(flex: 3, child: Column(children: [info, const SizedBox(height: 12), intakeSla, const SizedBox(height: 12), tasks])),
+              Expanded(flex: 3, child: Column(children: [info, const SizedBox(height: 12), intakeSla, const SizedBox(height: 12), docs, const SizedBox(height: 12), tasks])),
               const SizedBox(width: 12),
               Expanded(flex: 2, child: Column(children: [approvals, const SizedBox(height: 12), history])),
             ],
@@ -361,6 +363,8 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
           intakeSla,
           const SizedBox(height: 12),
           approvals,
+          const SizedBox(height: 12),
+          docs,
           const SizedBox(height: 12),
           tasks,
           const SizedBox(height: 12),

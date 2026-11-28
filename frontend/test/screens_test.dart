@@ -17,6 +17,7 @@ import 'package:vietbank_procurement_360/screens/users_about_screens.dart';
 import 'package:vietbank_procurement_360/screens/vendor_screens.dart';
 import 'package:vietbank_procurement_360/widgets/approval_matrix_tab.dart';
 import 'package:vietbank_procurement_360/widgets/audit_tab.dart';
+import 'package:vietbank_procurement_360/widgets/documents_panel.dart';
 import 'package:vietbank_procurement_360/widgets/forms.dart';
 import 'package:vietbank_procurement_360/widgets/intake_sla_panel.dart';
 
@@ -632,5 +633,42 @@ void main() {
     final posted = f3.where('POST', '/rfqs/r1/quotes');
     // chưa chọn nhà cung cấp: form phải chặn gửi (trường bắt buộc)
     expect(posted, isEmpty);
+  });
+
+  testWidgets('Documents panel: lists files with scan status; only PDFs get share links, shown once; read-only users cannot upload or share', (tester) async {
+    Map<String, Object?> docs() => {
+      'can_download': true,
+      'items': [
+        {'id': 'd1', 'doc_kind': 'CONTRACT_SIGNED', 'filename': 'hop-dong.pdf', 'mime_type': 'application/pdf', 'size_bytes': 100, 'sha256': 'x', 'uploaded_at': '2026-11-28T03:00:00Z', 'scan_status': 'CLEAN', 'scan_engine': 'builtin', 'is_confidential': true, 'uploaded_by_name': 'An'},
+        {'id': 'd2', 'doc_kind': 'OTHER', 'filename': 'anh.png', 'mime_type': 'image/png', 'size_bytes': 100, 'sha256': 'y', 'uploaded_at': '2026-11-28T03:00:00Z', 'scan_status': 'CLEAN', 'scan_engine': 'builtin', 'is_confidential': false, 'uploaded_by_name': 'An'},
+      ],
+    };
+    final f = Fake({
+      'GET /documents': (_, _) => docs(),
+      'POST /documents/d1/share-links': (_, _) => {'id': 'l1', 'token': 'TOKEN_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', 'expires_at': '2026-11-29T03:00:00Z', 'max_downloads': 3},
+    });
+    await pumpScreen(tester, stateFor(f, []), const DocumentsPanel(entity: 'contract', entityId: 'c1'));
+    expect(find.text('hop-dong.pdf'), findsOneWidget);
+    expect(find.text('anh.png'), findsOneWidget);
+    expect(find.textContaining('Đã quét mã độc'), findsNWidgets(2));
+    expect(find.byKey(const Key('doc-upload')), findsOneWidget);
+    expect(find.byKey(const Key('doc-share-d1')), findsOneWidget);
+    expect(find.byKey(const Key('doc-share-d2')), findsNothing);
+    await tester.tap(find.byKey(const Key('doc-share-d1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    final body = f.where('POST', '/documents/d1/share-links').single.$3!;
+    expect(body['ttl_hours'], 24);
+    expect(body['max_downloads'], 3);
+    expect(find.byKey(const Key('share-url')), findsOneWidget);
+    expect(find.textContaining('/shared-documents/TOKEN_ABCDEFGHIJ'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    final f2 = Fake({'GET /documents': (_, _) => docs()});
+    await pumpScreen(tester, stateFor(f2, []), const DocumentsPanel(entity: 'contract', entityId: 'c1', canUpload: false));
+    expect(find.byKey(const Key('doc-upload')), findsNothing);
+    expect(find.byKey(const Key('doc-share-d1')), findsNothing);
   });
 }
