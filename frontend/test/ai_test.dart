@@ -284,5 +284,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(posted, 1);
   });
+
+  testWidgets('Copilot action proposal: nothing happens until the user confirms; expired proposals show the server error', (tester) async {
+    final f = Fake({
+      'GET /ai/status': (_, _) => status(mode: 'LLM'),
+      'POST /ai/chat': (b, _) => {
+        'conversation_id': '11111111-2222-4333-8444-555555555555', 'request_id': 'r1', 'mode': 'LLM', 'status': 'OK',
+        'message': {
+          'id': '99999999-2222-4333-8444-555555555555', 'role': 'assistant', 'content': 'Tôi đã chuẩn bị đề xuất, vui lòng xác nhận.', 'citations': [], 'links': [],
+          'cards': [
+            {'type': 'action', 'proposal_id': 'p1', 'level': 2, 'action_code': 'DRAFT_PR', 'title': 'Mua 5 màn hình', 'status': 'PROPOSED', 'expires_at': '2026-11-29T10:00:00Z',
+              'payload': {'title': 'Mua 5 màn hình', 'pr_type': 'it', 'expense_type': 'OPEX', 'priority': 'high'}},
+            {'type': 'action', 'proposal_id': 'p2', 'level': 3, 'action_code': 'CREATE_TASK', 'title': 'Theo dõi báo giá', 'status': 'PROPOSED', 'expires_at': '2026-11-29T10:00:00Z',
+              'payload': {'title': 'Theo dõi báo giá', 'priority': 'normal'}},
+          ],
+        },
+      },
+      'POST /ai/actions/p1/confirm': (_, _) => {'id': 'p1', 'status': 'CONFIRMED', 'result_entity_type': 'pr', 'result_entity_id': 'e1', 'result_code': 'PR-2026-0099', 'route': '/prs/e1'},
+      'POST /ai/actions/p2/confirm': (_, _) => http.Response(jsonEncode({'error': {'code': 'ACTION_EXPIRED', 'message': 'expired'}}), 422),
+    });
+    await pumpShell(tester, stateFor(f, ['ai.use', 'pr.create']));
+    await tester.tap(find.byKey(const Key('copilot-fab')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('copilot-input')), 'Tạo PR mua 5 màn hình');
+    await tester.tap(find.byKey(const Key('copilot-send')));
+    await tester.pumpAndSettle();
+    expect(find.text(trLang('vi', 'ai.action.code.DRAFT_PR')), findsOneWidget);
+    expect(find.textContaining('Loại: it'), findsOneWidget);
+    expect(find.text(trLang('vi', 'ai.action.confirm_hint')), findsNWidgets(2));
+    expect(f.calls.where((c) => c.$2.startsWith('/ai/actions')), isEmpty); // chưa gọi gì khi chưa xác nhận
+
+    await tester.tap(find.descendant(of: find.byKey(const Key('ai-action-p1')), matching: find.byKey(const Key('ai-action-confirm'))));
+    await tester.pumpAndSettle();
+    expect(f.calls.where((c) => c.$2 == '/ai/actions/p1/confirm'), hasLength(1));
+    expect(find.text(trLang('vi', 'ai.action.done')), findsOneWidget);
+    expect(find.text('${trLang('vi', 'ai.action.status.CONFIRMED')}: PR-2026-0099'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('ai-action-p1')), matching: find.byKey(const Key('ai-action-confirm'))), findsNothing);
+
+    await tester.tap(find.descendant(of: find.byKey(const Key('ai-action-p2')), matching: find.byKey(const Key('ai-action-confirm'))));
+    await tester.pumpAndSettle();
+    // Lỗi máy chủ phản ánh lên thẻ (thông báo snackbar xếp hàng sau thông báo trước)
+    expect(find.text(trLang('vi', 'ai.action.status.EXPIRED')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('ai-action-p2')), matching: find.byKey(const Key('ai-action-confirm'))), findsNothing);
+  });
 }
 
