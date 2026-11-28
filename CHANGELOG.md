@@ -4,6 +4,11 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Giao hàng và nghiệm thu (28/11)
+- Migration 014; 3 quyền mới `delivery.read`, `delivery.record`, `delivery.accept` (tổng 62 quyền). API `/deliveries`: ghi nhận giao hàng theo dòng hợp đồng (không vượt số lượng đặt `OVER_DELIVERY`, không ghi ngày tương lai, chỉ hợp đồng ACTIVE), huỷ phiếu (chặn khi đã nằm trong biên bản nghiệm thu), lập biên bản nghiệm thu (hàng hoá bắt buộc có phiếu giao), quyết định nghiệm thu theo Maker-Checker (người lập không tự duyệt `SOD_VIOLATION`, từ chối cần lý do). Nghiệm thu đạt gắn mã biên bản vào mốc thanh toán (`acceptance_ref`).
+- Giao diện: bảng **Giao hàng và nghiệm thu** trong chi tiết hợp đồng. 1 test backend mới (trong `ttms-contract.test.ts`), 1 widget test mới.
+- Chưa làm: yêu cầu thanh toán chưa bị chặn khi mốc chưa có nghiệm thu; chưa có biên bản nghiệm thu in/ký (stamp) và đính kèm file vào biên bản.
+
 ### Bảo mật kho tài liệu và giao diện tài liệu (28/11)
 - Migration 013. **Quét mã độc khi upload**: lớp tích hợp sẵn (chữ ký EICAR, PDF có hành động `/Launch`, DOCX/XLSX có macro) và ClamAV tuỳ chọn qua `CLAMAV_HOST`/`CLAMAV_PORT`; đã cấu hình ClamAV mà không kết nối được thì từ chối upload (503 `SCAN_UNAVAILABLE`). Lớp tích hợp sẵn KHÔNG thay thế phần mềm diệt virus; ClamAV chưa được thử trong môi trường này.
 - **Watermark động** cho PDF mật khi tải (người tải, thời điểm, mã tài liệu; không đóng dấu được thì không trả file) và cho mọi PDF tải qua link. Ảnh và Office chưa có watermark.

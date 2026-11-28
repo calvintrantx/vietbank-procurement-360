@@ -17,6 +17,7 @@ import 'package:vietbank_procurement_360/screens/users_about_screens.dart';
 import 'package:vietbank_procurement_360/screens/vendor_screens.dart';
 import 'package:vietbank_procurement_360/widgets/approval_matrix_tab.dart';
 import 'package:vietbank_procurement_360/widgets/audit_tab.dart';
+import 'package:vietbank_procurement_360/widgets/delivery_panel.dart';
 import 'package:vietbank_procurement_360/widgets/documents_panel.dart';
 import 'package:vietbank_procurement_360/widgets/forms.dart';
 import 'package:vietbank_procurement_360/widgets/intake_sla_panel.dart';
@@ -670,5 +671,38 @@ void main() {
     await pumpScreen(tester, stateFor(f2, []), const DocumentsPanel(entity: 'contract', entityId: 'c1', canUpload: false));
     expect(find.byKey(const Key('doc-upload')), findsNothing);
     expect(find.byKey(const Key('doc-share-d1')), findsNothing);
+  });
+
+  testWidgets('Delivery panel: maker cannot decide own acceptance, another user can; actions hidden unless contract is ACTIVE', (tester) async {
+    Map<String, Object?> data() => {
+      'contract_id': 'c1', 'contract_code': 'CT-1', 'contract_status': 'ACTIVE',
+      'lines': [{'contract_line_id': 'l1', 'item_name': 'Máy chủ', 'uom': 'cái', 'ordered': '10.000', 'received': '6.000', 'remaining': '4.000'}],
+      'deliveries': [{'id': 'd1', 'code': 'DLV-2026-0001', 'delivery_date': '2026-11-20', 'delivered_by': 'NCC', 'status': 'RECORDED', 'recorded_by_name': 'An', 'lines': []}],
+      'acceptances': [
+        {'id': 'a1', 'code': 'ACC-2026-0001', 'acceptance_type': 'GOODS', 'status': 'SUBMITTED', 'created_by': 'u1', 'created_by_name': 'Tester', 'decided_by_name': null, 'decision_comment': null, 'delivery_ids': ['d1']},
+        {'id': 'a2', 'code': 'ACC-2026-0002', 'acceptance_type': 'SERVICE', 'status': 'SUBMITTED', 'created_by': 'u9', 'created_by_name': 'Khác', 'decided_by_name': null, 'decision_comment': null, 'delivery_ids': []},
+      ],
+    };
+    final f = Fake({'GET /deliveries/contract/c1': (_, _) => data(), 'POST /deliveries/acceptances/a2/decision': (_, _) => {'id': 'a2', 'status': 'ACCEPTED'}});
+    await pumpScreen(tester, stateFor(f, ['delivery.read', 'delivery.record', 'delivery.accept']), const DeliveryPanel(contractId: 'c1', contractStatus: 'ACTIVE'));
+    expect(find.textContaining('6.000 / 10.000'), findsOneWidget);
+    expect(find.byKey(const Key('dlv-record')), findsOneWidget);
+    expect(find.byKey(const Key('acc-accept-ACC-2026-0001')), findsNothing); // người lập (u1) không tự duyệt
+    expect(find.byKey(const Key('acc-accept-ACC-2026-0002')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('acc-accept-ACC-2026-0002')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Xác nhận'));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/deliveries/acceptances/a2/decision').single.$3, {'decision': 'accept'});
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    final f2 = Fake({'GET /deliveries/contract/c1': (_, _) => data()});
+    await pumpScreen(tester, stateFor(f2, ['delivery.read', 'delivery.record', 'delivery.accept']), const DeliveryPanel(contractId: 'c1', contractStatus: 'COMPLETED'));
+    expect(find.byKey(const Key('dlv-record')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await pumpScreen(tester, stateFor(f2, []), const DeliveryPanel(contractId: 'c1', contractStatus: 'ACTIVE'));
+    expect(find.textContaining('6.000 / 10.000'), findsNothing);
   });
 }

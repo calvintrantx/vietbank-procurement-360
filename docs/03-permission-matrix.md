@@ -71,6 +71,9 @@
 | `rfq.read` | Xem RFQ/RFP, báo giá, so sánh giá (theo phạm vi PR) | ALL | ALL | ALL | TEAM | OWN | ALL | — | — | — | — | — | — | — | ALL | — | — | — | — | — |
 | `rfq.manage` | Tạo RFQ/RFP, mời NCC, ghi nhận báo giá | ALL | ALL | ALL | TEAM | OWN | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `rfq.award` | Chọn nhà cung cấp trúng (khác người tạo RFQ) | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `delivery.read` | Xem giao hàng và nghiệm thu của hợp đồng | ALL | ALL | ALL | TEAM | OWN | ALL | — | ALL | — | — | — | — | ALL | ALL | — | — | — | — | — |
+| `delivery.record` | Ghi nhận giao hàng, lập biên bản nghiệm thu | ALL | ALL | ALL | TEAM | OWN | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `delivery.accept` | Quyết định nghiệm thu (khác người lập biên bản) | ALL | ALL | ALL | TEAM | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `vendor.read` | Xem nhà cung cấp | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | — | — | — | ALL | — |
 | `vendor.manage` | Thêm/sửa nhà cung cấp | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `contract.read` | Xem hợp đồng / phụ lục / PO | ALL | ALL | ALL | TEAM | OWN | ALL | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | — | — | — | ALL | OWN |
