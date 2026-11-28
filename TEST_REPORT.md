@@ -25,9 +25,12 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 | Docker E2E (28/11, Docker 29 chạy trong môi trường này, ảnh `vbp360-api`, `vbp360-web`, `postgres:16-alpine`) | `docker compose --env-file deploy/.env up -d --no-build`, rồi gọi qua nginx cổng 8088 | Nâng cấp DB đã có migration 001-002 lên **003-014 thành công**; `/health` OK; đăng nhập qua nginx OK; trình duyệt Chromium mở danh sách PR qua nginx với CSP thật, **không lỗi CSP / HTTP**; tải lên PDF 5 MB qua nginx 201 (quét: CLEAN); tệp EICAR bị 422 `MALWARE_DETECTED`; tải về PDF mật có watermark; link chia sẻ ẩn danh tải được 1 lần rồi 404; tài liệu vẫn tải được sau khi tạo lại container API (volume `doc_data`); API chạy bằng user không phải root. Tìm ra và sửa 2 lỗi triển khai (xem I-016). **Chưa thử**: backup / restore, update / rollback, TLS, ClamAV thật, tải / đồng thời, cổng chuyển 443 |
 | Trình duyệt, tài liệu (buyer1, PR dữ liệu dev) | Mở PR, bảng Tài liệu đính kèm, Tải về, Tạo link chia sẻ | Danh sách hiện tệp kèm "Đã quét mã độc"; tải về lưu được; `POST share-links` 201 và hộp thoại hiện link một lần. **Chưa thử** hộp thoại chọn tệp của hệ điều hành |
 | Trình duyệt, MFA (finance, DB dev, mã TOTP tính ngoài) | /security: Bắt đầu thiết lập, nhập mã, bật, rồi tắt bằng mật khẩu + mã | `setup` 200, `enable` 204, `disable` 204; hiện mã QR và khoá thủ công. Đây là dữ liệu dev |
+| AI Copilot (28/11, nhánh `feature/ai-copilot`) | `npm test`; `flutter test`; `node e2e/ai-copilot.mjs` | Backend **253/253 đạt** (24 file, gồm 31 test AI), `tsc` sạch; Flutter **26/26 đạt**, analyze sạch, build web thành công; E2E trình duyệt với API thật **20/20 đạt**. Chi tiết: `docs/test-reports/ai-copilot.md`. Chưa kiểm thử với LLM thật |
 | Kiểm tra phụ thuộc backend | `cd backend && npm audit --omit=dev --audit-level=high` (28/11) | **0 vulnerabilities** (chỉ phụ thuộc production của backend; chưa kiểm tra phụ thuộc dev, Flutter / pub, và chưa quét container) |
 
 ## Chưa kiểm thử (không được ghi Passed)
+
+- AI Copilot với provider LLM thật (chưa có provider được duyệt / khoá API); red-team prompt injection; độ chính xác; tải đồng thời của /ai/chat.
 
 - RFQ: các thao tác tạo / mời / phát hành / nhập báo giá / đóng / huỷ trên trình duyệt; cổng NCC tự nộp báo giá (chưa làm); gắn tài liệu báo giá (chờ WP-D).
 - Phiếu trình ký cho TTMS / hợp đồng (chưa làm); in thật ra giấy; Pháp chế xác nhận stamp.

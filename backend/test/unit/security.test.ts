@@ -95,7 +95,8 @@ describe('RBAC catalog & policy', () => {
   });
   it('Guest only has granted-scope reads', () => {
     const guest = ROLES.find((r) => r.code === 'GUEST')!;
-    expect(guest.permissions).toEqual({ 'pr.read': 'granted', 'task.read': 'granted', 'master.read': 'all' });
+    // ai.use (AI Copilot) không mở rộng quyền dữ liệu: công cụ AI vẫn chỉ đọc hồ sơ được cấp (yêu cầu AI mục 10: Guest chỉ hỏi đáp)
+    expect(guest.permissions).toEqual({ 'pr.read': 'granted', 'task.read': 'granted', 'master.read': 'all', 'ai.use': 'all' });
   });
   it('detects SoD conflicts', () => {
     expect(findSodConflicts(['ADMIN', 'DIRECTOR'])).toEqual([['ADMIN', 'DIRECTOR']]);

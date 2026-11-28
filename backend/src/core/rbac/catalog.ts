@@ -2,6 +2,8 @@
  * Danh mục quyền & vai trò mặc định (nguồn sự thật cho seed + Permission Matrix).
  * Admin có thể chỉnh role_permissions trong DB; file này là cấu hình khởi tạo.
  */
+import { AI_PERMISSIONS, AI_ROLE_GRANTS } from '../../modules/ai/permissions.js';
+
 export type Scope = 'granted' | 'own' | 'team' | 'department' | 'all';
 export const SCOPE_RANK: Record<Scope, number> = { granted: 0, own: 1, team: 2, department: 3, all: 4 };
 
@@ -81,6 +83,9 @@ export const PERMISSIONS: PermissionDef[] = [
   { code: 'nav.configure', module: 'nav', action: 'configure', description: 'Cấu hình Menu / Submenu: tên, icon, thứ tự, quyền, Show/Hide (trong phạm vi cho phép)' },
   { code: 'org.manage', module: 'org', action: 'manage', description: 'Tạo / đổi tên / di chuyển / ngừng đơn vị và loại đơn vị trong cơ cấu tổ chức' },
 ];
+
+// AI Copilot: quyền khai báo trong module ai (xem src/modules/ai/permissions.ts)
+PERMISSIONS.push(...AI_PERMISSIONS);
 
 export interface RoleDef { code: string; name_vi: string; name_en: string; description: string; permissions: Record<string, Scope> }
 
@@ -265,6 +270,11 @@ export const ROLES: RoleDef[] = [
     },
   },
 ];
+
+for (const [role, grants] of Object.entries(AI_ROLE_GRANTS)) {
+  const r = ROLES.find((x) => x.code === role);
+  if (r) Object.assign(r.permissions, grants);
+}
 
 // Giám đốc và Siêu quản trị có toàn bộ quyền ở phạm vi ALL (theo yêu cầu của Calvin 27/11/2026).
 // Mọi thao tác vẫn ghi audit (audit_logs không sửa / xoá được) và maker-checker vẫn chặn tự duyệt.

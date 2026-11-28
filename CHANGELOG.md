@@ -12,6 +12,18 @@
 - Phạm vi danh mục mua sắm theo chi nhánh dùng cờ `org_unit_types.is_branch` (trước đây so cứng `unit_type = 'BU'`).
 - Giao diện: sidebar dựng từ `/navigation` (nhóm mở rộng có submenu, tô sáng submenu đang mở, menu dự phòng khi API lỗi), màn hình **Cấu hình Menu** (`/admin/menus`) và **Cơ cấu tổ chức** (`/org-structure`), danh sách PR chính / PR con.
 - Test: 12 test API mới, 6 test Flutter mới, E2E `e2e/menu-restructure.mjs` (13 kiểm tra). Toàn bộ: backend 244/244, Flutter 29/29, E2E 13/13.
+- Migration **051**: sau khi AI Copilot vào main, mở menu 15 "AI Copilot – Quản trị" (`/ai-admin`), hiện khi có một trong `ai.admin`, `ai.monitor`, `ai.kb_manage` (cột `permission` hỗ trợ dạng `a|b`).
+
+### AI Copilot (28/11, nhánh `feature/ai-copilot`)
+- Đánh giá khả thi, so sánh provider, kiến trúc, phân kỳ, blocker: `docs/10-ai-copilot.md`.
+- Migration 030 (bảng `ai_*`, `ai_requests` append-only). AI **tắt mặc định**; khi bật chỉ có Hướng dẫn sử dụng.
+- 4 quyền mới `ai.use` (mọi vai trò, gồm Khách), `ai.admin`, `ai.monitor`, `ai.kb_manage` (tổng 66 quyền sau khi gộp main); ma trận sinh lại.
+- Gateway độc lập provider (OpenAI-compatible, Azure OpenAI, Anthropic, Gemini), fallback, chế độ RETRIEVAL_ONLY khi chưa có provider được duyệt (trích đoạn KB thật, không giả lập câu trả lời).
+- Công cụ Level 1 chỉ đọc chạy dưới quyền người hỏi: tìm KB, điều hướng, giải thích chỉ số, tra cứu dữ liệu qua Reporting Engine (nguồn, thời điểm, phạm vi, bộ lọc), tìm hồ sơ, xem PR.
+- Bảo mật: phân loại dữ liệu theo provider, giữ lại kết quả vượt mức, DLP, phát hiện prompt injection, kiểm tra đầu ra, GUARDRAILS cố định, quota / ngân sách, audit, xoá hội thoại hết hạn.
+- Provider, KB, prompt đều qua Maker-Checker. Khoá API chỉ lưu tên biến môi trường `AI_*`.
+- Giao diện: nút Copilot nổi, khung chat (bên phải hoặc toàn màn hình khi hẹp), lịch sử, gợi ý theo màn hình, thẻ dữ liệu có nguồn, AI Search, màn hình **Quản trị AI** (Cấu hình, Provider, Knowledge Base, Giám sát, Mẫu prompt). i18n riêng `lib/core/i18n_ai.dart`.
+- Chưa làm: gọi LLM thật (chưa có provider được duyệt), AI tạo báo cáo, Phase 3–5.
 
 ### Bộ cài Windows / Android: build và cài thử thật (28/11)
 - Build trên Windows 11 (Flutter 3.50.1, VS Build Tools 2026 C++, Inno Setup 6): `ERP_Procurement_Setup.exe` tạo được, cài được, mở app và đăng nhập được.

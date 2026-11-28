@@ -111,10 +111,29 @@ describe('Navigation (REQ-MN-002)', () => {
     expect((await ctx.api('admin', 'POST', `${N}/config/reorder`, { parent_code: null, codes: unlocked })).status).toBe(200);
   });
 
+  it('AI Copilot administration menu (migration 051) uses an any-of permission', async () => {
+    const adm = await ctx.api('admin', 'GET', N);
+    const ai = adm.body.items.find((x: any) => x.code === 'M15_AI');
+    expect(ai?.route).toBe('/ai-admin');
+    // Requestor only has ai.use (the floating Copilot), not the administration screen.
+    expect((await ctx.api('requestor', 'GET', N)).body.items.map((x: any) => x.code)).not.toContain('M15_AI');
+    const cfg = await ctx.api('admin', 'GET', `${N}/config`);
+    const row = cfg.body.items.find((x: any) => x.code === 'M15_AI');
+    expect(row.permission).toBe('ai.admin|ai.monitor|ai.kb_manage');
+    for (const bad of ['ai.admin|nope.read', 'ai.admin|ai.admin', 'ai.admin|']) {
+      const r = await ctx.api('admin', 'PATCH', `${N}/config/M15_AI`, { version: row.version, permission: bad });
+      expect(r.body.error?.code, bad).toBe('INVALID_PERMISSION');
+    }
+    const ok = await ctx.api('admin', 'PATCH', `${N}/config/M15_AI`, { version: row.version, permission: 'ai.admin|ai.monitor' });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    const back = await ctx.api('admin', 'PATCH', `${N}/config/M15_AI`, { version: ok.body.version, permission: row.permission });
+    expect(back.status).toBe(200);
+  });
+
   it('every available menu route is a known application route', async () => {
     // Keep in sync with GoRouter in frontend/lib/main.dart.
     const known = ['/dashboard', '/analytics', '/analytics/reports', '/plans', '/org-structure', '/prs', '/rfqs', '/ttms', '/packages', '/contracts',
-      '/vendors', '/tasks', '/assignments', '/kpi', '/notifications', '/users', '/admin/menus', '/security', '/about'];
+      '/vendors', '/tasks', '/assignments', '/kpi', '/notifications', '/users', '/admin/menus', '/security', '/about', '/ai-admin'];
     const cfg = await ctx.api('admin', 'GET', `${N}/config`);
     const bad = cfg.body.items.filter((x: any) => x.availability === 'AVAILABLE' && x.route && !known.includes(x.route.split('?')[0]));
     expect(bad.map((x: any) => `${x.code} ${x.route}`)).toEqual([]);

@@ -95,6 +95,10 @@
 | `kpi.approve` | Duyệt / trả lại kết quả KPI (khác người trình và người được đánh giá) | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `nav.configure` | Cấu hình Menu / Submenu: tên, icon, thứ tự, quyền, Show/Hide (trong phạm vi cho phép) | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
 | `org.manage` | Tạo / đổi tên / di chuyển / ngừng đơn vị và loại đơn vị trong cơ cấu tổ chức | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
+| `ai.use` | Dùng AI Copilot (hỏi đáp, hướng dẫn, tra cứu trong phạm vi quyền dữ liệu của chính mình) | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL |
+| `ai.admin` | Cấu hình AI: bật/tắt, tính năng, provider, model, quota, ngân sách, lưu trữ, mẫu prompt (không xem nội dung hội thoại) | ALL | ALL | — | — | — | — | — | — | ALL | — | — | — | — | — | — | — | — | — | — |
+| `ai.monitor` | Xem giám sát AI: số lượt, token, chi phí, lỗi, vi phạm bảo mật (metadata, không có nội dung hội thoại) | ALL | ALL | ALL | — | — | — | — | — | ALL | — | — | — | — | ALL | — | — | — | — | — |
+| `ai.kb_manage` | Soạn / xuất bản Knowledge Base của AI (người xuất bản khác người soạn phiên bản) | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — |
 
 ## 4. Danh sách vai trò
 

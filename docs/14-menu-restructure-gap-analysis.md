@@ -36,7 +36,7 @@ Không mục nào được ghi "Verified" cho tới khi có UAT với Phòng Mua
 | 12 | M12_KPI | KPI & Performance | `/kpi` | kpi.read | Có | |
 | 13 | M13_DOCUMENTS | Quản lý tài liệu | (chưa có) | pr.read | **PLANNED** (Phase MN-6) | Kho tài liệu đã có ở từng hồ sơ; thiếu màn hình kho tập trung |
 | 14 | M14_INBOX | Thông báo & Phê duyệt | `/notifications` | (mọi người) | Có thông báo; "hộp phê duyệt" tập trung chưa có | |
-| 15 | M15_AI | AI Copilot | `/ai` | ai.use | **PLANNED** (PR #2 chưa merge) | Tự hiện khi PR #2 merge và có quyền `ai.use` |
+| 15 | M15_AI | AI Copilot – Quản trị | `/ai-admin` | ai.admin \| ai.monitor \| ai.kb_manage | Có (migration 051, sau khi PR #2 merge) | Khung chat Copilot là nút nổi trên mọi màn hình (quyền `ai.use`); menu chỉ dẫn vào màn hình quản trị |
 | 16 | M16_REPORTS | Báo cáo & Dashboard | `/analytics` | dashboard.read | Có | |
 | 17 | M17_ADMIN | Quản trị hệ thống | (nhóm) | theo submenu | Có: Người dùng, **Cấu hình Menu**, **Cơ cấu tổ chức**, Loại gói, Nhật ký kiểm toán | Nhóm chỉ hiện khi người dùng thấy ít nhất 1 submenu |
 | 18 | M18_ABOUT | Giới thiệu | `/about` | (mọi người) | Có ("Designed by Calvin Tran") | |

@@ -34,9 +34,9 @@ interface NavRow {
 }
 const COLS = 'code, parent_code, label_vi, label_en, icon, route, permission, sort_order, is_visible, is_locked, availability, planned_phase, version, updated_at';
 
-/** Lọc cây menu cho một người dùng: chỉ mục đang hiện, đã triển khai và người dùng có quyền. Nhóm cha không quyền thì ẩn cả nhóm. */
+/** Lọc cây menu cho một người dùng (`permission` dạng `a|b` nghĩa là có một trong các quyền): chỉ mục đang hiện, đã triển khai và người dùng có quyền. Nhóm cha không quyền thì ẩn cả nhóm. */
 export function menuForUser(rows: NavRow[], p: Pick<Principal, 'perms'>) {
-  const allowed = (r: NavRow) => r.is_visible && r.availability === 'AVAILABLE' && (r.permission === null || r.permission in p.perms);
+  const allowed = (r: NavRow) => r.is_visible && r.availability === 'AVAILABLE' && (r.permission === null || r.permission.split('|').some((x) => x in p.perms));
   const sorted = [...rows].sort((a, b) => a.sort_order - b.sort_order || a.code.localeCompare(b.code));
   return sorted
     .filter((r) => r.parent_code === null && allowed(r))
@@ -102,8 +102,11 @@ const routes: FastifyPluginAsync = async (app) => {
         throw badRequest('NAV_RESERVED_ORDER', `Positions 1-${MANDATORY_TOP_COUNT} are reserved for the mandatory menus`);
       }
       if (b.permission) {
-        const ok = await c.query('SELECT 1 FROM permissions WHERE code = $1', [b.permission]);
-        if (!ok.rowCount) throw badRequest('INVALID_PERMISSION', `Unknown permission ${b.permission}`);
+        const codes = b.permission.split('|');
+        const ok = await c.query('SELECT count(*)::int AS n FROM permissions WHERE code = ANY($1::text[])', [codes]);
+        if (new Set(codes).size !== codes.length || ok.rows[0].n !== codes.length) {
+          throw badRequest('INVALID_PERMISSION', `Unknown permission ${b.permission}`);
+        }
       }
       const r = await c.query(
         `UPDATE nav_menus SET label_vi = COALESCE($2, label_vi), label_en = COALESCE($3, label_en), icon = COALESCE($4, icon),
