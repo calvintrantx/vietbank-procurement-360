@@ -55,10 +55,10 @@ export async function seedReference(c: C): Promise<void> {
     // Approval Matrix mặc định: 9 dải giá trị theo yêu cầu của Calvin (28/11/2026), mỗi dải "≤ ngưỡng" (đúng bằng ngưỡng thuộc dải thấp):
     // ≤50tr, ≤100tr, ≤200tr, ≤300tr, ≤500tr, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ.
     // Số cấp duyệt mỗi dải và chức danh từng cấp là GIẢ LẬP (Calvin chưa nêu), chỉnh qua màn hình cấu hình (Maker-Checker).
-    // Cấp 1 Trưởng phòng; Cấp 2 Giám đốc Mua sắm; Cấp 3 HĐQLMS; Cấp 4 Phó Chủ tịch HĐQLMS; Cấp 5 Chủ tịch HĐQLMS.
+    // Tên cấp mặc định "Approver 1..5" theo yêu cầu Calvin (28/11), gắn tạm với 5 vai trò sẵn có; đổi tên / vai trò / người chỉ định qua màn hình cấu hình.
     const LEVELS: [string, string][] = [
-      ['MANAGER', 'Cấp 1 - Trưởng phòng'], ['DIRECTOR', 'Cấp 2 - Giám đốc Mua sắm'], ['COMMITTEE', 'Cấp 3 - Thành viên HĐQLMS'],
-      ['COMMITTEE_VICE_CHAIR', 'Cấp 4 - Phó Chủ tịch HĐQLMS'], ['COMMITTEE_CHAIR', 'Cấp 5 - Chủ tịch HĐQLMS'],
+      ['MANAGER', 'Approver 1'], ['DIRECTOR', 'Approver 2'], ['COMMITTEE', 'Approver 3'],
+      ['COMMITTEE_VICE_CHAIR', 'Approver 4'], ['COMMITTEE_CHAIR', 'Approver 5'],
     ];
     const M = 1_000_000;
     const bands: [number, number | null, number][] = [
