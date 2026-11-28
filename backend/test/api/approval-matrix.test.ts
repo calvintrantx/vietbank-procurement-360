@@ -15,7 +15,7 @@ describe('Approval matrix 5 levels, Maker-Checker', () => {
   it('seed has 5 default levels in the top band', async () => {
     const items = (await ctx.api('admin', 'GET', M)).body.items.filter((x: any) => x.pr_type === null && x.max_amount_vnd === null);
     expect(items.map((x: any) => x.required_role_code)).toEqual(['MANAGER', 'DIRECTOR', 'COMMITTEE', 'COMMITTEE_VICE_CHAIR', 'COMMITTEE_CHAIR']);
-    expect(items[4].level_name).toMatch(/Cấp 5/);
+    expect(items[4].level_name).toBe('Approver 5');
   });
 
   it('seed has 9 default bands (≤50tr ... >2 tỷ) and chains grow with the amount', async () => {
