@@ -5,7 +5,7 @@
 
 | ID | Loại | Mức | Tiêu đề | Trạng thái | Chủ trì | Hành động | Chặn phát hành |
 |---|---|---|---|---|---|---|---|
-| DEF-001 | Defect | High | Thanh toán không bị chặn khi mốc chưa nghiệm thu | Open | Core (thread Xây dựng Vietbank Procurement 360, đang sửa 28/11) | Thêm kiểm tra trong payments service + test API 422 | Yes |
+| DEF-001 | Defect | High | Thanh toán không bị chặn khi mốc chưa nghiệm thu | Closed | Core (thread Xây dựng Vietbank Procurement 360, đang sửa 28/11) | Đã sửa main 9b5c86d: PARTIAL/FINAL/RETENTION cần biên bản nghiệm thu ACCEPTED (lỗi 422 ACCEPTANCE_REQUIRED); test API ttms-contract; PMO chạy lại backend 263/263 sau merge | Yes |
 | DEF-002 | Defect | High | TTMS chưa dùng Approval Matrix cấu hình (9 dải) | Open | Core | Hợp nhất về một ma trận; migration chuyển dữ liệu; test | Yes |
 | DEF-003 | Defect | Medium | Phiếu trình ký/stamp chưa có cho TTMS và hợp đồng | Open | Core | Dùng lại approval-sheet cho TTMS/HĐ | No |
 | DEF-004 | Defect | Medium | Token chỉ giữ trong bộ nhớ | Open | Core | HttpOnly cookie (Web), flutter_secure_storage (mobile/desktop) | No |
@@ -40,6 +40,7 @@
 | ISS-001 | Issue | Medium | PR #3 (Admin Studio), #5 (Menu) còn draft (PR #1, #2 đã merge 28/11) | Open | Calvin | Review và merge (Q-13) | No |
 | ISS-002 | Issue | Low | Chưa có nguyên văn các Master/Supplementary Prompt cũ trước phiên đầu | Open | Calvin | Calvin cung cấp nếu có tài liệu khác | No |
 | ISS-003 | Issue | Low | Chưa trả lời: tài khoản demo SUPER_ADMIN; MFA bắt buộc SUPER_ADMIN (dashboard theo gói đã có trong đặc tả Menu) | Open | Calvin | Quyết định Q-02, Q-12 | No |
+| RSK-015 | Risk | Medium | Kiểm soát nghiệm thu trước thanh toán có thể nới lỏng | Open | Core / Calvin | Giới hạn ai được đổi cài đặt (Maker-Checker, audit); cân nhắc chỉ cho biên bản chung mở mốc FINAL | No |
 
 ## Quyết định cần Calvin
 

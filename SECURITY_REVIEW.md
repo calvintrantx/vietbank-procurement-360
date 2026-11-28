@@ -36,4 +36,4 @@ Cập nhật 28/11/2026 bởi rà soát PMO/QA. Đây là rà soát nội bộ d
 
 ## Kết luận
 
-Không phát hiện lỗi Critical trong mã đã rà soát, nhưng **chưa đủ điều kiện Release**: còn 2 defect High (DEF-001, DEF-002), chưa có TLS, backup/DR, pentest. Không tuyên bố an toàn cho Production khi các mục trên chưa đóng.
+Không phát hiện lỗi Critical trong mã đã rà soát, nhưng **chưa đủ điều kiện Release**: còn 1 defect High (DEF-002; DEF-001 đã sửa 9b5c86d), chưa có TLS, backup/DR, pentest. Không tuyên bố an toàn cho Production khi các mục trên chưa đóng.
