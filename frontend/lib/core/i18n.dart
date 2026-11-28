@@ -3,10 +3,13 @@ import 'package:provider/provider.dart';
 
 import 'api_client.dart';
 import 'app_state.dart';
+import 'i18n_ai.dart';
+import 'i18n_studio.dart';
 
 /// Song ngữ Việt/Anh. Khoá thiếu bản dịch sẽ hiển thị chính khoá (dễ phát hiện khi kiểm thử).
 const Map<String, Map<String, String>> _strings = {
   'vi': {
+    ...studioVi,
     'app.tagline': 'Hệ thống Quản trị Mua sắm',
     'login.title': 'Đăng nhập',
     'login.username': 'Tên đăng nhập',
@@ -849,6 +852,7 @@ const Map<String, Map<String, String>> _strings = {
     'err.INTEGRITY_FAILED': 'Tệp lưu trữ không khớp mã băm đã ghi nhận. Đã dừng tải.',
   },
   'en': {
+    ...studioEn,
     'app.tagline': 'Procurement Management System',
     'login.title': 'Sign in',
     'login.username': 'Username',
@@ -1694,7 +1698,7 @@ const Map<String, Map<String, String>> _strings = {
 /// Bộ khoá của từng ngôn ngữ (dùng trong test để bảo đảm vi/en luôn khớp nhau).
 @visibleForTesting
 ({Set<String> strings, Set<String> labels}) i18nKeySets(String lang) =>
-    (strings: _strings[lang]!.keys.toSet(), labels: _enumLabels[lang]!.keys.toSet());
+    (strings: {..._strings[lang]!.keys, ...aiStrings[lang]!.keys}, labels: _enumLabels[lang]!.keys.toSet());
 
 const Map<String, Map<String, String>> _enumLabels = {
   'vi': {
@@ -2089,7 +2093,7 @@ const Map<String, Map<String, String>> _enumLabels = {
 String enumLabel(String lang, String value) => _enumLabels[lang]?[value] ?? value;
 
 String trLang(String lang, String key, [Map<String, Object>? args]) {
-  var s = _strings[lang]?[key] ?? _strings['vi']![key] ?? key;
+  var s = _strings[lang]?[key] ?? aiStrings[lang]?[key] ?? _strings['vi']![key] ?? aiStrings['vi']![key] ?? key;
   args?.forEach((k, v) => s = s.replaceAll('{$k}', '$v'));
   return s;
 }
@@ -2107,7 +2111,8 @@ extension I18n on BuildContext {
     final l = read<AppState>().locale.languageCode;
     if (e is ApiException) {
       final key = 'err.${e.code}';
-      if (_strings[l]!.containsKey(key)) return _strings[l]![key]!;
+      final t = _strings[l]![key] ?? aiStrings[l]?[key];
+      if (t != null) return t;
       return e.message;
     }
     return trLang(l, 'err.generic');

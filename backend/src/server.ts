@@ -8,6 +8,8 @@ import { revertExpiredHandovers } from './modules/assignments/service.js';
 import { processOutbox, runReminders } from './modules/notifications/service.js';
 import { runDueReports } from './modules/analytics/service.js';
 import { createTransport } from './modules/notifications/transport.js';
+import { processAutomation } from './modules/config/automation.js';
+import { purgeExpiredConversations } from './modules/ai/gateway.js';
 
 const config = loadConfig();
 const pool = createPool(config.databaseUrl);
@@ -69,12 +71,34 @@ const reminderTimer = reminderEvery > 0 ? setInterval(() => void runReminderScan
 outboxTimer?.unref();
 reminderTimer?.unref();
 
+// Automation Engine (Administration Studio): xử lý domain_events + chạy lại run đến hạn. Mặc định mỗi 30 giây; = 0 để tắt.
+const automationEvery = Number(process.env.AUTOMATION_INTERVAL_SEC ?? '30');
+let automationBusy = false;
+const runAutomation = async () => {
+  if (automationBusy) return;
+  automationBusy = true;
+  try {
+    const s = await processAutomation(pool);
+    if (s.events || s.succeeded || s.failed || s.retry) app.log.info(s, 'Automation processed');
+  } catch (err) { app.log.error({ err }, 'Automation failed'); } finally { automationBusy = false; }
+};
+const automationTimer = automationEvery > 0 ? setInterval(() => void runAutomation(), automationEvery * 1000) : null;
+automationTimer?.unref();
+// AI Copilot: xoá hội thoại quá hạn lưu trữ (mỗi 60 phút; AI_RETENTION_INTERVAL_MIN=0 để tắt). Lỗi không ảnh hưởng hệ thống chính.
+const aiPurgeEvery = Number(process.env.AI_RETENTION_INTERVAL_MIN ?? '60');
+const aiPurgeTimer = aiPurgeEvery > 0 ? setInterval(() => {
+  purgeExpiredConversations(pool).then((n) => { if (n) app.log.info(`AI: purged ${n} expired conversation(s)`); }).catch((err) => app.log.error({ err }, 'AI retention purge failed'));
+}, aiPurgeEvery * 60_000) : null;
+aiPurgeTimer?.unref();
+
 const shutdown = async (signal: string) => {
   app.log.info(`Received ${signal}, shutting down`);
   if (revertTimer) clearInterval(revertTimer);
   if (outboxTimer) clearInterval(outboxTimer);
   if (reminderTimer) clearInterval(reminderTimer);
   if (reportTimer) clearInterval(reportTimer);
+  if (automationTimer) clearInterval(automationTimer);
+  if (aiPurgeTimer) clearInterval(aiPurgeTimer);
   await app.close();
   await pool.end();
   process.exit(0);

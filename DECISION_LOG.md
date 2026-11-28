@@ -17,6 +17,12 @@
 | D-13 | 28/11/2026 | Logo: không cần logo chính thức. Dùng chữ **VB** trắng trong khung vàng trên nền xanh Blue (hiện đã là `BrandLogo`), hoặc chỉ chữ VB trắng. Thay yêu cầu "logo chính thức" | Calvin (28/11) |
 | D-14 | 28/11/2026 | Approval Matrix mặc định đổi sang **9 dải**: ≤50 triệu, ≤100 triệu, ≤200 triệu, ≤300 triệu, ≤500 triệu, ≤1 tỷ, ≤1,5 tỷ, ≤2 tỷ, >2 tỷ. Biên là **bao gồm** (đúng 50 triệu thuộc dải ≤50 triệu). Số cấp duyệt mỗi dải (1,1,2,2,2,2,3,4,5) là GIẢ LẬP; tên cấp mặc định **Approver 1 đến Approver 5** (Calvin 28/11: không cần chức danh thật, cứ đặt Approver 1...9). Vẫn gắn tạm 5 vai trò sẵn có; thêm cấp đến Approver 9, đổi tên, vai trò, người chỉ định qua màn hình cấu hình (Maker-Checker, audit). CSDL đã có ma trận cũ không tự đổi, phải đề xuất thay đổi qua màn hình cấu hình | Calvin (28/11), phần số cấp là giả định |
 | D-15 | 28/11/2026 | iOS: giai đoạn UAT dùng **bản web (PWA) trên Safari iPhone**, không cần Mac / Apple Developer. App iOS thật vẫn trong kế hoạch, làm sau UAT khi có Mac và Apple Developer (99 USD/năm). Android: keystore tự tạo miễn phí. Windows: chưa có chứng chỉ ký thì cài được nhưng Windows cảnh báo | Calvin (28/11) cho iOS; phần còn lại là đề xuất |
+| D-16 | 28/11/2026 | Giữ Modular Monolith, không tách Microservices hàng loạt; tách theo Strangler khi đạt tiêu chí (ADR-001). Dữ liệu tài chính lõi ở một database | Calvin chấp thuận 28/11/2026 |
+| D-17 | 28/11/2026 | Mọi cấu hình Low-code đi qua nền chung: người soạn ≠ người kiểm tra ≠ người phê duyệt; phiên bản đã publish bất biến; rollback tạo phiên bản mới (ADR-002) | Theo §2, §16 của Calvin |
+| D-18 | 28/11/2026 | Công thức / điều kiện dùng Safe Expression Engine tự viết, không eval, không regex tuỳ ý (ADR-003) | Theo §16 |
+| D-19 | 28/11/2026 | Automation dùng Transactional Outbox; hành động APPROVE/PAY/COMMIT/SIGN/AWARD bị cấm (ADR-004) | Theo §6, §12 |
+| D-20 | 28/11/2026 | Custom Field lưu jsonb một dòng / bản ghi (`entity_custom_data`), kèm phiên bản cấu hình đã kiểm tra; trường có dữ liệu không xoá được, chỉ đánh dấu ngừng sử dụng | Giả định kỹ thuật |
+| D-21 | 28/11/2026 | Migration Admin Studio đánh số 040 để không đụng dải của Core (015+) và AI (030). Mã yêu cầu chiến lược R-045…R-079 (thống nhất với thread PMO) | Phối hợp giữa các thread |
 
 ## Câu hỏi chờ quyết định (Q-xx, chưa phải quyết định)
 
@@ -26,7 +32,7 @@ Nguồn: `pmo/data/decisions.csv`. Khi Calvin trả lời, thêm dòng D-nn ở 
 |---|---|---|---|
 | Q-01 | Xác nhận số cấp duyệt cho từng dải trong Approval Matrix 9 dải (tên cấp đã chốt Approver 1…9, DECISION_LOG D-14) | Gửi quy chế thẩm quyền; UAT có thể dùng tạm ngưỡng giả lập | Chờ Calvin |
 | Q-02 | SUPER_ADMIN có giữ toàn quyền? Có bắt buộc MFA và tạo tài khoản demo? | Giữ theo CR 27/11 nhưng bắt buộc MFA, break-glass có lý do, cảnh báo Auditor; không tạo tài khoản demo SUPER_ADMIN | Chờ Calvin |
-| Q-03 | Chấp thuận kiến trúc: Modular Monolith hiện tại + tách service theo giai đoạn (strangler), không viết lại | Theo giai đoạn: tách Notification/Automation, Document, AI, Integration trước | Chờ Calvin |
+| Q-03 | Chấp thuận kiến trúc: Modular Monolith hiện tại + tách service theo giai đoạn (strangler), không viết lại | Theo giai đoạn: tách Notification/Automation, Document, AI, Integration trước | Đã quyết (D-16, ADR-001 Calvin chấp thuận 28/11) |
 | Q-04 | Thứ tự bàn giao Low-code (không bỏ yêu cầu, chỉ sắp thứ tự) | Đợt 1: Config Governance, Dynamic Field, Role/Permission, Master Data, Notification/SLA/KPI config; Đợt 2: Visual Workflow Builder, Form Builder, Document Template | Chờ Calvin |
 | Q-05 | Hạ tầng: cấu hình máy chủ/VM, tên miền nội bộ, chứng chỉ TLS, môi trường UAT/Prod/DR | On-prem VM Linux + Docker Compose cho UAT; HA/DR theo quy chuẩn CNTT | Chờ Calvin |
 | Q-06 | Mua chứng thư ký mã Windows, keystore Android, Apple Developer Account | Mua đứng tên Vietbank; UAT nội bộ tạm dùng bản chưa ký | Chờ Calvin |
@@ -36,8 +42,8 @@ Nguồn: `pmo/data/decisions.csv`. Khi Calvin trả lời, thêm dòng D-nn ở 
 | Q-10 | Logo chính thức + Brand Guidelines | Dùng chữ VB trắng trong khung vàng trên nền xanh; không cần logo chính thức | Đã quyết (DECISION_LOG D-13) |
 | Q-11 | Xác nhận chỉ tiêu KPI, trọng số, định nghĩa baseline savings | Phòng Mua sắm xác nhận trước UAT | Chờ Calvin |
 | Q-12 | Có cần dashboard theo chiều Loại gói? | Đặc tả Menu yêu cầu dashboard và lọc theo gói mua sắm | Đã bao hàm (đặc tả Menu §3.5, §33) |
-| Q-13 | Review và merge PR #2 (AI Copilot), PR #3 (Admin Studio), PR #5 (Menu) vào main (PR #1 đã merge 28/11) | Merge PR #1 sau khi cài thử bản mới; PR #2 sau review, AI vẫn tắt mặc định | Chờ Calvin |
+| Q-13 | Review và merge PR #2 (AI Copilot), PR #3 (Admin Studio), PR #5 (Menu) vào main (PR #1 đã merge 28/11) | Merge PR #1 sau khi cài thử bản mới; PR #2 sau review, AI vẫn tắt mặc định | Đang thực hiện: Calvin đồng ý merge theo thứ tự PR #1…#5 (28/11); PR #1, #2 đã merge |
 | Q-14 | Pháp chế xác nhận stamp + phiếu ký tay thay chữ ký số | Không cần Pháp chế xác nhận; in để ký tay hoặc dùng stamp họ tên + thời gian | Đã quyết (DECISION_LOG D-11) |
 | Q-15 | Cung cấp thông tin hệ thống đích (AD/SSO, ERP, HRM, Finance, Data Warehouse) | Cung cấp AD/SSO trước (bảo mật), các hệ thống khác Phase 5 | Chờ Calvin |
 | Q-16 | Xác nhận tạm không làm iOS (DECISION_LOG D-15 đang chờ) trong khi đặc tả Menu AT-MN-35 yêu cầu kiểm thử Windows, Web, iOS và Android | UAT: bản web (PWA) trên Safari iPhone; app iOS thật sau UAT khi có Mac + Apple Developer | Đã quyết (DECISION_LOG D-15) |
-| Q-17 | Đặc tả Menu §23 tách TTMS (hồ sơ trình) và PO (đơn đặt hàng), không bắt buộc 1-1; trước đây DECISION_LOG D-01 "TTMS chính là PO". Áp dụng đặc tả mới? | A (yêu cầu mới nhất của Calvin, theo DECISION_LOG D-10); migration giữ nguyên dữ liệu cũ | Đang áp dụng khuyến nghị A, chờ Calvin xác nhận |
+| Q-17 | Đặc tả Menu §23 tách TTMS (hồ sơ trình) và PO (đơn đặt hàng), không bắt buộc 1-1; trước đây DECISION_LOG D-01 "TTMS chính là PO". Áp dụng đặc tả mới? | A (yêu cầu mới nhất của Calvin, theo DECISION_LOG D-10); migration giữ nguyên dữ liệu cũ | Đã quyết: B. Giữ D-01, TTMS và PO là một (Calvin 28/11) |

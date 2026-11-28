@@ -44,6 +44,8 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 12. Cập nhật `CHANGELOG.md` và `PROJECT_STATUS.md` sau mỗi thay đổi đáng kể.
 13. **Dashboard / báo cáo:** chỉ số mới khai báo trong `backend/src/modules/analytics/datasets.ts` (kèm định nghĩa, công thức, đơn vị; chỉ số tiền đặt `financial`), dùng lại điều kiện phạm vi của module gốc; không nhận SQL từ client. Sau khi sửa, sinh lại tài liệu: `cd backend && npx tsx scripts/gen-analytics-doc.ts > ../docs/09-dashboards-reporting.md`.
 
+14. **Cấu hình Low-code (Administration Studio):** tham số nghiệp vụ có thể thay đổi nên đặt trong `backend/src/modules/config/` (kind mới thêm vào `CONFIG_KINDS` + hàm `validate*` + test), không hard-code. Không dùng `eval` / `new Function` / regex do người dùng nhập; biểu thức đi qua `expression.ts`. Không thêm hành động Automation thuộc thẩm quyền con người (phê duyệt, thanh toán, cam kết). Sự kiện nghiệp vụ mới phát qua `emit()` để tự vào outbox `domain_events`.
+
 ## Cấu trúc backend
 
 ```
