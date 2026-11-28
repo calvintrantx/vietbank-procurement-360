@@ -39,8 +39,25 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: subosito/flutter-action@v2
         with: { channel: stable, cache: true }
+      # Ky APK/AAB: dat trong GitHub Secrets VBP_KEYSTORE_BASE64 (base64 cua file .jks), VBP_KEYSTORE_PASSWORD,
+      # VBP_KEY_ALIAS, VBP_KEY_PASSWORD. Thieu VBP_KEYSTORE_BASE64 -> bo qua, build ky bang khoa debug (chi de thu).
+      - name: Giai ma keystore tu GitHub Secrets
+        env:
+          VBP_KEYSTORE_BASE64: ${{ secrets.VBP_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$VBP_KEYSTORE_BASE64" ]; then
+            echo "$VBP_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/vbp-release.jks"
+            echo "VBP_KEYSTORE_FILE=$RUNNER_TEMP/vbp-release.jks" >> "$GITHUB_ENV"
+            echo "Keystore da giai ma."
+          else
+            echo "::warning::Chua co secret VBP_KEYSTORE_BASE64: APK/AAB se ky bang khoa debug, khong dung de phat hanh."
+          fi
       - name: Test and build (chua ky neu khong co keystore)
         working-directory: frontend
+        env:
+          VBP_KEYSTORE_PASSWORD: ${{ secrets.VBP_KEYSTORE_PASSWORD }}
+          VBP_KEY_ALIAS: ${{ secrets.VBP_KEY_ALIAS }}
+          VBP_KEY_PASSWORD: ${{ secrets.VBP_KEY_PASSWORD }}
         run: |
           flutter pub get
           flutter test
@@ -52,6 +69,9 @@ jobs:
           path: |
             frontend/build/app/outputs/flutter-apk/app-release.apk
             frontend/build/app/outputs/bundle/release/app-release.aab
+      - name: Xoa keystore tam
+        if: always()
+        run: rm -f "$RUNNER_TEMP/vbp-release.jks"
   ios:
     runs-on: macos-latest
     steps:
