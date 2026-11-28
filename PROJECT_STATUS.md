@@ -1,12 +1,27 @@
 # PROJECT STATUS: VIETBANK PROCUREMENT 360
 
+## Trạng thái nhánh sau đợt merge 28/11/2026
+
+| PR | Nội dung | Kết quả |
+|---|---|---|
+| #1 | Bộ cài Windows (Inno Setup, build-windows.ps1), Android quyền INTERNET, checksum migration không phụ thuộc CRLF/LF | Đã merge, CI xanh |
+| #2 | AI Copilot Phase 1–2 (migration 030), AI tắt mặc định, chế độ chỉ truy xuất | Đã merge, CI xanh |
+| #3 | Administration Studio Phase A (backend, migration 040) + Phase B (giao diện) | Đã merge, CI xanh |
+| #4 | PMO: Master Requirements Register, kế hoạch thực thi, 7 xlsx + 2 docx sinh từ `pmo/data/*.csv` | Đã merge, CI xanh; 7 xlsx tính lại bằng LibreOffice: 0 ô lỗi |
+| #5 | Menu động MN-1 (migration 050), menu AI (051), menu Studio (052), Cơ cấu tổ chức | Đã merge, CI xanh |
+| #6 | Ký APK/AAB bằng keystore (biến `VBP_KEYSTORE_*`), giải mã keystore từ GitHub Secrets trong `release.yml` | Xem PR #6 |
+
+- Backend trên nhánh đã gộp đủ: **308/308 test đạt** (PostgreSQL 16 cục bộ). Flutter chỉ chạy qua CI GitHub (`flutter analyze`, `flutter test`, `flutter build web`): xanh trên từng PR. E2E trình duyệt chưa chạy lại sau khi gộp.
+- Migration trên main: 001–014 (Core), 030 (AI), 040 (Studio), 050–052 (Menu). Core mới dùng 015–029; Menu tiếp từ 053.
+- Quyết định giữ nguyên: TTMS và PO là một (D-01); ADR-001 giữ Modular Monolith (D-16).
+
 ## PMO 28/11/2026 (Master Requirements Reconciliation)
 
 - Nguồn sự thật duy nhất cho yêu cầu, task, rủi ro, quyết định, kiểm thử: `pmo/data/*.csv`. Sinh lại toàn bộ báo cáo: `python3 pmo/generate.py` (cần openpyxl, python-docx, matplotlib).
 - Register: **251 yêu cầu** (1 Superseded), trong đó 55 yêu cầu Menu Restructuring `REQ-MN-001…055` (ID cũ R-080…R-133), 16 yêu cầu Verified. WBS 243 task, effort còn lại **811–1674 ngày công** (range, không phải deadline).
 - Báo cáo: pmo/output/ (7 xlsx: Master_Requirements_Register, Project_Master_Tracker, Requirements_Traceability_Matrix, Development_Roadmap, Quality_Assurance_and_Test_Tracker, Risk_and_Issue_Register, Final_Release_Checklist; 2 docx: Project_Status_and_Execution_Plan, Master_Software_Description_and_System_Specification).
 - Lỗi mở: 6 defect (1 High: DEF-002; DEF-001 đã sửa trên main 9b5c86d). Release checklist Must đạt 2/26. Mức hiện tại: **Development In Progress**, chưa Release Candidate.
-- Câu hỏi chờ Calvin: 10 mục (Q-01, Q-02, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-15; Q-03 → D-16, Q-13 xong: PR #1–#5 đã merge), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
+- Câu hỏi chờ Calvin: 10 mục (Q-01, Q-02, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-15). Q-03 đã quyết (D-16), Q-13 đã xong (PR #1…#5 đã merge), Q-17 đã quyết (TTMS và PO là một, D-01), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
 
 **Cập nhật:** 27/11/2026  |  **Phiên bản:** 0.1.0 (v0.2 đang làm, xem mục 0)  |  **Giai đoạn:** 1 xong, 2 xong phần lõi (theo lộ trình 7 giai đoạn)
 
@@ -14,7 +29,7 @@
 
 > **Chưa sẵn sàng Go-live.** Đây là bản nền tảng chạy được, dùng dữ liệu giả lập và logo tạm.
 
-## 0a. Tái cấu trúc Menu & module (nhánh `feature/menu-restructure`, 28/11)
+## 0a. Tái cấu trúc Menu & module (đã merge vào main qua PR #5, 28/11)
 
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
@@ -29,13 +44,13 @@
 | Giao diện Flutter: Dashboard & Báo cáo, KPI, Thông báo, **Kế hoạch / Ngân sách, TTMS / PO, Hợp đồng & Thanh toán, Gói mua sắm** | Đã lập trình; `flutter analyze` sạch, `flutter test` **17/17 đạt**, build web thành công. Trình duyệt: đã xem 4 màn hình mới với manager / buyer1 / auditor (không lỗi HTTP) và Dashboard/KPI/thông báo/drill-down từ trước. **Chưa kiểm tra trên trình duyệt:** luồng ghi (lập TTMS, tạo hợp đồng, thanh toán, bật/tắt gói), xuất CSV, hộp thoại lọc, trình tạo dashboard, báo cáo, giao diện tối, màn hình hẹp |
 | Giao diện còn thiếu | Quản trị thông báo, cấp quyền hồ sơ, chứng từ thanh toán (tải lên), cổng NCC |
 | Ma trận phân quyền | Đã sinh lại từ mã nguồn: 66 quyền (gồm 4 quyền AI, 3 quyền giao hàng), 19 vai trò |
-| AI Copilot (nhánh `feature/ai-copilot`, 28/11) | Phase 1 + lõi Phase 2 đã lập trình: gateway, KB có phiên bản, AI Search, tra cứu dữ liệu qua Reporting Engine, Admin Console, Monitoring. Backend 253/253 test, Flutter 26/26, E2E trình duyệt 20/20. **Chưa gọi LLM thật** (chưa có provider được duyệt / khoá API), đang chạy chế độ tra cứu KB. Phase 3–5 chưa làm. Xem `docs/10-ai-copilot.md` |
+| AI Copilot (đã merge vào main qua PR #2, 28/11) | Phase 1 + lõi Phase 2 đã lập trình: gateway, KB có phiên bản, AI Search, tra cứu dữ liệu qua Reporting Engine, Admin Console, Monitoring. Backend 253/253 test, Flutter 26/26, E2E trình duyệt 20/20. **Chưa gọi LLM thật** (chưa có provider được duyệt / khoá API), đang chạy chế độ tra cứu KB. Phase 3–5 chưa làm. Xem `docs/10-ai-copilot.md` |
 | Stamp + phiếu trình ký PDF (PR) | Đã làm, đã test backend và xem PDF; chưa cho TTMS |
 | Chặn yêu cầu thanh toán đợt khi mốc chưa nghiệm thu | Đã làm (backend, test, thông báo); chưa thử trên giao diện |
 | Approval Matrix cấu hình, Maker-Checker | Đã làm (backend, UI, test). Mặc định 9 dải theo Calvin 28/11; số cấp mỗi dải giả lập |
 | E2E (Docker) và bộ cài Windows / Android / iOS | Chưa chạy lại / chưa build |
 
-## 0b. Administration Studio, Phase A (nhánh `feature/admin-studio`, PR nháp, chưa merge)
+## 0b. Administration Studio, Phase A + B (đã merge vào main qua PR #3, 28/11)
 
 | Hạng mục | Trạng thái |
 |---|---|
