@@ -15,3 +15,5 @@ ERD đầy đủ: `docs/02-erd.md`. Quy tắc: tiền `numeric`; xoá mềm bằ
 | 009_package_types | loại gói mua sắm, cột `package_type` trên PR |
 
 Ghi chú: danh sách bảng/cột chính xác nằm trong các file SQL; tài liệu này chưa liệt kê từng bảng và cần bổ sung khi ERD thay đổi.
+
+| 040_config_platform (nhánh `feature/admin-studio`) | Administration Studio: `config_items`, `config_versions` (CHECK 3 người khác nhau, trigger bất biến / cấm xoá), `entity_custom_data` (jsonb + GIN), `domain_events` (outbox), `automation_runs` (UNIQUE phiên bản quy tắc + sự kiện). Sơ đồ: `docs/12-architecture-roadmap.md` mục 7.5 |

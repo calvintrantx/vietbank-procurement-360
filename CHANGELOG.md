@@ -4,6 +4,23 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Administration Studio - Phase B: giao diện (28/11, nhánh `feature/admin-studio`)
+- Màn hình **Administration Studio** (`/studio`, quyền `config.read`): danh sách cấu hình theo loại, tạo cấu hình từ mẫu JSON, lịch sử phiên bản (người soạn / kiểm tra / phê duyệt, ngày hiệu lực).
+- Vòng đời phiên bản trên giao diện: sửa nháp, kiểm tra, chạy thử (sandbox), so sánh với bản hiệu lực, trình, rút, kiểm tra đạt / từ chối (bắt buộc lý do), phê duyệt có ngày hiệu lực, rollback, tắt / bật khẩn cấp. Nút hiện theo quyền; SoD vẫn do backend chặn.
+- Giám sát Automation (lọc trạng thái, chạy lại run lỗi, xử lý ngay) và Formula tester.
+- Test: 12 widget test mới (Flutter 35/35 đạt); E2E `e2e/admin-studio.mjs` với API + PostgreSQL thật: admin soạn › manager kiểm tra › director phê duyệt (20 bước). Chưa làm: trình soạn trực quan (form / workflow canvas), hiện vẫn sửa nội dung dạng JSON.
+- ADR-001 (giữ Modular Monolith) được Calvin chấp thuận 28/11 (D-16).
+
+### Administration Studio - Phase A: nền tảng cấu hình Low-code (28/11, nhánh `feature/admin-studio`)
+- Migration 040. Module mới `backend/src/modules/config/`, API `/api/v1/config` (23 endpoint). 4 quyền mới `config.read`, `config.design`, `config.review`, `config.approve`; vai trò mới BUSINESS_ADMIN; SoD BUSINESS_ADMIN × AUDITOR. Ma trận quyền sinh lại bằng script mới `backend/scripts/gen-permission-matrix.ts`.
+- **Configuration Governance**: phiên bản DRAFT › IN_REVIEW › REVIEWED › PUBLISHED / REJECTED / WITHDRAWN; người soạn, người kiểm tra, người phê duyệt phải khác nhau (service + CHECK DB); phiên bản đã publish bất biến và không xoá được (trigger); ngày hiệu lực hẹn trước; rollback tạo phiên bản mới; tắt khẩn cấp; đánh giá ảnh hưởng (chặn xoá / đổi loại trường đang có dữ liệu); xuất / nhập cấu hình có checksum, nhập chỉ tạo bản nháp; audit mọi bước.
+- **Safe Expression Engine**: parser tự viết, không eval, 20 hàm danh sách trắng, chặn prototype, giới hạn kích thước / độ sâu / số bước, số thập phân cố định BigInt.
+- **Custom Field** (CUSTOM_FIELD_SET) cho 9 đối tượng, 16 loại trường, điều kiện hiển thị / bắt buộc, quyền xem / sửa từng trường, công thức do server tính, Dynamic Table, deprecated giữ lịch sử. Nhập dữ liệu cho PR và Task (`/config/custom-data`), phạm vi 404, khoá lạc quan, audit trước / sau.
+- **Workflow Designer** (WORKFLOW): bước START / TASK / APPROVAL / CONDITION / PARALLEL_SPLIT / PARALLEL_JOIN / END, liên kết NORMAL / RETURN / REJECT, SLA, phê duyệt tuần tự / song song / bất kỳ, Maker-Checker, leo thang; kiểm tra ngõ cụt / deadlock / vòng lặp / nhánh mặc định; mô phỏng đường đi + tổng SLA. **Chưa điều khiển hồ sơ PR thật** (engine thực thi là Phase C).
+- **Automation Engine** (AUTOMATION_RULE): `emit()` của Notification Engine ghi thêm sự kiện vào outbox `domain_events` trong cùng transaction; WHEN sự kiện › IF điều kiện › THEN NOTIFY / CREATE_TASK / LOG; idempotency, retry backoff, FAILED + giám sát + chạy lại; hành động phê duyệt / thanh toán bị cấm. Tiến trình nền `AUTOMATION_INTERVAL_SEC` (mặc định 30 giây).
+- Tài liệu: `docs/11-enterprise-gap-analysis.md` (35 yêu cầu R-045…R-079), `docs/12-architecture-roadmap.md` (9 sơ đồ), `docs/13-administration-studio.md`, `docs/adr/ADR-001…004`, `docs/test-reports/admin-studio-phase-a.md`.
+- Test: 17 unit + 14 API mới; toàn bộ backend **261/261 đạt**. Chưa làm: giao diện Studio (Flutter), Form Builder, Workflow canvas, Role Builder.
+
 ### Chặn thanh toán khi chưa nghiệm thu (28/11)
 - Yêu cầu thanh toán loại PARTIAL / FINAL / RETENTION trả 422 `ACCEPTANCE_REQUIRED` nếu mốc chưa có biên bản nghiệm thu ĐÃ CHẤP NHẬN (biên bản gắn đúng mốc hoặc biên bản chung của hợp đồng). ADVANCE, REFUND, ADJUSTMENT không bị chặn. Tắt được bằng cài đặt `payment.require_acceptance` = false. Test trong `ttms-contract.test.ts`, thông báo vi/en.
 

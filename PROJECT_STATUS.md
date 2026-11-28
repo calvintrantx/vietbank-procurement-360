@@ -20,6 +20,17 @@
 | Approval Matrix cấu hình, Maker-Checker | Đã làm (backend, UI, test). Mặc định 9 dải theo Calvin 28/11; số cấp mỗi dải giả lập |
 | E2E (Docker) và bộ cài Windows / Android / iOS | Chưa chạy lại / chưa build |
 
+## 0b. Administration Studio, Phase A (nhánh `feature/admin-studio`, PR nháp, chưa merge)
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Gap Analysis 35 yêu cầu chiến lược R-045…R-079 (`docs/11`), lộ trình kiến trúc (`docs/12`), ADR-001…004 | Đã viết; ADR-001 (giữ Modular Monolith) **Calvin đã chấp thuận 28/11** |
+| Nền tảng cấu hình có quản trị (Maker › Checker › Approver, phiên bản, hiệu lực, rollback, xuất/nhập) | Đã triển khai + đã kiểm thử (backend) |
+| Expression Engine an toàn (không eval), Custom Field 16 loại, Automation WHEN-IF-THEN qua outbox, Workflow định nghĩa + mô phỏng | Đã triển khai + đã kiểm thử (backend); Workflow **chưa điều khiển hồ sơ thật** |
+| Giao diện Studio (Phase B) | Đã làm: danh sách, tạo, vòng đời phiên bản, giám sát Automation, Formula tester. Flutter 35/35, E2E 20/20 (1 lần 19/20, xem báo cáo). Trình soạn trực quan (form / canvas) chưa làm, hiện sửa JSON |
+| Kiểm thử | **261/261 test backend đạt** (25 file, 31 test mới), `tsc` sạch. Chi tiết: `docs/test-reports/admin-studio-phase-a.md` |
+| Ma trận phân quyền | Sinh lại: 66 quyền, 20 vai trò (thêm BUSINESS_ADMIN), 25 cặp SoD |
+
 ## 1. Đã hoàn thành và đã kiểm thử
 
 | Hạng mục | Kiểm thử |
@@ -93,6 +104,7 @@ Mã nguồn Flutter là một codebase cho cả 4 nền tảng, và tên ứng d
 | 3 | Rate limit lưu trong bộ nhớ của 1 instance API | Không chính xác khi chạy nhiều instance | Dùng Redis khi mở rộng |
 | 4 | Token chỉ giữ trong bộ nhớ trình duyệt | Tải lại trang phải đăng nhập lại | Giai đoạn 2/6: cookie HttpOnly (Web), Keychain/Keystore (mobile) |
 | 5 | Chưa có kho mã nguồn (Git remote) | Khó cộng tác và theo dõi phiên bản | Gắn repo GitHub/GitLab nội bộ |
+| 6 | DB đã có dữ liệu không tự nhận quyền `config.*` mới | Quản lý / Admin không thấy Studio | Cấp quyền qua quản trị vai trò hoặc script khi triển khai Phase A |
 
 ## 6. Việc tiếp theo đề xuất
 
