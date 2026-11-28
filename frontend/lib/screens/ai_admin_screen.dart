@@ -280,7 +280,7 @@ class _ProvidersTab extends StatefulWidget {
 
 class _ProvidersTabState extends State<_ProvidersTab> with _Loader {
   List<Map<String, dynamic>> items = [];
-  static const _kinds = ['openai_compatible', 'azure_openai', 'anthropic', 'gemini'];
+  static const _kinds = ['openai_compatible', 'azure_openai', 'anthropic', 'gemini', 'bedrock', 'vertex_ai'];
   static const _hosting = ['external', 'private_cloud', 'on_premise'];
   static const _classes = ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL', 'RESTRICTED'];
 
