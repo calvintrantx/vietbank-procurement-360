@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:vietbank_procurement_360/core/api_client.dart';
 import 'package:vietbank_procurement_360/core/app_state.dart';
+import 'package:vietbank_procurement_360/screens/assignment_screens.dart';
 import 'package:vietbank_procurement_360/screens/contract_screens.dart';
 import 'package:vietbank_procurement_360/screens/package_screens.dart';
 import 'package:vietbank_procurement_360/screens/plan_screens.dart';
@@ -422,5 +423,44 @@ void main() {
     await tester.pumpAndSettle();
     await pumpScreen(tester, stateFor(f, ['pr.read', 'pr.transition']), panel(pr(empty: true)));
     expect(find.byKey(const Key('intake-init')), findsOneWidget);
+  });
+
+  testWidgets('Handover: receiver can acknowledge, temporary handover can be reverted, workload is listed', (tester) async {
+    Map<String, dynamic> ho(String id, String to, String type, {String? acked}) => {
+      'id': id, 'from_user_id': 'ux', 'from_name': 'Đỗ Thị Hoa', 'to_user_id': to, 'to_name': 'Hoàng Văn Em', 'assignment_type': type,
+      'valid_until': type == 'PERMANENT' ? null : '2026-12-31', 'reason': 'Nghỉ phép 2 tuần', 'pr_count': 3, 'task_count': 5,
+      'acknowledged_at': acked, 'active_assignments': 3, 'expired': false,
+    };
+    final f = Fake({
+      'GET /assignments/handovers': (_, _) => {'items': [ho('h1', 'u1', 'LEAVE_COVER'), ho('h2', 'other', 'PERMANENT')]},
+      'GET /assignments/workload': (_, _) => {
+        'items': [
+          {'user_id': 'u1', 'full_name': 'Hoàng Văn Em', 'username': 'buyer1', 'team_code': 'PROC-IT', 'pr_pic_open': 4, 'pr_backup_open': 2, 'pr_overdue': 1, 'tasks_open': 3, 'tasks_overdue': 0, 'sla_overdue': 1, 'sla_at_risk': 2, 'covering_for': 1, 'on_leave': false, 'load_score': 6.1, 'load_level': 'NORMAL'},
+        ],
+      },
+      'POST /assignments/handovers/h1/acknowledge': (_, _) => {'id': 'h1'},
+      'POST /assignments/handovers/h1/revert': (_, _) => {'id': 'h1'},
+    });
+    await pumpScreen(tester, stateFor(f, ['pr.assign']), const AssignmentsScreen());
+    expect(find.byKey(const Key('ho-add')), findsOneWidget);
+    expect(find.byKey(const Key('ho-ack-h1')), findsOneWidget);
+    expect(find.byKey(const Key('ho-ack-h2')), findsNothing); // không phải người nhận
+    expect(find.byKey(const Key('ho-revert-h2')), findsNothing); // bàn giao vĩnh viễn không hoàn nguyên
+    await tester.tap(find.byKey(const Key('ho-ack-h1')));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/assignments/handovers/h1/acknowledge').length, 1);
+    await tester.tap(find.byKey(const Key('ho-revert-h1')));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/assignments/handovers/h1/revert').length, 1);
+    await tester.tap(find.text('Khối lượng công việc'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hoàng Văn Em'), findsWidgets);
+    expect(find.text('6.1'), findsOneWidget);
+    expect(find.text('Bình thường'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await pumpScreen(tester, stateFor(f, ['task.read']), const AssignmentsScreen());
+    expect(find.byKey(const Key('ho-add')), findsNothing);
   });
 }
