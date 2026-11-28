@@ -16,6 +16,7 @@
 | Ma trận phân quyền | Đã sinh lại từ mã nguồn: 66 quyền (gồm 4 quyền AI, 3 quyền giao hàng), 19 vai trò |
 | AI Copilot (nhánh `feature/ai-copilot`, 28/11) | Phase 1 + lõi Phase 2 đã lập trình: gateway, KB có phiên bản, AI Search, tra cứu dữ liệu qua Reporting Engine, Admin Console, Monitoring. Backend 253/253 test, Flutter 26/26, E2E trình duyệt 20/20. **Chưa gọi LLM thật** (chưa có provider được duyệt / khoá API), đang chạy chế độ tra cứu KB. Phase 3–5 chưa làm. Xem `docs/10-ai-copilot.md` |
 | Stamp + phiếu trình ký PDF (PR) | Đã làm, đã test backend và xem PDF; chưa cho TTMS |
+| Chặn yêu cầu thanh toán đợt khi mốc chưa nghiệm thu | Đã làm (backend, test, thông báo); chưa thử trên giao diện |
 | Approval Matrix cấu hình, Maker-Checker | Đã làm (backend, UI, test). Mặc định 9 dải theo Calvin 28/11; số cấp mỗi dải giả lập |
 | E2E (Docker) và bộ cài Windows / Android / iOS | Chưa chạy lại / chưa build |
 

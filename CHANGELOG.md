@@ -4,6 +4,9 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Chặn thanh toán khi chưa nghiệm thu (28/11)
+- Yêu cầu thanh toán loại PARTIAL / FINAL / RETENTION trả 422 `ACCEPTANCE_REQUIRED` nếu mốc chưa có biên bản nghiệm thu ĐÃ CHẤP NHẬN (biên bản gắn đúng mốc hoặc biên bản chung của hợp đồng). ADVANCE, REFUND, ADJUSTMENT không bị chặn. Tắt được bằng cài đặt `payment.require_acceptance` = false. Test trong `ttms-contract.test.ts`, thông báo vi/en.
+
 ### AI Copilot (28/11, nhánh `feature/ai-copilot`)
 - Đánh giá khả thi, so sánh provider, kiến trúc, phân kỳ, blocker: `docs/10-ai-copilot.md`.
 - Migration 030 (bảng `ai_*`, `ai_requests` append-only). AI **tắt mặc định**; khi bật chỉ có Hướng dẫn sử dụng.
