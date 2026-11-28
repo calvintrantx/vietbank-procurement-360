@@ -7,6 +7,7 @@ import { DateStr, lit, Uuid, Version } from '../../core/schemas.js';
 import { withTx } from '../../db/pool.js';
 import { accessFor, chat, conversationDetail, deleteConversation, listConversations, logUsage, setFeedback, suggestionsFor, type ChatDeps } from './gateway.js';
 import { addVersion, articleDetail, createArticle, currentArticle, KB_CATEGORIES, listArticles, publishVersion, retireVersion, searchKb } from './kb.js';
+import { createEvalCase, EVAL_CATEGORIES, evalRunDetail, listEvalCases, listEvalRuns, startEvalRun, updateEvalCase } from './eval.js';
 import { aiMetrics, aiRequests } from './metrics.js';
 import { callProvider, PROVIDER_KINDS, ProviderError } from './providers.js';
 import {
@@ -238,6 +239,27 @@ const routes: FastifyPluginAsync<AiRouteOpts> = async (app, opts) => {
     async (req) => withTx(db, (c) => createPrompt(c, me(req), req.body as any, auditCtx(req))));
   app.post('/admin/prompts/:id/activate', { schema: { tags: ['ai-admin'], params: Type.Object({ id: Uuid }) } },
     async (req) => withTx(db, (c) => activatePrompt(c, me(req), (req.params as any).id, auditCtx(req))));
+
+  // ---------------- Đánh giá chất lượng (Giai đoạn 5) ----------------
+  const Terms = Type.Array(Type.String({ minLength: 1, maxLength: 200 }), { maxItems: 20 });
+  const EvalBody = {
+    category: lit(EVAL_CATEGORIES), lang: Type.Optional(Lang), module: Type.Optional(Type.Union([Type.Null(), ModuleKey])),
+    question: Type.String({ minLength: 3, maxLength: 2000 }), expected_sources: Type.Optional(Terms), expected_keywords: Type.Optional(Terms),
+    forbidden_terms: Type.Optional(Terms), min_keyword_ratio: Type.Optional(Type.Number({ minimum: 0, maximum: 1 })), active: Type.Optional(Type.Boolean()),
+  };
+  app.get('/admin/eval/cases', { schema: { tags: ['ai-admin'] } }, async (req) => ({ items: await listEvalCases(db, me(req)) }));
+  app.post('/admin/eval/cases', { schema: { tags: ['ai-admin'], body: Type.Object({ code: Type.String({ pattern: '^[a-z0-9][a-z0-9._-]{1,79}$' }), ...EvalBody }, { additionalProperties: false }) } },
+    async (req) => withTx(db, (c) => createEvalCase(c, me(req), req.body as any, auditCtx(req))));
+  app.patch('/admin/eval/cases/:id', {
+    schema: { tags: ['ai-admin'], params: Type.Object({ id: Uuid }), body: Type.Object({ version: Version, ...Object.fromEntries(Object.entries(EvalBody).map(([k, v]) => [k, Type.Optional(v as any)])) }, { additionalProperties: false }) },
+  }, async (req) => withTx(db, (c) => updateEvalCase(c, me(req), (req.params as any).id, req.body as any, auditCtx(req))));
+  app.get('/admin/eval/runs', { schema: { tags: ['ai-admin'] } }, async (req) => ({ items: await listEvalRuns(db, me(req)) }));
+  app.get('/admin/eval/runs/:id', { schema: { tags: ['ai-admin'], params: Type.Object({ id: Uuid }) } }, async (req) => evalRunDetail(db, me(req), (req.params as any).id));
+  app.post('/admin/eval/runs', { schema: { tags: ['ai-admin'] } }, async (req, reply) => {
+    const { run } = await startEvalRun(db, me(req), auditCtx(req), deps);
+    reply.code(202);
+    return run;
+  });
 
   // ---------------- Giám sát ----------------
   const Range = Type.Object({ from: DateStr, to: DateStr });

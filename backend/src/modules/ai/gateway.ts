@@ -24,7 +24,11 @@ export interface ChatInput {
   lang?: 'vi' | 'en';
   context?: { module?: string | null; route?: string | null; entity_type?: string | null; entity_id?: string | null; entity_code?: string | null };
 }
-export interface ChatDeps { fetch?: typeof fetch; env?: NodeJS.ProcessEnv }
+export interface ChatDeps {
+  fetch?: typeof fetch; env?: NodeJS.ProcessEnv;
+  /** Chạy bộ đánh giá (Giai đoạn 5): bỏ giới hạn số lượt / phút / ngày của cá nhân, VẪN áp dụng giới hạn token và ngân sách; ghi nhật ký với feature EVAL. */
+  evalMode?: boolean;
+}
 
 const aiError = (status: number, code: string, message: string) => new AppError(status, code, message);
 
@@ -45,16 +49,16 @@ export async function accessFor(c: DbClient, p: Principal, module: string | null
 }
 
 // ---------------- Quota ----------------
-async function checkQuota(c: DbClient, p: Principal, s: AiSettings): Promise<string | null> {
+async function checkQuota(c: DbClient, p: Principal, s: AiSettings, evalMode = false): Promise<string | null> {
   const q = s.quotas;
   const r = await c.query(
-    `SELECT count(*) FILTER (WHERE occurred_at > now() - interval '1 minute')::int AS per_min,
-            count(*) FILTER (WHERE occurred_at >= date_trunc('day', now()))::int AS per_day,
+    `SELECT count(*) FILTER (WHERE occurred_at > now() - interval '1 minute' AND feature <> 'EVAL')::int AS per_min,
+            count(*) FILTER (WHERE occurred_at >= date_trunc('day', now()) AND feature <> 'EVAL')::int AS per_day,
             COALESCE(sum(input_tokens + output_tokens) FILTER (WHERE occurred_at >= date_trunc('day', now())), 0)::bigint AS tokens_day
        FROM ai_requests WHERE user_id = $1 AND occurred_at >= date_trunc('day', now()) - interval '1 minute' AND status NOT IN ('QUOTA','DISABLED')`, [p.id]);
   const u = r.rows[0];
-  if (q.user_per_minute > 0 && u.per_min >= q.user_per_minute) return 'RATE_LIMIT';
-  if (q.user_daily_requests > 0 && u.per_day >= q.user_daily_requests) return 'DAILY_REQUESTS';
+  if (!evalMode && q.user_per_minute > 0 && u.per_min >= q.user_per_minute) return 'RATE_LIMIT';
+  if (!evalMode && q.user_daily_requests > 0 && u.per_day >= q.user_daily_requests) return 'DAILY_REQUESTS';
   if (q.user_daily_tokens > 0 && Number(u.tokens_day) >= q.user_daily_tokens) return 'DAILY_TOKENS';
   if (q.daily_budget !== null || q.monthly_budget !== null) {
     const b = await c.query(
@@ -240,7 +244,7 @@ export async function chat(db: pg.Pool, p: Principal, input: ChatInput, deps: Ch
   const message = input.message.trim();
   if (!message) throw aiError(400, 'EMPTY_MESSAGE', 'Message is empty');
   if (message.length > s.quotas.max_input_chars) throw aiError(400, 'MESSAGE_TOO_LONG', `Message exceeds ${s.quotas.max_input_chars} characters`);
-  const quota = await checkQuota(db, p, s);
+  const quota = await checkQuota(db, p, s, !!deps.evalMode);
   if (quota) {
     await logUsage(db, p, { module, feature: 'CHAT', mode: 'NONE', status: 'QUOTA', block_reason: quota });
     throw aiError(429, 'AI_QUOTA_EXCEEDED', `AI usage limit reached (${quota})`);
@@ -257,7 +261,7 @@ export async function chat(db: pg.Pool, p: Principal, input: ChatInput, deps: Ch
 
   const primary = await runtimeProvider(db, s.active_provider_id);
   const fallback = await runtimeProvider(db, s.fallback_provider_id);
-  const feature = access.features.includes('DATA_QUERY') ? 'DATA_QUERY' : 'USER_GUIDE';
+  const feature = deps.evalMode ? 'EVAL' : access.features.includes('DATA_QUERY') ? 'DATA_QUERY' : 'USER_GUIDE';
 
   let text = ''; let citations: Citation[] = []; let cards: Card[] = []; let links: { label: string; route: string }[] = [];
   let mode: 'LLM' | 'RETRIEVAL_ONLY' = 'LLM'; let status: UsageRow['status'] = 'OK'; let errorCode: string | null = null;
