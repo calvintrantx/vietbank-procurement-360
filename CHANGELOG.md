@@ -4,6 +4,12 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### AI Copilot vòng 2 (28/11, nhánh `feature/ai-copilot-2`)
+- Adapter **AWS Bedrock** (Converse API, khoá API Bedrock) và **Google Vertex AI** (JSON service account trong `AI_*`, ký JWT lấy token, cache). Migration 031 mở rộng loại provider. Chỉ test hợp đồng cục bộ.
+- **Giai đoạn 5, khung đánh giá**: migration 032 (`ai_eval_cases`, `ai_eval_runs`, `ai_eval_results`), chạy nền qua Gateway với quyền người chạy, chấm theo nguồn KB / từ khoá / cụm từ cấm, câu số liệu Bỏ qua khi chưa có LLM, chỉ người chạy thấy câu trả lời. Bộ 16 câu khởi tạo (origin STARTER). Tab **Đánh giá** trong Quản trị AI.
+- **Giai đoạn 4, đề xuất hành động Level 2/3**: migration 033 (`ai_action_proposals`). LLM chỉ tạo đề xuất (PR nháp; công việc cho chính mình; bình luận công việc); chủ đề xuất bấm Xác nhận mới chạy service nghiệp vụ, có audit; hết hạn 24 giờ. Tính năng `DRAFT_ACTIONS`, `CONFIRMED_ACTIONS` mặc định tắt. Thẻ Xác nhận / Từ chối trong Copilot.
+- Kết quả: backend 280/280, Flutter 31/31, E2E 25/25. Vẫn chưa gọi LLM thật.
+
 ### AI Copilot (28/11, nhánh `feature/ai-copilot`)
 - Đánh giá khả thi, so sánh provider, kiến trúc, phân kỳ, blocker: `docs/10-ai-copilot.md`.
 - Migration 030 (bảng `ai_*`, `ai_requests` append-only). AI **tắt mặc định**; khi bật chỉ có Hướng dẫn sử dụng.
