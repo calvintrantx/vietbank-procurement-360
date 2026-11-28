@@ -40,7 +40,7 @@
 | ISS-001 | Issue | Medium | PR #3 (Admin Studio), #5 (Menu) còn draft (PR #1, #2 đã merge 28/11) | Open | Calvin | Review và merge (Q-13) | No |
 | ISS-002 | Issue | Low | Chưa có nguyên văn các Master/Supplementary Prompt cũ trước phiên đầu | Open | Calvin | Calvin cung cấp nếu có tài liệu khác | No |
 | ISS-003 | Issue | Low | Chưa trả lời: tài khoản demo SUPER_ADMIN; MFA bắt buộc SUPER_ADMIN (dashboard theo gói đã có trong đặc tả Menu) | Open | Calvin | Quyết định Q-02, Q-12 | No |
-| RSK-015 | Risk | Medium | Kiểm soát nghiệm thu trước thanh toán có thể nới lỏng | Open | Core / Calvin | Giới hạn ai được đổi cài đặt (Maker-Checker, audit); cân nhắc chỉ cho biên bản chung mở mốc FINAL | No |
+| RSK-015 | Risk | Medium | Kiểm soát nghiệm thu trước thanh toán có thể nới lỏng | Closed | Core / Calvin | Giới hạn ai được đổi cài đặt (Maker-Checker, audit); cân nhắc chỉ cho biên bản chung mở mốc FINAL / ĐÃ XỬ LÝ 28/11: biên bản chung chỉ mở khoá FINAL; đổi payment.require_acceptance qua đề xuất Maker-Checker (master /control-settings, migration 015) có audit; test trong ttms-contract.test.ts. Chưa có màn hình giao diện cho đề xuất này. | No |
 
 ## Quyết định cần Calvin
 

@@ -50,6 +50,10 @@
 - Test: 17 unit + 14 API mới; toàn bộ backend **261/261 đạt**. Chưa làm: giao diện Studio (Flutter), Form Builder, Workflow canvas, Role Builder.
 - Migration **051**: sau khi AI Copilot vào main, mở menu 15 "AI Copilot – Quản trị" (`/ai-admin`), hiện khi có một trong `ai.admin`, `ai.monitor`, `ai.kb_manage` (cột `permission` hỗ trợ dạng `a|b`).
 
+### Siết kiểm soát nghiệm thu trước thanh toán, RSK-015 (28/11)
+- Biên bản nghiệm thu chung cả hợp đồng (không gắn mốc) chỉ mở khoá thanh toán FINAL; PARTIAL và RETENTION cần biên bản gắn đúng mốc.
+- Cài đặt `payment.require_acceptance` chỉ đổi qua đề xuất Maker-Checker: `POST /master/control-settings/proposals` (`master.manage`), duyệt bởi người khác có `master.approve_config` tại `.../decision`, `GET /master/control-settings`. Migration 015, audit `config.control_setting_*`. Chưa có màn hình giao diện cho đề xuất này.
+
 ### Chặn thanh toán khi chưa nghiệm thu (28/11)
 - Yêu cầu thanh toán loại PARTIAL / FINAL / RETENTION trả 422 `ACCEPTANCE_REQUIRED` nếu mốc chưa có biên bản nghiệm thu ĐÃ CHẤP NHẬN (biên bản gắn đúng mốc hoặc biên bản chung của hợp đồng). ADVANCE, REFUND, ADJUSTMENT không bị chặn. Tắt được bằng cài đặt `payment.require_acceptance` = false. Test trong `ttms-contract.test.ts`, thông báo vi/en.
 

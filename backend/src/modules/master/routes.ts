@@ -332,6 +332,71 @@ const routes: FastifyPluginAsync = async (app) => {
     });
   });
 
+  // ---------- Cài đặt kiểm soát: đổi qua Maker-Checker ----------
+  // Chỉ các khoá trong danh sách này đổi được bằng đề xuất; kiểu giá trị được kiểm tra.
+  const CONTROL_SETTINGS: Record<string, 'boolean'> = { 'payment.require_acceptance': 'boolean' };
+
+  app.get('/control-settings', { schema: { tags: ['master'] } }, async (req) => {
+    requirePerm(me(req), 'master.read');
+    const keys = Object.keys(CONTROL_SETTINGS);
+    const [cur, props] = await Promise.all([
+      db.query('SELECT key, value, description FROM system_settings WHERE key = ANY($1::text[]) ORDER BY key', [keys]),
+      db.query(
+        `SELECT pp.id, pp.setting_key, pp.new_value, pp.reason, pp.status, pp.proposed_at, pu.full_name AS proposed_by_name, pp.proposed_by,
+                pp.decided_at, du.full_name AS decided_by_name, pp.decision_comment
+           FROM control_setting_proposals pp JOIN users pu ON pu.id = pp.proposed_by LEFT JOIN users du ON du.id = pp.decided_by
+          ORDER BY pp.proposed_at DESC LIMIT 50`),
+    ]);
+    return { settings: cur.rows, proposals: props.rows };
+  });
+
+  app.post('/control-settings/proposals', {
+    schema: { tags: ['master'], body: Type.Object({ setting_key: Type.String({ maxLength: 100 }), new_value: Type.Boolean(), reason: Type.String({ minLength: 5, maxLength: 1000 }) }) },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'master.manage');
+    if (!(req.body.setting_key in CONTROL_SETTINGS)) throw badRequest('SETTING_NOT_CONTROLLED', 'This setting cannot be changed through proposals');
+    return withTx(db, async (c) => {
+      const cur = await c.query('SELECT value FROM system_settings WHERE key = $1', [req.body.setting_key]);
+      if (!cur.rowCount) throw notFound('Setting');
+      if (cur.rows[0].value === req.body.new_value) throw conflict('NO_CHANGE', 'The setting already has this value');
+      const dup = await c.query(`SELECT 1 FROM control_setting_proposals WHERE setting_key = $1 AND status = 'pending'`, [req.body.setting_key]);
+      if (dup.rowCount) throw conflict('PROPOSAL_PENDING', 'A proposal for this setting is already pending');
+      const r = await c.query(
+        `INSERT INTO control_setting_proposals (setting_key, new_value, reason, proposed_by) VALUES ($1,$2::jsonb,$3,$4) RETURNING id, status`,
+        [req.body.setting_key, JSON.stringify(req.body.new_value), req.body.reason, p.id]);
+      await writeAudit(c, { ...auditCtx(req), action: 'config.control_setting_proposed', entity: 'system_settings', entityId: r.rows[0].id, before: { value: cur.rows[0].value }, after: { key: req.body.setting_key, new_value: req.body.new_value, reason: req.body.reason } });
+      return { id: r.rows[0].id, status: r.rows[0].status };
+    });
+  });
+
+  app.post('/control-settings/proposals/:id/decision', {
+    schema: {
+      tags: ['master'], params: Type.Object({ id: Type.String({ format: 'uuid' }) }),
+      body: Type.Object({ decision: Type.Union([Type.Literal('approve'), Type.Literal('reject')]), comment: Type.Optional(Type.String({ maxLength: 1000 })) }),
+    },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'master.approve_config');
+    return withTx(db, async (c) => {
+      const cur = await c.query('SELECT * FROM control_setting_proposals WHERE id = $1 FOR UPDATE', [req.params.id]);
+      if (!cur.rowCount) throw notFound('Proposal');
+      const prop = cur.rows[0];
+      if (prop.status !== 'pending') throw conflict('PROPOSAL_NOT_PENDING', 'Đề xuất đã được xử lý');
+      if (prop.proposed_by === p.id) throw forbidden('Maker-checker: người đề xuất không được tự duyệt', 'SOD_VIOLATION');
+      if (req.body.decision === 'reject' && !req.body.comment) throw badRequest('COMMENT_REQUIRED', 'Cần ghi lý do từ chối');
+      if (req.body.decision === 'approve') {
+        const before = (await c.query('SELECT value FROM system_settings WHERE key = $1', [prop.setting_key])).rows[0]?.value;
+        await c.query('UPDATE system_settings SET value = $2::jsonb, updated_by = $3, updated_at = now() WHERE key = $1', [prop.setting_key, JSON.stringify(prop.new_value), p.id]);
+        await writeAudit(c, { ...auditCtx(req), action: 'config.control_setting_changed', entity: 'system_settings', entityId: prop.id, before: { key: prop.setting_key, value: before }, after: { key: prop.setting_key, value: prop.new_value } });
+      }
+      const status = req.body.decision === 'approve' ? 'approved' : 'rejected';
+      await c.query('UPDATE control_setting_proposals SET status = $2, decided_by = $3, decided_at = now(), decision_comment = $4 WHERE id = $1', [prop.id, status, p.id, req.body.comment ?? null]);
+      await writeAudit(c, { ...auditCtx(req), action: `config.control_setting_proposal_${status}`, entity: 'system_settings', entityId: prop.id, after: { key: prop.setting_key, comment: req.body.comment ?? null } });
+      return { id: prop.id, status };
+    });
+  });
+
   // ---------- SLA: mốc + số ngày mục tiêu ----------
   app.get('/sla', { schema: { tags: ['master'] } }, async (req) => {
     requirePerm(me(req), 'master.read');
