@@ -4,6 +4,11 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### MFA trên giao diện, Docker E2E (28/11)
+- Màn hình **Bảo mật tài khoản** (`/security`, menu người dùng): bật MFA bằng mã QR hoặc khoá thủ công, tắt bằng mật khẩu + mã 6 số (`POST /auth/mfa/disable`). Quản trị (`user.manage`) đặt lại MFA khi mất thiết bị (`POST /users/:id/mfa-reset`, có lý do, ghi audit, thu hồi phiên; không tự đặt lại cho mình; chỉ SUPER_ADMIN đặt lại cho SUPER_ADMIN). Thêm phụ thuộc Flutter `qr_flutter`.
+- **Sửa lỗi triển khai Docker** (I-016): thư mục tài liệu ghi được + volume `doc_data`, nginx cho upload 30 MB, biến `CLAMAV_HOST` / `CLAMAV_PORT` trong compose.
+- Docker E2E đã chạy thật với migration 003-014 (kết quả trong TEST_REPORT).
+
 ### Giao hàng và nghiệm thu (28/11)
 - Migration 014; 3 quyền mới `delivery.read`, `delivery.record`, `delivery.accept` (tổng 62 quyền). API `/deliveries`: ghi nhận giao hàng theo dòng hợp đồng (không vượt số lượng đặt `OVER_DELIVERY`, không ghi ngày tương lai, chỉ hợp đồng ACTIVE), huỷ phiếu (chặn khi đã nằm trong biên bản nghiệm thu), lập biên bản nghiệm thu (hàng hoá bắt buộc có phiếu giao), quyết định nghiệm thu theo Maker-Checker (người lập không tự duyệt `SOD_VIOLATION`, từ chối cần lý do). Nghiệm thu đạt gắn mã biên bản vào mốc thanh toán (`acceptance_ref`).
 - Giao diện: bảng **Giao hàng và nghiệm thu** trong chi tiết hợp đồng. 1 test backend mới (trong `ttms-contract.test.ts`), 1 widget test mới.

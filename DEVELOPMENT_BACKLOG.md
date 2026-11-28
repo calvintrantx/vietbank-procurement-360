@@ -20,7 +20,7 @@ Cập nhật 27/11/2026. Ưu tiên theo Critical Path: luồng PR → TTMS → H
 | 3 | UI tiếp nhận PR + checklist + SLA | B | **Đã xong phần chính** (checklist, quyết định tiếp nhận, hoàn thành mốc SLA). Đã thêm: tạm dừng SLA (yêu cầu / duyệt / kết thúc) và bỏ qua mốc. Còn: đính kèm tài liệu cho mục checklist; thử các thao tác ghi tạm dừng trên trình duyệt |
 | 4 | UI bàn giao / workload | B | **Đã xong** (danh sách, tạo, xác nhận, hoàn nguyên, bảng khối lượng); chưa thử thao tác ghi trên trình duyệt |
 | 5 | Cấp quyền hồ sơ, MFA (UI) | B | Chưa làm. **Đã xong:** Approval Matrix 5 cấp có UI + Maker-Checker (28/11); phiếu trình ký PR; audit log; thêm / sửa / khoá người dùng (sửa vai trò chỉ với người dùng có 1 vai trò) |
-| 6 | Chạy lại Docker compose với migration 003–009 | E | Chưa làm |
+| 6 | Chạy lại Docker compose với migration 003–014 | E | Đã làm 28/11 (lên cấp DB cũ OK, tìm và sửa I-016); còn backup/restore, update/rollback, TLS, tải |
 
 ## Backlog còn lại
 

@@ -40,6 +40,11 @@ services:
       REMINDER_INTERVAL_MIN: ${REMINDER_INTERVAL_MIN:-60}
       REPORT_SCHEDULE_INTERVAL_MIN: ${REPORT_SCHEDULE_INTERVAL_MIN:-15}
       HANDOVER_REVERT_INTERVAL_MIN: ${HANDOVER_REVERT_INTERVAL_MIN:-60}
+      DOCUMENT_STORAGE_DIR: /data/documents
+      CLAMAV_HOST: ${CLAMAV_HOST:-}
+      CLAMAV_PORT: ${CLAMAV_PORT:-3310}
+    volumes:
+      - doc_data:/data/documents
     networks: [backend, frontend]
 
   web:
@@ -55,6 +60,7 @@ services:
 
 volumes:
   db_data:
+  doc_data:
 
 networks:
   backend:

@@ -4,8 +4,8 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 
 | Bộ kiểm thử | Lệnh | Kết quả |
 |---|---|---|
-| Backend (unit + API, 18 file) | `cd backend && npm test` | **222/222 đạt** (21 file); `tsc` sạch. Chạy lại ngày 28/11 lúc 02:49, gồm Approval Matrix, phiếu trình ký, Vendors, RFQ |
-| Flutter widget (`app_test`, `screens_test`) | `cd frontend && flutter test` | **20/20 đạt** (chạy lại ngày 28/11, thêm Ma trận phê duyệt, Nhà cung cấp và RFQ; trước đó gồm Nhật ký kiểm toán, quản lý người dùng, Tiếp nhận & SLA, Bàn giao & Khối lượng, tạm dừng SLA) |
+| Backend (unit + API) | `cd backend && npm test` | **231/231 đạt** (22 file); `tsc` sạch. Chạy lại ngày 28/11 lúc 07:15, gồm thêm tài liệu (quét mã độc, watermark, link hết hạn), giao hàng / nghiệm thu, MFA tắt / đặt lại. Trước đó (02:49): 222/222 |
+| Flutter widget (`app_test`, `screens_test`) | `cd frontend && flutter test` | **23/23 đạt** (28/11 lúc 07:14, thêm Tài liệu, Giao hàng và nghiệm thu, Bảo mật tài khoản). Trước đó 20/20 (chạy lại ngày 28/11, thêm Ma trận phê duyệt, Nhà cung cấp và RFQ; trước đó gồm Nhật ký kiểm toán, quản lý người dùng, Tiếp nhận & SLA, Bàn giao & Khối lượng, tạm dừng SLA) |
 | Phân tích tĩnh Flutter | `flutter analyze` | Không có vấn đề |
 | Build web release | `flutter build web --release --no-web-resources-cdn` | Thành công |
 | Kiểm tra trình duyệt (Playwright, Chromium) | Đăng nhập manager, buyer1, auditor; mở Kế hoạch, TTMS, Hợp đồng, Gói mua sắm | Trang hiển thị đúng dữ liệu demo; **không có lỗi HTTP ≥ 400 và không có lỗi trang** trong 3 vai trò. Chụp ảnh đã xem tay |
@@ -20,6 +20,10 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 | Trình duyệt, Ma trận phê duyệt (admin đề xuất, director duyệt; DB dev dựng lại bằng seed) | Người dùng & Phân quyền › Ma trận phê duyệt; sửa ngưỡng; gửi đề xuất; director bấm Duyệt | 5 dải, tối đa 5 cấp, không lỗi trang. `POST proposals` 200 rồi `POST decision` 200, hiện "Đã áp dụng ma trận mới". Đã thử với nội dung không đổi; chưa thử thêm cấp / đổi người chỉ định / từ chối trên trình duyệt (có test API cho các trường hợp lỗi) |
 | Trình duyệt, Nhà cung cấp (proc.admin, dữ liệu dev) | Mở danh sách, chi tiết NCC-00001, ghi nhận thẩm định, chấm điểm kỳ 2026-Q4 | `POST due-diligence` 201 và `POST scorecards` 201; hiện thẩm định "Pháp chế · Đạt", điểm 60/100 (đúng với 5 tiêu chí mặc định 3). Chưa thử đổi trạng thái / danh sách đen và thêm NCC trên trình duyệt (có test backend và widget) |
 | Trình duyệt, RFQ (manager; RFQ tạo và nhập báo giá bằng API, dữ liệu dev) | Mở RFQ đã đóng với 3 báo giá; bấm "Chọn nhà cung cấp"; bấm "Lập TTMS từ RFQ này" | Bảng so sánh đúng (giá thấp nhất tô xanh, xếp hạng #1, #2 +5,26%); `POST award` 200; `POST /ttms` 201. Chưa thử trên trình duyệt: tạo RFQ, mời NCC, phát hành, nhập báo giá, đóng, huỷ (có test backend; widget test chỉ kiểm tra hiển thị, nút chọn NCC và chặn gửi form thiếu NCC) |
+| CI GitHub Actions (push lên `main`, 28/11) | `.github/workflows/ci.yml` | Lần 1: backend lỗi 1/222 (test so sánh thứ tự tên tiếng Việt phụ thuộc collation DB, đã sửa test); lần 2 và các lần sau: **backend và frontend đều xanh** (typecheck, test với PostgreSQL service, npm audit, flutter analyze, flutter test, build web). Release workflow (Windows/Android/iOS/web) **chưa chạy** |
+| Docker E2E (28/11, Docker 29 chạy trong môi trường này, ảnh `vbp360-api`, `vbp360-web`, `postgres:16-alpine`) | `docker compose --env-file deploy/.env up -d --no-build`, rồi gọi qua nginx cổng 8088 | Nâng cấp DB đã có migration 001-002 lên **003-014 thành công**; `/health` OK; đăng nhập qua nginx OK; trình duyệt Chromium mở danh sách PR qua nginx với CSP thật, **không lỗi CSP / HTTP**; tải lên PDF 5 MB qua nginx 201 (quét: CLEAN); tệp EICAR bị 422 `MALWARE_DETECTED`; tải về PDF mật có watermark; link chia sẻ ẩn danh tải được 1 lần rồi 404; tài liệu vẫn tải được sau khi tạo lại container API (volume `doc_data`); API chạy bằng user không phải root. Tìm ra và sửa 2 lỗi triển khai (xem I-016). **Chưa thử**: backup / restore, update / rollback, TLS, ClamAV thật, tải / đồng thời, cổng chuyển 443 |
+| Trình duyệt, tài liệu (buyer1, PR dữ liệu dev) | Mở PR, bảng Tài liệu đính kèm, Tải về, Tạo link chia sẻ | Danh sách hiện tệp kèm "Đã quét mã độc"; tải về lưu được; `POST share-links` 201 và hộp thoại hiện link một lần. **Chưa thử** hộp thoại chọn tệp của hệ điều hành |
+| Trình duyệt, MFA (finance, DB dev, mã TOTP tính ngoài) | /security: Bắt đầu thiết lập, nhập mã, bật, rồi tắt bằng mật khẩu + mã | `setup` 200, `enable` 204, `disable` 204; hiện mã QR và khoá thủ công. Đây là dữ liệu dev |
 | Kiểm tra phụ thuộc backend | `cd backend && npm audit --omit=dev --audit-level=high` (28/11) | **0 vulnerabilities** (chỉ phụ thuộc production của backend; chưa kiểm tra phụ thuộc dev, Flutter / pub, và chưa quét container) |
 
 ## Chưa kiểm thử (không được ghi Passed)
@@ -27,6 +31,8 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 - RFQ: các thao tác tạo / mời / phát hành / nhập báo giá / đóng / huỷ trên trình duyệt; cổng NCC tự nộp báo giá (chưa làm); gắn tài liệu báo giá (chờ WP-D).
 - Phiếu trình ký cho TTMS / hợp đồng (chưa làm); in thật ra giấy; Pháp chế xác nhận stamp.
 - Ma trận phê duyệt: chỉ định người duyệt cụ thể trên PR thật (chỉ có unit test `checkApprover`), áp dụng cho `approval_rules` của TTMS (chưa làm).
+- Giao hàng và nghiệm thu: chưa thao tác ghi trên trình duyệt (chỉ test API + widget); ClamAV thật; watermark ảnh / Office; chứng từ thanh toán chưa có UI tải lên.
+- Docker: backup / restore, update / rollback, TLS, hiệu năng / tải.
 - Luồng ghi trên trình duyệt: lập TTMS, tạo hợp đồng, thanh toán, thêm kế hoạch (chỉ bật/tắt gói đã thử).
 - Xuất CSV, hộp thoại lọc, trình tạo dashboard, báo cáo.
 - Vai trò admin / director / finance / requestor trên màn hình mới (admin đã đăng nhập được với mật khẩu demo ở lần thử sau, ghi ở I-011; chỉ thử màn Gói).
