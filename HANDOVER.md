@@ -6,10 +6,10 @@
 - Register: **251 yêu cầu** (1 Superseded), trong đó 55 yêu cầu Menu Restructuring `REQ-MN-001…055` (ID cũ R-080…R-133), 16 yêu cầu Verified. WBS 243 task, effort còn lại **811–1674 ngày công** (range, không phải deadline).
 - Báo cáo: pmo/output/ (7 xlsx: Master_Requirements_Register, Project_Master_Tracker, Requirements_Traceability_Matrix, Development_Roadmap, Quality_Assurance_and_Test_Tracker, Risk_and_Issue_Register, Final_Release_Checklist; 2 docx: Project_Status_and_Execution_Plan, Master_Software_Description_and_System_Specification).
 - Lỗi mở: 6 defect (1 High: DEF-002; DEF-001 đã sửa trên main 9b5c86d). Release checklist Must đạt 2/26. Mức hiện tại: **Development In Progress**, chưa Release Candidate.
-- Câu hỏi chờ Calvin: 12 mục (Q-01, Q-02, Q-03, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-13, Q-15), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
+- Câu hỏi chờ Calvin: 10 mục (Q-01, Q-02, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-15; Q-03 → D-16, Q-13 xong: PR #1–#5 đã merge), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
 - Checkpoint PMO: nhánh `docs/pmo-master-register`. Phiên sau tiếp tục bằng cách sửa CSV trong `pmo/data/` (đổi requirements thì chạy `python3 pmo/tools/build_tasks.py pmo/data` để sinh lại tasks.csv) rồi chạy `pmo/generate.py`, sau đó `recalc.py` cho xlsx (phải 0 lỗi công thức).
 - Quy ước ID: `REQ-<nhóm>-nnn` trong Register; ID cũ `R-nnn` trong `REQUIREMENTS_MATRIX.csv` (R-001…038 main, R-039…044 PR #2 AI, R-045…079 PR #3 Admin Studio, R-080…133 Menu). Câu hỏi chờ quyết định dùng `Q-nn` để không trùng `D-nn` trong DECISION_LOG. Acceptance test Menu: `AT-MN-01…35`.
-- Thread song song: Admin Studio (PR #3, migration 040), Tái cấu trúc menu (nhánh feature/menu-restructure, migration 050–069). Khi họ báo tiến độ, cập nhật Development/Integration/Test Status và Evidence trong requirements.csv.
+- Thread song song: Admin Studio (PR #3 đã merge main 28/11, migration 040), Tái cấu trúc menu (nhánh feature/menu-restructure, migration 050–069). Khi họ báo tiến độ, cập nhật Development/Integration/Test Status và Evidence trong requirements.csv.
 
 Cập nhật 28/11/2026 (lúc 07:30 UTC). Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.md, PROJECT_STATUS.md, DEVELOPMENT_BACKLOG.md, ISSUE_REGISTER.md, TEST_REPORT.md.
 
