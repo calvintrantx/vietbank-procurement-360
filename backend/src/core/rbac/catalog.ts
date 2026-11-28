@@ -64,6 +64,10 @@ export const PERMISSIONS: PermissionDef[] = [
   { code: 'payment.read', module: 'payment', action: 'read', description: 'Xem thanh toán' },
   { code: 'payment.request', module: 'payment', action: 'request', description: 'Lập / cập nhật đề nghị thanh toán' },
   { code: 'payment.confirm', module: 'payment', action: 'confirm', description: 'Xác nhận đã thanh toán (người khác người lập)' },
+  // v0.2 - Giao hàng & nghiệm thu
+  { code: 'delivery.read', module: 'delivery', action: 'read', description: 'Xem giao hàng và nghiệm thu của hợp đồng' },
+  { code: 'delivery.record', module: 'delivery', action: 'record', description: 'Ghi nhận giao hàng, lập biên bản nghiệm thu' },
+  { code: 'delivery.accept', module: 'delivery', action: 'accept', description: 'Quyết định nghiệm thu (khác người lập biên bản)' },
   // v0.2 - Thông báo & email
   { code: 'notification.manage', module: 'notification', action: 'manage', description: 'Cấu hình hộp thư gửi, mẫu email, quy tắc thông báo' },
   { code: 'notification.send', module: 'notification', action: 'send', description: 'Xem trước / sửa / duyệt & gửi email từ hộp thư Phòng Mua sắm (muasam@)' },
@@ -86,6 +90,7 @@ export const ROLES: RoleDef[] = [
   {
     code: 'DIRECTOR', name_vi: 'Giám đốc Mua sắm', name_en: 'Procurement Director', description: 'Quản trị tổng thể, báo cáo, phê duyệt',
     permissions: {
+      'delivery.read': 'all', 'delivery.accept': 'all',
       'dashboard.read': 'all', 'pr.read': 'all', 'pr.create': 'all', 'pr.view_financial': 'all', 'pr.read_confidential': 'all',
       'pr.approve': 'all', 'pr.cancel': 'all', 'pr.assign': 'all', 'task.read': 'all', 'task.comment': 'all',
       'user.read': 'all', 'master.read': 'all', 'master.approve_config': 'all', 'audit.read': 'all',
@@ -99,6 +104,7 @@ export const ROLES: RoleDef[] = [
   {
     code: 'MANAGER', name_vi: 'Trưởng phòng Mua sắm', name_en: 'Procurement Manager', description: 'Quản lý nhân sự, giao việc, KPI/SLA',
     permissions: {
+      'delivery.read': 'all', 'delivery.record': 'all', 'delivery.accept': 'all',
       'dashboard.read': 'all', 'pr.read': 'all', 'pr.create': 'all', 'pr.update': 'all', 'pr.delete': 'all',
       'pr.assign': 'all', 'pr.transition': 'all', 'pr.approve': 'all', 'pr.cancel': 'all',
       'pr.view_financial': 'all', 'pr.read_confidential': 'all', 'pr.split': 'all',
@@ -118,6 +124,7 @@ export const ROLES: RoleDef[] = [
   {
     code: 'TEAM_LEAD', name_vi: 'Trưởng nhóm', name_en: 'Team Lead', description: 'Điều phối, kiểm tra tiến độ, review TTMS',
     permissions: {
+      'delivery.read': 'team', 'delivery.record': 'team', 'delivery.accept': 'team',
       'dashboard.read': 'team', 'pr.read': 'team', 'pr.create': 'team', 'pr.update': 'team', 'pr.assign': 'team',
       'pr.transition': 'team', 'pr.view_financial': 'team', 'pr.split': 'team',
       'task.read': 'team', 'task.create': 'team', 'task.update': 'team', 'task.assign': 'team', 'task.comment': 'team',
@@ -132,6 +139,7 @@ export const ROLES: RoleDef[] = [
   {
     code: 'PURCHASER', name_vi: 'Chuyên viên mua sắm', name_en: 'Purchaser', description: 'Nhập liệu, cập nhật PR, task, deadline, ngày hoàn thành, lập TTMS',
     permissions: {
+      'delivery.read': 'own', 'delivery.record': 'own',
       'dashboard.read': 'own', 'pr.read': 'own', 'pr.create': 'own', 'pr.update': 'own', 'pr.delete': 'own',
       'pr.transition': 'own', 'pr.view_financial': 'own', 'pr.split': 'own',
       'task.read': 'own', 'task.create': 'own', 'task.update': 'own', 'task.comment': 'own',
@@ -146,6 +154,7 @@ export const ROLES: RoleDef[] = [
     code: 'PROC_ADMIN', name_vi: 'Quản trị nghiệp vụ Mua sắm', name_en: 'Procurement Administrator',
     description: 'Hành chính nghiệp vụ: tổng hợp hồ sơ, báo cáo, theo dõi trình ký, hỗ trợ thanh toán, Task được giao',
     permissions: {
+      'delivery.read': 'all', 'delivery.record': 'all',
       'dashboard.read': 'all', 'pr.read': 'all', 'task.read': 'own', 'task.create': 'own', 'task.update': 'own', 'task.comment': 'own',
       'user.read': 'all', 'master.read': 'all', 'plan.read': 'all', 'plan.create': 'all', 'plan.update': 'all', 'catalogue.manage': 'all',
       'ttms.read': 'all', 'rfq.read': 'all', 'rfq.manage': 'all', 'vendor.read': 'all', 'vendor.manage': 'all', 'contract.read': 'all', 'payment.read': 'all',
@@ -167,6 +176,7 @@ export const ROLES: RoleDef[] = [
   {
     code: 'PAYMENT_ADMIN', name_vi: 'Quản trị thanh toán', name_en: 'Payment Administrator', description: 'Hồ sơ thanh toán, theo dõi tiến độ, cập nhật thanh toán',
     permissions: {
+      'delivery.read': 'all',
       'dashboard.read': 'all', 'pr.read': 'all', 'pr.view_financial': 'all', 'task.read': 'own', 'task.update': 'own', 'task.comment': 'own',
       'user.read': 'all', 'master.read': 'all', 'vendor.read': 'all',
       'contract.read': 'all', 'contract.view_value': 'all', 'payment.read': 'all', 'payment.request': 'all', 'payment.confirm': 'all',
@@ -205,6 +215,7 @@ export const ROLES: RoleDef[] = [
   {
     code: 'FINANCE', name_vi: 'Tài chính / Kế toán', name_en: 'Finance / Accounting', description: 'Xem ngân sách, giá trị, xác nhận thanh toán',
     permissions: {
+      'delivery.read': 'all',
       'dashboard.read': 'all', 'pr.read': 'all', 'pr.view_financial': 'all', 'master.read': 'all', 'user.read': 'all',
       'plan.read': 'all', 'vendor.read': 'all', 'contract.read': 'all', 'contract.view_value': 'all', 'payment.read': 'all', 'payment.confirm': 'all',
       'report.export': 'all',
@@ -213,6 +224,7 @@ export const ROLES: RoleDef[] = [
   {
     code: 'AUDITOR', name_vi: 'Kiểm toán', name_en: 'Auditor', description: 'Chỉ đọc, kiểm tra audit trail',
     permissions: {
+      'delivery.read': 'all',
       'dashboard.read': 'all', 'pr.read': 'all', 'pr.view_financial': 'all', 'pr.read_confidential': 'all',
       'task.read': 'all', 'user.read': 'all', 'master.read': 'all', 'audit.read': 'all',
       'plan.read': 'all', 'ttms.read': 'all', 'rfq.read': 'all', 'vendor.read': 'all', 'contract.read': 'all', 'contract.view_value': 'all', 'payment.read': 'all',

@@ -105,6 +105,15 @@ Phạm vi theo quyền xem PR của hồ sơ gốc (ngoài phạm vi: 404). Mọ
 | POST | `/:id/grants` | `pr.assign` | `{user_id, expires_at?}`: cấp quyền xem hồ sơ (hồ sơ mật cần thêm `pr.read_confidential`) |
 | DELETE | `/:id/grants/:userId` | `pr.assign` | Thu hồi quyền xem |
 
+### Giao hàng và nghiệm thu `/api/v1/deliveries`
+| Method | Đường dẫn | Ghi chú |
+|---|---|---|
+| GET | `/contract/:contractId` | `delivery.read`. Tiến độ nhận hàng theo dòng (đặt / đã nhận / còn lại), phiếu giao, biên bản nghiệm thu. Ngoài phạm vi hợp đồng: 404 |
+| POST | `/contract/:contractId/deliveries` | `delivery.record`. Chỉ hợp đồng ACTIVE; 422 `OVER_DELIVERY`; 400 `DELIVERY_DATE_IN_FUTURE`, `INVALID_QUANTITY` |
+| POST | `/:id/cancel` | Body `reason`. 409 `DELIVERY_IN_ACCEPTANCE` khi đã nằm trong biên bản đang hiệu lực |
+| POST | `/contract/:contractId/acceptances` | Body `acceptance_type` GOODS/SERVICE, `delivery_ids`, `milestone_id`, `note`. GOODS cần phiếu giao (422 `NO_DELIVERY`) |
+| POST | `/acceptances/:id/decision` | `delivery.accept`. `accept`/`reject`; người lập bị 403 `SOD_VIOLATION`; reject cần `comment`. Đạt thì ghi `acceptance_ref` vào mốc thanh toán |
+
 ### Tài liệu `/api/v1/documents`
 | Method | Đường dẫn | Ghi chú |
 |---|---|---|

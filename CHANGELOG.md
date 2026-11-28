@@ -7,13 +7,18 @@
 ### AI Copilot (28/11, nhánh `feature/ai-copilot`)
 - Đánh giá khả thi, so sánh provider, kiến trúc, phân kỳ, blocker: `docs/10-ai-copilot.md`.
 - Migration 030 (bảng `ai_*`, `ai_requests` append-only). AI **tắt mặc định**; khi bật chỉ có Hướng dẫn sử dụng.
-- 4 quyền mới `ai.use` (mọi vai trò, gồm Khách), `ai.admin`, `ai.monitor`, `ai.kb_manage` (tổng 63 quyền); ma trận sinh lại.
+- 4 quyền mới `ai.use` (mọi vai trò, gồm Khách), `ai.admin`, `ai.monitor`, `ai.kb_manage` (tổng 66 quyền sau khi gộp main); ma trận sinh lại.
 - Gateway độc lập provider (OpenAI-compatible, Azure OpenAI, Anthropic, Gemini), fallback, chế độ RETRIEVAL_ONLY khi chưa có provider được duyệt (trích đoạn KB thật, không giả lập câu trả lời).
 - Công cụ Level 1 chỉ đọc chạy dưới quyền người hỏi: tìm KB, điều hướng, giải thích chỉ số, tra cứu dữ liệu qua Reporting Engine (nguồn, thời điểm, phạm vi, bộ lọc), tìm hồ sơ, xem PR.
 - Bảo mật: phân loại dữ liệu theo provider, giữ lại kết quả vượt mức, DLP, phát hiện prompt injection, kiểm tra đầu ra, GUARDRAILS cố định, quota / ngân sách, audit, xoá hội thoại hết hạn.
 - Provider, KB, prompt đều qua Maker-Checker. Khoá API chỉ lưu tên biến môi trường `AI_*`.
 - Giao diện: nút Copilot nổi, khung chat (bên phải hoặc toàn màn hình khi hẹp), lịch sử, gợi ý theo màn hình, thẻ dữ liệu có nguồn, AI Search, màn hình **Quản trị AI** (Cấu hình, Provider, Knowledge Base, Giám sát, Mẫu prompt). i18n riêng `lib/core/i18n_ai.dart`.
 - Chưa làm: gọi LLM thật (chưa có provider được duyệt), AI tạo báo cáo, Phase 3–5.
+
+### Giao hàng và nghiệm thu (28/11)
+- Migration 014; 3 quyền mới `delivery.read`, `delivery.record`, `delivery.accept` (tổng 62 quyền). API `/deliveries`: ghi nhận giao hàng theo dòng hợp đồng (không vượt số lượng đặt `OVER_DELIVERY`, không ghi ngày tương lai, chỉ hợp đồng ACTIVE), huỷ phiếu (chặn khi đã nằm trong biên bản nghiệm thu), lập biên bản nghiệm thu (hàng hoá bắt buộc có phiếu giao), quyết định nghiệm thu theo Maker-Checker (người lập không tự duyệt `SOD_VIOLATION`, từ chối cần lý do). Nghiệm thu đạt gắn mã biên bản vào mốc thanh toán (`acceptance_ref`).
+- Giao diện: bảng **Giao hàng và nghiệm thu** trong chi tiết hợp đồng. 1 test backend mới (trong `ttms-contract.test.ts`), 1 widget test mới.
+- Chưa làm: yêu cầu thanh toán chưa bị chặn khi mốc chưa có nghiệm thu; chưa có biên bản nghiệm thu in/ký (stamp) và đính kèm file vào biên bản.
 
 ### Bảo mật kho tài liệu và giao diện tài liệu (28/11)
 - Migration 013. **Quét mã độc khi upload**: lớp tích hợp sẵn (chữ ký EICAR, PDF có hành động `/Launch`, DOCX/XLSX có macro) và ClamAV tuỳ chọn qua `CLAMAV_HOST`/`CLAMAV_PORT`; đã cấu hình ClamAV mà không kết nối được thì từ chối upload (503 `SCAN_UNAVAILABLE`). Lớp tích hợp sẵn KHÔNG thay thế phần mềm diệt virus; ClamAV chưa được thử trong môi trường này.

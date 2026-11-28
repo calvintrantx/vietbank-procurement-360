@@ -345,6 +345,62 @@ describe('Contract, payment milestones and payments', () => {
     expect(audit.rows[0].n).toBe(1);
   });
 
+  it('records deliveries within ordered quantity and accepts them under maker-checker, linking the payment milestone', async () => {
+    const D = '/api/v1/deliveries';
+    const lineId = contract.lines[0].id;
+    const detail = (await ctx.api('buyer1', 'GET', `${D}/contract/${contract.id}`)).body;
+    expect(detail.lines[0]).toMatchObject({ contract_line_id: lineId, ordered: '10.000', received: '0.000', remaining: '10.000' });
+    // quyền và phạm vi
+    expect((await ctx.api('requestor', 'GET', `${D}/contract/${contract.id}`)).status).toBe(403);
+    expect((await ctx.api('buyer3', 'GET', `${D}/contract/${contract.id}`)).status).toBe(404);
+    expect((await ctx.api('auditor', 'POST', `${D}/contract/${contract.id}/deliveries`, { delivery_date: isoDate(-1), lines: [{ contract_line_id: lineId, quantity: '1' }] })).status).toBe(403);
+    // kiểm tra dữ liệu
+    const future = await ctx.api('buyer1', 'POST', `${D}/contract/${contract.id}/deliveries`, { delivery_date: isoDate(5), lines: [{ contract_line_id: lineId, quantity: '1' }] });
+    expect(future.body.error.code).toBe('DELIVERY_DATE_IN_FUTURE');
+    const zero = await ctx.api('buyer1', 'POST', `${D}/contract/${contract.id}/deliveries`, { delivery_date: isoDate(-1), lines: [{ contract_line_id: lineId, quantity: '0' }] });
+    expect(zero.body.error.code).toBe('INVALID_QUANTITY');
+    const foreign = await ctx.api('buyer1', 'POST', `${D}/contract/${contract.id}/deliveries`, { delivery_date: isoDate(-1), lines: [{ contract_line_id: '00000000-0000-4000-8000-000000000000', quantity: '1' }] });
+    expect(foreign.body.error.code).toBe('INVALID_CONTRACT_LINE');
+    // giao 6/10 rồi 5 nữa thì vượt
+    const d1 = await ctx.api('buyer1', 'POST', `${D}/contract/${contract.id}/deliveries`, { delivery_date: isoDate(-2), delivered_by: 'NCC giao hàng', lines: [{ contract_line_id: lineId, quantity: '6', condition: 'GOOD' }] });
+    expect(d1.status, JSON.stringify(d1.body)).toBe(201);
+    expect(d1.body.code).toMatch(/^DLV-\d{4}-\d{4}$/);
+    const over = await ctx.api('buyer1', 'POST', `${D}/contract/${contract.id}/deliveries`, { delivery_date: isoDate(-1), lines: [{ contract_line_id: lineId, quantity: '5' }] });
+    expect(over.status).toBe(422);
+    expect(over.body.error.code).toBe('OVER_DELIVERY');
+    // nghiệm thu hàng hoá phải có phiếu giao
+    const milestoneId = contract.milestones[0].id;
+    const none = await ctx.api('buyer1', 'POST', `${D}/contract/${contract.id}/acceptances`, { acceptance_type: 'GOODS' });
+    expect(none.body.error.code).toBe('NO_DELIVERY');
+    const a1 = await ctx.api('manager', 'POST', `${D}/contract/${contract.id}/acceptances`, { acceptance_type: 'GOODS', delivery_ids: [d1.body.id], milestone_id: milestoneId, note: 'Nghiệm thu đợt 1' });
+    expect(a1.status, JSON.stringify(a1.body)).toBe(201);
+    expect(a1.body).toMatchObject({ status: 'SUBMITTED' });
+    expect((await ctx.api('manager', 'POST', `${D}/contract/${contract.id}/acceptances`, { acceptance_type: 'GOODS', delivery_ids: [d1.body.id] })).body.error.code).toBe('DELIVERY_ALREADY_IN_ACCEPTANCE');
+    expect((await ctx.api('buyer1', 'POST', `${D}/${d1.body.id}/cancel`, { reason: 'Nhập nhầm' })).body.error.code).toBe('DELIVERY_IN_ACCEPTANCE');
+    // Maker-Checker
+    const sod = await ctx.api('manager', 'POST', `${D}/acceptances/${a1.body.id}/decision`, { decision: 'accept' });
+    expect(sod.status).toBe(403);
+    expect(sod.body.error.code).toBe('SOD_VIOLATION');
+    expect((await ctx.api('buyer1', 'POST', `${D}/acceptances/${a1.body.id}/decision`, { decision: 'accept' })).status).toBe(403);
+    expect((await ctx.api('director', 'POST', `${D}/acceptances/${a1.body.id}/decision`, { decision: 'reject' })).body.error.code).toBe('COMMENT_REQUIRED');
+    const ok = await ctx.api('director', 'POST', `${D}/acceptances/${a1.body.id}/decision`, { decision: 'accept', comment: 'Đạt yêu cầu' });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect(ok.body.status).toBe('ACCEPTED');
+    expect((await ctx.api('director', 'POST', `${D}/acceptances/${a1.body.id}/decision`, { decision: 'accept' })).body.error.code).toBe('ACCEPTANCE_NOT_PENDING');
+    const ref = await ctx.pool.query('SELECT acceptance_ref FROM payment_milestones WHERE id = $1', [milestoneId]);
+    expect(ref.rows[0].acceptance_ref).toBe(a1.body.code);
+    // phiếu chưa nghiệm thu thì huỷ được và số lượng còn lại được hoàn
+    const d2 = await ctx.api('buyer1', 'POST', `${D}/contract/${contract.id}/deliveries`, { delivery_date: isoDate(-1), lines: [{ contract_line_id: lineId, quantity: '4', condition: 'DAMAGED' }] });
+    expect(d2.status).toBe(201);
+    expect((await ctx.api('buyer1', 'POST', `${D}/${d2.body.id}/cancel`, { reason: 'Hàng hư hỏng, trả lại NCC' })).status).toBe(200);
+    const after = (await ctx.api('buyer1', 'GET', `${D}/contract/${contract.id}`)).body;
+    expect(after.lines[0]).toMatchObject({ received: '6.000', remaining: '4.000' });
+    expect(after.deliveries.map((x: any) => x.status).sort()).toEqual(['CANCELLED', 'RECORDED']);
+    // audit
+    const audit = await ctx.pool.query(`SELECT action FROM audit_logs WHERE entity_id IN ($1,$2) ORDER BY id`, [d1.body.id, a1.body.id]);
+    expect(audit.rows.map((x) => x.action)).toEqual(['delivery.recorded', 'acceptance.submitted', 'acceptance.accepted']);
+  });
+
   it('closes the contract only after payments are settled and keeps the audit chain valid', async () => {
     const r = await ctx.api('buyer1', 'POST', `${CT}/${contract.id}/actions`, { action: 'cancel', version: contract.version, reason: 'Thử huỷ' });
     expect(r.status).toBe(409);
