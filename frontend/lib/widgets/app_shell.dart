@@ -32,6 +32,7 @@ const _items = [
   _NavItem('/packages', Icons.inventory_2_outlined, 'nav.packages', 'master.read'),
   _NavItem('/users', Icons.admin_panel_settings_outlined, 'nav.users', 'user.read'),
   _NavItem('/ai-admin', Icons.auto_awesome_outlined, 'nav.ai_admin', 'ai.admin|ai.monitor|ai.kb_manage'),
+  _NavItem('/studio', Icons.tune_outlined, 'nav.studio', 'config.read'),
   _NavItem('/about', Icons.info_outline, 'nav.about', null),
 ];
 

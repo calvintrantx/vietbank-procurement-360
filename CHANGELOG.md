@@ -4,6 +4,13 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Administration Studio - Phase B: giao diện (28/11, nhánh `feature/admin-studio`)
+- Màn hình **Administration Studio** (`/studio`, quyền `config.read`): danh sách cấu hình theo loại, tạo cấu hình từ mẫu JSON, lịch sử phiên bản (người soạn / kiểm tra / phê duyệt, ngày hiệu lực).
+- Vòng đời phiên bản trên giao diện: sửa nháp, kiểm tra, chạy thử (sandbox), so sánh với bản hiệu lực, trình, rút, kiểm tra đạt / từ chối (bắt buộc lý do), phê duyệt có ngày hiệu lực, rollback, tắt / bật khẩn cấp. Nút hiện theo quyền; SoD vẫn do backend chặn.
+- Giám sát Automation (lọc trạng thái, chạy lại run lỗi, xử lý ngay) và Formula tester.
+- Test: 12 widget test mới (Flutter 35/35 đạt); E2E `e2e/admin-studio.mjs` với API + PostgreSQL thật: admin soạn › manager kiểm tra › director phê duyệt (20 bước). Chưa làm: trình soạn trực quan (form / workflow canvas), hiện vẫn sửa nội dung dạng JSON.
+- ADR-001 (giữ Modular Monolith) được Calvin chấp thuận 28/11 (D-16).
+
 ### Administration Studio - Phase A: nền tảng cấu hình Low-code (28/11, nhánh `feature/admin-studio`)
 - Migration 040. Module mới `backend/src/modules/config/`, API `/api/v1/config` (23 endpoint). 4 quyền mới `config.read`, `config.design`, `config.review`, `config.approve`; vai trò mới BUSINESS_ADMIN; SoD BUSINESS_ADMIN × AUDITOR. Ma trận quyền sinh lại bằng script mới `backend/scripts/gen-permission-matrix.ts`.
 - **Configuration Governance**: phiên bản DRAFT › IN_REVIEW › REVIEWED › PUBLISHED / REJECTED / WITHDRAWN; người soạn, người kiểm tra, người phê duyệt phải khác nhau (service + CHECK DB); phiên bản đã publish bất biến và không xoá được (trigger); ngày hiệu lực hẹn trước; rollback tạo phiên bản mới; tắt khẩn cấp; đánh giá ảnh hưởng (chặn xoá / đổi loại trường đang có dữ liệu); xuất / nhập cấu hình có checksum, nhập chỉ tạo bản nháp; audit mọi bước.

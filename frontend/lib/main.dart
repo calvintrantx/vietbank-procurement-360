@@ -27,6 +27,7 @@ import 'screens/pr_list_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/task_screens.dart';
 import 'screens/security_screen.dart';
+import 'screens/studio_screens.dart';
 import 'screens/users_about_screens.dart';
 import 'widgets/app_shell.dart';
 
@@ -124,6 +125,9 @@ class _VbpAppState extends State<VbpApp> {
             GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
             GoRoute(path: '/users', builder: (_, _) => const UsersScreen()),
             GoRoute(path: '/security', builder: (_, _) => const SecurityScreen()),
+            GoRoute(path: '/studio', builder: (_, _) => const StudioScreen()),
+            GoRoute(path: '/studio/items/:id', builder: (_, s) => StudioItemScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
+            GoRoute(path: '/studio/versions/:id', builder: (_, s) => StudioVersionScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
             GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),
             GoRoute(path: '/ai-admin', builder: (_, _) => const AiAdminScreen()),
           ],
