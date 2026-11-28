@@ -30,6 +30,7 @@ import ttmsRoutes from './modules/ttms/routes.js';
 import contractRoutes from './modules/contracts/routes.js';
 import deliveryRoutes from './modules/deliveries/routes.js';
 import documentRoutes, { sharedRoutes } from './modules/documents/routes.js';
+import configRoutes from './modules/config/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -170,6 +171,7 @@ export async function buildApp(config: AppConfig, db: pg.Pool): Promise<FastifyI
     await api.register(deliveryRoutes, { prefix: '/deliveries' });
     await api.register(documentRoutes, { prefix: '/documents' });
     await api.register(sharedRoutes, { prefix: '/shared-documents' });
+    await api.register(configRoutes, { prefix: '/config' });
   }, { prefix: '/api/v1' });
 
   return app;

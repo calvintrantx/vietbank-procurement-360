@@ -77,6 +77,11 @@ export const PERMISSIONS: PermissionDef[] = [
   { code: 'dashboard.manage', module: 'dashboard', action: 'manage', description: 'Sửa cấu hình dashboard mẫu của hệ thống' },
   { code: 'report.export', module: 'report', action: 'export', description: 'Xuất dữ liệu báo cáo / dashboard ra file (có ghi nhật ký)' },
   { code: 'kpi.approve', module: 'kpi', action: 'approve', description: 'Duyệt / trả lại kết quả KPI (khác người trình và người được đánh giá)' },
+  // Administration Studio - Configuration Governance (Maker / Checker / Approver là 3 người khác nhau)
+  { code: 'config.read', module: 'config', action: 'read', description: 'Xem cấu hình Low-code, lịch sử phiên bản, giám sát Automation' },
+  { code: 'config.design', module: 'config', action: 'design', description: 'Soạn cấu hình (Custom Field, Workflow, Automation), chạy thử, trình duyệt, xuất / nhập cấu hình (Maker)' },
+  { code: 'config.review', module: 'config', action: 'review', description: 'Kiểm tra cấu hình đã trình (Checker), khác người soạn' },
+  { code: 'config.approve', module: 'config', action: 'approve', description: 'Phê duyệt & publish, đặt ngày hiệu lực, rollback, bật / tắt khẩn cấp cấu hình (khác người soạn và người kiểm tra)' },
 ];
 
 export interface RoleDef { code: string; name_vi: string; name_en: string; description: string; permissions: Record<string, Scope> }
@@ -114,6 +119,7 @@ export const ROLES: RoleDef[] = [
       'notification.manage': 'all', 'notification.send': 'all',
       'kpi.read': 'all', 'kpi.manage': 'all', 'kpi.evaluate': 'all', 'kpi.approve': 'all',
       'report.export': 'all', 'dashboard.manage': 'all',
+      'config.read': 'all', 'config.review': 'all',
     },
   },
   {
@@ -183,6 +189,7 @@ export const ROLES: RoleDef[] = [
     code: 'ADMIN', name_vi: 'Quản trị hệ thống', name_en: 'System Administrator', description: 'Tài khoản, kỹ thuật, cấu hình. Không đọc hồ sơ mật, không phê duyệt, không xem tài chính',
     permissions: {
       'user.read': 'all', 'user.manage': 'all', 'role.manage': 'all', 'master.read': 'all', 'master.manage': 'all', 'notification.manage': 'all',
+      'config.read': 'all', 'config.design': 'all',
     },
   },
   {
@@ -221,7 +228,7 @@ export const ROLES: RoleDef[] = [
     permissions: {
       'delivery.read': 'all',
       'dashboard.read': 'all', 'pr.read': 'all', 'pr.view_financial': 'all', 'pr.read_confidential': 'all',
-      'task.read': 'all', 'user.read': 'all', 'master.read': 'all', 'audit.read': 'all',
+      'task.read': 'all', 'user.read': 'all', 'master.read': 'all', 'audit.read': 'all', 'config.read': 'all',
       'plan.read': 'all', 'ttms.read': 'all', 'rfq.read': 'all', 'vendor.read': 'all', 'contract.read': 'all', 'contract.view_value': 'all', 'payment.read': 'all',
       'kpi.read': 'all',
       'report.export': 'all',
@@ -252,6 +259,11 @@ export const ROLES: RoleDef[] = [
   {
     code: 'LEGAL', name_vi: 'Pháp chế', name_en: 'Legal', description: 'Xem hồ sơ phục vụ rà soát pháp lý (không xem tài chính)',
     permissions: { 'pr.read': 'all', 'master.read': 'all', 'user.read': 'all', 'contract.read': 'all', 'vendor.read': 'all' },
+  },
+  {
+    code: 'BUSINESS_ADMIN', name_vi: 'Quản trị cấu hình nghiệp vụ', name_en: 'Business Configuration Administrator',
+    description: 'Soạn cấu hình Low-code (trường động, quy trình, tự động hoá) trong Administration Studio. Không đọc hồ sơ, không phê duyệt cấu hình của mình',
+    permissions: { 'config.read': 'all', 'config.design': 'all', 'master.read': 'all', 'user.read': 'all' },
   },
   {
     code: 'CONTRACT_OWNER', name_vi: 'Chủ sở hữu hợp đồng', name_en: 'Contract Owner', description: 'Theo dõi hợp đồng được giao',
@@ -289,6 +301,7 @@ export const SOD_CONFLICTS: [string, string][] = [
   ['AUDITOR', 'PAYMENT_ADMIN'], ['AUDITOR', 'COMMITTEE_VICE_CHAIR'], ['AUDITOR', 'COMMITTEE_CHAIR'],
   ['PURCHASER', 'COMMITTEE_VICE_CHAIR'], ['PURCHASER', 'COMMITTEE_CHAIR'], ['PURCHASER', 'PAYMENT_ADMIN'],
   ['SUPER_ADMIN', 'AUDITOR'],
+  ['BUSINESS_ADMIN', 'AUDITOR'],
   ['COMMITTEE', 'COMMITTEE_VICE_CHAIR'], ['COMMITTEE', 'COMMITTEE_CHAIR'], ['COMMITTEE_VICE_CHAIR', 'COMMITTEE_CHAIR'],
 ];
 

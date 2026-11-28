@@ -29,3 +29,19 @@ Not Started, In Progress, Implemented, Testing, Failed, Blocked, Verified, Compl
 ## Mức hoàn thành (xác minh được, tính theo RTM)
 
 35 yêu cầu: Verified 6, Implemented 17, In Progress 4, Not Started 8 (theo cột Dev). Chưa có yêu cầu Completed. Mức này là **Development In Progress**, chưa phải Release Candidate.
+
+## Bổ sung 28/11/2026: Mục tiêu chiến lược & Kiến trúc doanh nghiệp (R-045…R-079)
+
+Nguồn: tin nhắn "STRATEGIC OBJECTIVES & ENTERPRISE ARCHITECTURE REQUIREMENTS" (20 mục) của Calvin. Bảng Gap Analysis đủ cột (Requirement, Current, Target, Gap, Feasibility, Impact, Priority, Dependency, Plan, Acceptance, Test Status, phân loại): `docs/11-enterprise-gap-analysis.md`. Kiến trúc và lộ trình Microservices: `docs/12-architecture-roadmap.md`, ADR: `docs/adr/`. Studio Catalogue và Governance Matrix: `docs/13-administration-studio.md`.
+
+Yêu cầu chiến lược tóm tắt (không bỏ yêu cầu nghiệp vụ đã thống nhất):
+
+9. Low-code/No-code Administration Studio với 14 Builder / 14 Studio; mọi thay đổi cấu hình qua Draft › Preview › Validation › Test › Approval › Publish › Version History › Rollback, tách người soạn / kiểm tra / phê duyệt. (R-046…R-053, R-056, R-057, R-064…R-066, R-077)
+10. Visual Workflow Builder (tuần tự / song song, nhánh điều kiện, Maker-Checker, auto-assign, nhắc / leo thang, trả lại / từ chối, mô phỏng) và engine thực thi theo phiên bản, không làm xáo trộn hồ sơ đang chạy. (R-054, R-055, R-058)
+11. Dynamic Role & Permission (custom role, uỷ quyền, quyền tạm thời, Preview as Role) và Dynamic Attributes (Custom Field 15+ loại dùng đồng bộ ở form, workflow, search, report, import/export, API). (R-051, R-052, R-059…R-061)
+12. Event-driven Automation WHEN › IF › THEN có idempotency, retry, giám sát; không tự động hoá phê duyệt / cam kết / thanh toán. Real-time processing phù hợp từng chức năng. (R-062, R-063)
+13. Kiến trúc: đánh giá Microservices trung thực, lộ trình theo giai đoạn, không tách máy móc / không viết lại khi chưa chứng minh lợi ích. (R-067, R-068)
+14. Flexible-Secure-Scalable, triển khai đa mô hình (on-prem, private cloud, K8s/OpenShift), NFR có ngưỡng đo được. (R-069, R-070, R-072, R-078)
+15. AI Copilot Framework + AI Studio (do thread AI phối hợp), Integration Hub mở, CRM/ERP adapter bật/tắt độc lập, không lưu dữ liệu khách hàng ngân hàng. (R-073…R-076)
+
+Mức hoàn thành dải R-045…R-079 (28/11, theo cột Dev): Implemented 7 (R-047, R-048, R-050, R-051, R-054, R-062, R-067), In Progress 15, Not Started 11, Blocked 2. Trong số Implemented, 6 mục có test chạy đạt (Verified ở cột Test); R-067 là tài liệu kiến trúc chờ chấp thuận. Chưa mục nào Completed (chưa có UI, chưa UAT).

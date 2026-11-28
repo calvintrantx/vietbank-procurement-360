@@ -9,3 +9,4 @@ Bản đầy đủ: `docs/01-architecture.md`, luồng nghiệp vụ `docs/04-wo
 - **Audit:** `writeAudit` cùng transaction, chuỗi hash, trigger chặn UPDATE/DELETE.
 - **Module backend:** auth, users, master, pr, tasks, plans, catalogue, ttms, contracts, payments, finance, sla, assignments, notifications, kpi, analytics, dashboard, documents, vendors, audit.
 - **Triển khai:** Docker Compose (db, api, web/nginx) trong `deploy/`.
+- **Administration Studio (nhánh `feature/admin-studio`):** module `backend/src/modules/config/` (Safe Expression Engine, Custom Field, Workflow Designer, Automation Engine, Configuration Governance), API `/api/v1/config`. Đánh giá kiến trúc và lộ trình Microservices: `docs/12-architecture-roadmap.md`; quyết định: `docs/adr/ADR-001…004`.

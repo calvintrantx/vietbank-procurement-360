@@ -10,6 +10,7 @@
  */
 import type { DbClient } from '../../db/pool.js';
 import { loadPrincipal } from '../../core/rbac/policy.js';
+import { publishDomainEvent } from '../config/events.js';
 
 export const EVENTS = [
   'PLAN_UNIT_REVIEW', 'PLAN_SUBMITTED', 'PLAN_RETURNED', 'PR_RECEIVED', 'PR_MISSING_DOCUMENTS', 'PR_INTAKE_DECISION', 'PR_ASSIGNED', 'HANDOVER_CREATED',
@@ -229,6 +230,11 @@ export async function dispatch(c: DbClient, rule: RuleRow, input: EmitInput, opt
 
 /** Phát sự kiện: áp mọi quy tắc đang hoạt động (trừ MANUAL) của sự kiện. Gọi TRONG transaction của nghiệp vụ. */
 export async function emit(c: DbClient, input: EmitInput): Promise<DispatchResult> {
+  // Administration Studio: mọi sự kiện nghiệp vụ cũng được ghi vào outbox (cùng transaction) cho Automation Engine.
+  await publishDomainEvent(c, {
+    event: input.event, entity: input.entity ?? null, entityId: input.entityId ?? null, actorId: input.actorId ?? null,
+    confidential: input.confidential, payload: { ...input.vars, _dyn: input.dyn ?? {} }, dedupe: `${input.event}:${input.dedupe}`,
+  });
   const rules = (await c.query(`SELECT * FROM notification_rules WHERE event = $1 AND is_active AND send_mode <> 'MANUAL' ORDER BY code`, [input.event])).rows as RuleRow[];
   const total: DispatchResult = { in_app: 0, emails: [] };
   for (const rule of rules) {

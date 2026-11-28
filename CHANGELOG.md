@@ -4,6 +4,16 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Administration Studio - Phase A: nền tảng cấu hình Low-code (28/11, nhánh `feature/admin-studio`)
+- Migration 040. Module mới `backend/src/modules/config/`, API `/api/v1/config` (23 endpoint). 4 quyền mới `config.read`, `config.design`, `config.review`, `config.approve`; vai trò mới BUSINESS_ADMIN; SoD BUSINESS_ADMIN × AUDITOR. Ma trận quyền sinh lại bằng script mới `backend/scripts/gen-permission-matrix.ts`.
+- **Configuration Governance**: phiên bản DRAFT › IN_REVIEW › REVIEWED › PUBLISHED / REJECTED / WITHDRAWN; người soạn, người kiểm tra, người phê duyệt phải khác nhau (service + CHECK DB); phiên bản đã publish bất biến và không xoá được (trigger); ngày hiệu lực hẹn trước; rollback tạo phiên bản mới; tắt khẩn cấp; đánh giá ảnh hưởng (chặn xoá / đổi loại trường đang có dữ liệu); xuất / nhập cấu hình có checksum, nhập chỉ tạo bản nháp; audit mọi bước.
+- **Safe Expression Engine**: parser tự viết, không eval, 20 hàm danh sách trắng, chặn prototype, giới hạn kích thước / độ sâu / số bước, số thập phân cố định BigInt.
+- **Custom Field** (CUSTOM_FIELD_SET) cho 9 đối tượng, 16 loại trường, điều kiện hiển thị / bắt buộc, quyền xem / sửa từng trường, công thức do server tính, Dynamic Table, deprecated giữ lịch sử. Nhập dữ liệu cho PR và Task (`/config/custom-data`), phạm vi 404, khoá lạc quan, audit trước / sau.
+- **Workflow Designer** (WORKFLOW): bước START / TASK / APPROVAL / CONDITION / PARALLEL_SPLIT / PARALLEL_JOIN / END, liên kết NORMAL / RETURN / REJECT, SLA, phê duyệt tuần tự / song song / bất kỳ, Maker-Checker, leo thang; kiểm tra ngõ cụt / deadlock / vòng lặp / nhánh mặc định; mô phỏng đường đi + tổng SLA. **Chưa điều khiển hồ sơ PR thật** (engine thực thi là Phase C).
+- **Automation Engine** (AUTOMATION_RULE): `emit()` của Notification Engine ghi thêm sự kiện vào outbox `domain_events` trong cùng transaction; WHEN sự kiện › IF điều kiện › THEN NOTIFY / CREATE_TASK / LOG; idempotency, retry backoff, FAILED + giám sát + chạy lại; hành động phê duyệt / thanh toán bị cấm. Tiến trình nền `AUTOMATION_INTERVAL_SEC` (mặc định 30 giây).
+- Tài liệu: `docs/11-enterprise-gap-analysis.md` (35 yêu cầu R-045…R-079), `docs/12-architecture-roadmap.md` (9 sơ đồ), `docs/13-administration-studio.md`, `docs/adr/ADR-001…004`, `docs/test-reports/admin-studio-phase-a.md`.
+- Test: 17 unit + 14 API mới; toàn bộ backend **261/261 đạt**. Chưa làm: giao diện Studio (Flutter), Form Builder, Workflow canvas, Role Builder.
+
 ### Giao hàng và nghiệm thu (28/11)
 - Migration 014; 3 quyền mới `delivery.read`, `delivery.record`, `delivery.accept` (tổng 62 quyền). API `/deliveries`: ghi nhận giao hàng theo dòng hợp đồng (không vượt số lượng đặt `OVER_DELIVERY`, không ghi ngày tương lai, chỉ hợp đồng ACTIVE), huỷ phiếu (chặn khi đã nằm trong biên bản nghiệm thu), lập biên bản nghiệm thu (hàng hoá bắt buộc có phiếu giao), quyết định nghiệm thu theo Maker-Checker (người lập không tự duyệt `SOD_VIOLATION`, từ chối cần lý do). Nghiệm thu đạt gắn mã biên bản vào mốc thanh toán (`acceptance_ref`).
 - Giao diện: bảng **Giao hàng và nghiệm thu** trong chi tiết hợp đồng. 1 test backend mới (trong `ttms-contract.test.ts`), 1 widget test mới.

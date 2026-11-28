@@ -15,4 +15,8 @@ Mức hiện tại: **Development In Progress**. Phân biệt: Development Compl
 - [ ] Android / iOS build và ký (hiện Blocked)
 - [ ] Tài liệu: USER_MANUAL, INSTALLATION_GUIDE, test reports, danh sách dependency
 - [ ] UAT do người dùng thật xác nhận
+- [ ] Administration Studio: ADR-001 (giữ Modular Monolith, tách theo Strangler) được Calvin / Kiến trúc Vietbank chấp thuận
+- [ ] Administration Studio: UI Studio, Form Builder, Workflow canvas có widget test + E2E; luồng soạn › kiểm tra › phê duyệt thử bằng 3 người thật
+- [ ] DB đã có dữ liệu: cấp quyền `config.*` cho vai trò cũ (I-009) trước khi bật Studio
+- [ ] Ngưỡng NFR (docs/11 mục 4) được Vietbank chấp thuận và đo đạt
 - [ ] Phê duyệt của Calvin trước khi triển khai Production
