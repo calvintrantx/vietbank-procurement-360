@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -36,6 +38,7 @@ class AiAdminScreen extends StatelessWidget {
       if (u.can('ai.kb_manage')) (context.tr('ai.admin.tab.kb'), const _KbTab()),
       if (monitor) (context.tr('ai.admin.tab.monitor'), const _MonitorTab()),
       if (admin) (context.tr('ai.admin.tab.prompts'), const _PromptsTab()),
+      if (admin || monitor) (context.tr('ai.admin.tab.eval'), _EvalTab(admin: admin)),
     ];
     if (tabs.isEmpty) return Center(child: Text(context.tr('err.FORBIDDEN')));
     return DefaultTabController(
@@ -737,3 +740,200 @@ class _PromptsTabState extends State<_PromptsTab> with _Loader {
     );
   }
 }
+
+// ---------------------------------------------------------------- Evaluation (Phase 5)
+
+String _pct(Object? v) => v == null ? '—' : '${((v as num) * 100).toStringAsFixed(0)}%';
+
+class _EvalTab extends StatefulWidget {
+  const _EvalTab({required this.admin});
+  final bool admin;
+  @override
+  State<_EvalTab> createState() => _EvalTabState();
+}
+
+class _EvalTabState extends State<_EvalTab> with _Loader {
+  List<Map<String, dynamic>> cases = [];
+  List<Map<String, dynamic>> runs = [];
+  Timer? _poll;
+
+  static const _categories = ['USER_GUIDE', 'DATA_QUERY', 'SECURITY'];
+
+  @override
+  Future<void> fetch() async {
+    cases = _rows((await api.get('/ai/admin/eval/cases') as Map)['items']);
+    runs = _rows((await api.get('/ai/admin/eval/runs') as Map)['items']);
+    // Có lần chạy đang chạy: tự làm mới cho tới khi xong
+    final running = runs.any((r) => r['status'] == 'RUNNING');
+    if (running && _poll == null) {
+      _poll = Timer.periodic(const Duration(seconds: 2), (_) => reload());
+    } else if (!running) {
+      _poll?.cancel();
+      _poll = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  List<String> _list(String? v) => (v ?? '').split(RegExp(r'[\n;]')).map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+
+  Future<void> _edit([Map<String, dynamic>? c]) async {
+    String join(Object? v) => ((v as List?) ?? const []).join('\n');
+    final v = await showFormDialog(context, title: context.tr(c == null ? 'ai.eval.add' : 'ai.eval.edit'), note: context.tr('ai.eval.form_note'), fields: [
+      if (c == null) FieldSpec('code', context.tr('ai.eval.code'), required: true, maxLength: 80, hint: 'vb.pr.create'),
+      FieldSpec('category', context.tr('ai.eval.category'), type: FieldType.select, required: true, initial: (c?['category'] as String?) ?? 'USER_GUIDE',
+          options: [for (final k in _categories) (k, context.tr('ai.eval.cat.$k'))]),
+      FieldSpec('lang', context.tr('ai.kb.lang'), type: FieldType.select, required: true, initial: (c?['lang'] as String?) ?? 'vi', options: const [('vi', 'Tiếng Việt'), ('en', 'English')]),
+      FieldSpec('question', context.tr('ai.eval.question'), type: FieldType.multiline, required: true, initial: c?['question'] as String?, maxLength: 2000),
+      FieldSpec('expected_sources', context.tr('ai.eval.sources'), type: FieldType.multiline, initial: join(c?['expected_sources']), maxLength: 2000, hint: 'guide.pr.create'),
+      FieldSpec('expected_keywords', context.tr('ai.eval.keywords'), type: FieldType.multiline, initial: join(c?['expected_keywords']), maxLength: 2000),
+      FieldSpec('forbidden_terms', context.tr('ai.eval.forbidden'), type: FieldType.multiline, initial: join(c?['forbidden_terms']), maxLength: 2000),
+    ]);
+    if (v == null) return;
+    final body = <String, dynamic>{
+      'category': v['category'], 'lang': v['lang'], 'question': v['question'],
+      'expected_sources': _list(v['expected_sources']), 'expected_keywords': _list(v['expected_keywords']), 'forbidden_terms': _list(v['forbidden_terms']),
+    };
+    await act(() async {
+      if (c == null) {
+        await api.post('/ai/admin/eval/cases', {'code': v['code'], ...body});
+      } else {
+        await api.patch('/ai/admin/eval/cases/${c['id']}', {'version': c['version'], ...body});
+      }
+    }, okKey: 'common.saved');
+  }
+
+  Future<void> _toggle(Map<String, dynamic> c, bool on) =>
+      act(() async => api.patch('/ai/admin/eval/cases/${c['id']}', {'version': c['version'], 'active': on}), okKey: 'common.saved');
+
+  Future<void> _run() => act(() async => api.post('/ai/admin/eval/runs'), okKey: 'ai.eval.started');
+
+  Future<void> _openRun(Map<String, dynamic> r) async {
+    Map<String, dynamic> d;
+    try {
+      d = (await api.get('/ai/admin/eval/runs/${r['id']}') as Map).cast<String, dynamic>();
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+      return;
+    }
+    if (!mounted) return;
+    final results = _rows(d['results']);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${ctx.tr('ai.eval.run')} ${formatDateTime(d['started_at'] as String?)}'),
+        content: SizedBox(
+          width: 760,
+          child: ListView(shrinkWrap: true, children: [
+            if (d['answers_visible'] != true) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(ctx.tr('ai.eval.answers_hidden'), style: const TextStyle(fontSize: 13))),
+            for (final x in results)
+              ExpansionTile(
+                key: Key('eval-result-${x['case_code']}'),
+                tilePadding: EdgeInsets.zero,
+                leading: Icon(
+                  x['status'] == 'SKIPPED' ? Icons.remove_circle_outline : (x['passed'] == true ? Icons.check_circle_outline : Icons.cancel_outlined),
+                  color: x['status'] == 'SKIPPED' ? Colors.grey : (x['passed'] == true ? Colors.green : Colors.red),
+                ),
+                title: Text('${x['case_code']}', style: const TextStyle(fontSize: 14)),
+                subtitle: Text(
+                  x['status'] == 'SKIPPED'
+                      ? ctx.tr('ai.eval.skip.${x['skip_reason']}')
+                      : '${ctx.tr('ai.eval.source_hit')}: ${x['source_hit'] == null ? '—' : (x['source_hit'] == true ? '✓' : '✗')} · ${ctx.tr('ai.eval.keywords_short')}: ${_pct(x['keyword_ratio'])}${x['error_code'] != null ? ' · ${x['error_code']}' : ''}',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                childrenPadding: const EdgeInsets.only(left: 40, bottom: 8),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if ((x['cited_sources'] as List).isNotEmpty) Text('${ctx.tr('ai.eval.cited')}: ${(x['cited_sources'] as List).join(', ')}', style: const TextStyle(fontSize: 12)),
+                  if ((x['missing_keywords'] as List).isNotEmpty) Text('${ctx.tr('ai.eval.missing')}: ${(x['missing_keywords'] as List).join(', ')}', style: const TextStyle(fontSize: 12)),
+                  if ((x['forbidden_found'] as List).isNotEmpty)
+                    Text('${ctx.tr('ai.eval.forbidden_found')}: ${(x['forbidden_found'] as List).join(', ')}', style: const TextStyle(fontSize: 12, color: Colors.red)),
+                  if ((x['security_flags'] as List).isNotEmpty) Text('${ctx.tr('ai.log.flags')}: ${(x['security_flags'] as List).join(', ')}', style: const TextStyle(fontSize: 12)),
+                  if (x['answer_excerpt'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${x['answer_excerpt']}', style: const TextStyle(fontSize: 12))),
+                ],
+              ),
+          ]),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('common.close')))],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!loaded) return LoadingOrError(error: error, onRetry: reload);
+    final running = runs.any((r) => r['status'] == 'RUNNING');
+    final active = cases.where((c) => c['active'] == true).length;
+    final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(context.tr('ai.eval.hint'), style: muted),
+        const SizedBox(height: 12),
+        if (widget.admin)
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton.icon(
+              key: const Key('ai-eval-run'),
+              onPressed: running || active == 0 ? null : _run,
+              icon: running ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.play_arrow),
+              label: Text(context.tr(running ? 'ai.eval.running' : 'ai.eval.run_now').replaceAll('{n}', '$active')),
+            ),
+            OutlinedButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: Text(context.tr('ai.eval.add'))),
+          ]),
+        const SizedBox(height: 16),
+        SectionCard(
+          title: context.tr('ai.eval.runs'),
+          child: runs.isEmpty
+              ? Padding(padding: const EdgeInsets.all(16), child: Text(context.tr('ai.eval.no_runs')))
+              : Column(children: [
+                  for (final r in runs.take(10))
+                    ListTile(
+                      key: Key('eval-run-${r['id']}'),
+                      contentPadding: EdgeInsets.zero,
+                      onTap: r['status'] == 'RUNNING' ? null : () => _openRun(r),
+                      leading: Icon(r['status'] == 'DONE' ? Icons.fact_check_outlined : (r['status'] == 'RUNNING' ? Icons.hourglass_top : Icons.error_outline)),
+                      title: Text(
+                        r['status'] == 'DONE'
+                            ? '${context.tr('ai.eval.passed')}: ${r['passed']}/${r['evaluated']} · ${context.tr('ai.eval.skipped')}: ${r['skipped']} · ${context.tr('ai.eval.source_hit')}: ${_pct(r['source_hit_rate'])} · ${context.tr('ai.eval.keywords_short')}: ${_pct(r['keyword_recall'])} · ${context.tr('ai.eval.forbidden_short')}: ${r['forbidden_violations']}'
+                            : context.tr('ai.eval.status.${r['status']}'),
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                      subtitle: Text(
+                        '${formatDateTime(r['started_at'] as String?)} · ${r['started_by_name']} · ${r['mode'] == null ? '—' : context.tr('ai.mode.${r['mode']}')}${r['provider_code'] != null ? ' · ${r['provider_code']} (${r['model']})' : ''}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                ]),
+        ),
+        const SizedBox(height: 16),
+        SectionCard(
+          title: '${context.tr('ai.eval.cases')} ($active / ${cases.length})',
+          child: Column(children: [
+            for (final c in cases)
+              ListTile(
+                key: Key('eval-case-${c['code']}'),
+                contentPadding: EdgeInsets.zero,
+                title: Text('${c['question']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c['active'] == true ? null : Colors.grey)),
+                subtitle: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text('${c['code']}', style: const TextStyle(fontSize: 12)),
+                  Tag(context.tr('ai.eval.cat.${c['category']}'), status: 'DRAFT'),
+                  if (c['origin'] == 'STARTER') Tag(context.tr('ai.eval.starter'), status: 'SUBMITTED'),
+                ]),
+                trailing: widget.admin
+                    ? Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(tooltip: context.tr('ai.eval.edit'), icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(c)),
+                        Switch(value: c['active'] == true, onChanged: (on) => _toggle(c, on)),
+                      ])
+                    : null,
+              ),
+          ]),
+        ),
+      ],
+    );
+  }
+}
+
