@@ -43,6 +43,10 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 - Docker E2E v0.2, hiệu năng, tải, đồng thời, backup/restore, nâng cấp, pentest.
 - Bộ cài Windows / Android / iOS: chưa build. UAT: chưa có.
 
+## Lần chạy 28/11/2026 (chặn thanh toán khi chưa nghiệm thu, trên main đã gộp PR #1 và #2)
+- Backend: `tsc` sạch; 263/263 test (25 file) đạt. Frontend: `flutter analyze` sạch; 29/29 test đạt.
+- Chưa chạy lại Docker E2E; chưa có trình duyệt thử luồng thanh toán trên giao diện.
+
 ## Lần chạy 28/11/2026 (sau khi đổi Approval Matrix sang 9 dải)
 - Backend: `tsc` sạch; 232/232 test (22 file) đạt, gồm test mới cho 9 dải và biên bao gồm.
 - Frontend: `flutter analyze` sạch; 23/23 test đạt.
