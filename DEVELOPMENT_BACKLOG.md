@@ -36,7 +36,7 @@ Cập nhật 27/11/2026. Ưu tiên theo Critical Path: luồng PR → TTMS → H
 
 | Việc | Nguyên nhân | Hướng xử lý |
 |---|---|---|
-| Bộ cài `.exe` Windows | Môi trường Linux, không có Windows/Visual Studio/Inno Setup | Chuẩn bị script + hướng dẫn trong `INSTALLATION_GUIDE.md`; build trên máy Windows |
+| Bộ cài `.exe` Windows | Môi trường Linux, không có Windows/Visual Studio/Inno Setup | Đã soạn `.iss`, `scripts/build-windows.ps1`, workflow `release.yml` (chưa chạy). Cần repo GitHub (hoặc máy Windows) để build và thử trên máy sạch |
 | Android APK/AAB | Không có Android SDK / keystore | Như trên |
 | iOS | Không có macOS/Xcode/Apple Developer | Như trên |
 | Logo Vietbank chính thức | Chưa nhận file | Thay ở `BrandLogo`, `assets/brand/` |

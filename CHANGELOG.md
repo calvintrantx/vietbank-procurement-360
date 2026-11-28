@@ -20,6 +20,7 @@
 
 ### Thêm mới (giao diện Flutter)
 - SLA: tạm dừng (yêu cầu, duyệt / từ chối, kết thúc) và bỏ qua mốc ngay trong chi tiết PR.
+- Hạ tầng bàn giao (chưa chạy thử): workflow CI / release GitHub Actions, script Inno Setup, script build Windows / mobile.
 - Màn hình Bàn giao & Khối lượng (quyền `pr.assign`): danh sách bàn giao, tạo bàn giao, xác nhận đã nhận, hoàn nguyên, bảng khối lượng công việc theo người.
 - Chi tiết PR: panel Tiếp nhận hồ sơ (checklist, thêm mục, đổi trạng thái, 4 quyết định tiếp nhận) và SLA theo mốc (tổng quan, hoàn thành mốc); 7 thông báo lỗi nghiệp vụ có bản Việt / Anh.
 - Thêm / sửa / khoá người dùng (quyền `user.manage`); chỉ sửa vai trò khi người dùng có đúng 1 vai trò.

@@ -16,6 +16,7 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 | Trình duyệt, Tiếp nhận & SLA trong chi tiết PR (manager, PR-2026-0010, dữ liệu dev) | Bấm "Hoàn thành mốc" khi chưa tiếp nhận; "Tiếp nhận có điều kiện" kèm điều kiện; "Hoàn thành mốc" lại | Lần 1: API trả 422 `INTAKE_NOT_ACCEPTED`, giao diện hiện thông báo lỗi (đúng quy tắc nghiệp vụ; lúc đó thông báo còn tiếng Anh vì thiếu khoá i18n, đã thêm 7 khoá lỗi vi/en). Sau khi tiếp nhận có điều kiện: `POST intake-decisions` 200, hiện "Quyết định gần nhất", rồi `POST .../complete` 200 và thông báo "Đã lưu". Chưa thử: sửa trạng thái từng mục checklist, thêm mục, tạm dừng SLA, các vai trò khác |
 | Trình duyệt, Bàn giao & Khối lượng (manager) | Mở màn Bàn giao & Khối lượng, tab Khối lượng công việc | Hiển thị 8 người với điểm tải và mức tải (Thấp / Bình thường / Cao / Quá tải), không lỗi HTTP. **Chưa thử** tạo bàn giao, xác nhận, hoàn nguyên trên trình duyệt (chỉ có widget test và test backend) |
 | Trình duyệt, SLA đầy đủ 15 mốc + Tạm dừng SLA (manager, PR-2026-0010) | Mở chi tiết PR, bấm "Yêu cầu tạm dừng" | Hiển thị 15 mốc với nút Hoàn thành / Bỏ qua, mục Tạm dừng SLA, hộp thoại yêu cầu tạm dừng đúng. **Chưa bấm Lưu**, chưa thử duyệt / kết thúc tạm dừng trên trình duyệt (có widget test và test backend) |
+| Kiểm tra phụ thuộc backend | `cd backend && npm audit --omit=dev --audit-level=high` (28/11) | **0 vulnerabilities** (chỉ phụ thuộc production của backend; chưa kiểm tra phụ thuộc dev, Flutter / pub, và chưa quét container) |
 
 ## Chưa kiểm thử (không được ghi Passed)
 

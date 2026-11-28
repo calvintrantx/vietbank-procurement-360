@@ -11,7 +11,7 @@ Cập nhật 27/11/2026. Mức: Critical / High / Medium / Low.
 | I-005 | Medium | Rủi ro | Chỉ tiêu KPI mặc định là GIẢ LẬP, chưa được Phòng Mua sắm xác nhận | Mở |
 | I-006 | Medium | Gap | Token chỉ giữ trong bộ nhớ: tải lại trang phải đăng nhập lại | Mở |
 | I-007 | Medium | Gap | Vendors / documents có API cơ bản nhưng **chưa có test riêng** | Mở |
-| I-008 | Medium | Gap | Chưa có npm audit / pentest / kiểm thử tải / đồng thời | Mở |
+| I-008 | Medium | Gap | npm audit backend (production) đã chạy: 0 lỗ hổng. Còn thiếu: phụ thuộc Flutter, quét container, pentest / ZAP, kiểm thử tải / đồng thời | Mở (một phần) |
 | I-009 | Medium | Gap | DB đã triển khai trước đó không tự nhận quyền mới cho vai trò cũ (seedReference chỉ cấp quyền mới cho vai trò hiện có) | Ghi nhận, cần ghi vào hướng dẫn nâng cấp |
 | I-010 | Low | Debt | Chưa rõ nguồn gốc nguyên văn các Master/Supplementary Prompt cũ | Mở |
 | I-011 | Low | Thông tin | Tài khoản demo `admin` dùng mật khẩu demo (`Demo@Vbp360!2026`) khi seed `--demo`; mật khẩu `SEED_ADMIN_PASSWORD` chỉ áp dụng khi seed không demo. Chỉ dùng cho dev/test | Ghi nhận |
