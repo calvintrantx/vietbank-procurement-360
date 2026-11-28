@@ -1,6 +1,6 @@
 # ADR-001: Giữ Modular Monolith, tách dịch vụ theo Strangler Fig khi có lợi ích đo được
 
-- Trạng thái: **Đề xuất** (chờ Calvin / Kiến trúc Vietbank chấp thuận)
+- Trạng thái: **Đã chấp thuận** (Calvin, 28/11/2026)
 - Ngày: 28/11/2026
 - Liên quan: R-067, R-068, `docs/12-architecture-roadmap.md`
 

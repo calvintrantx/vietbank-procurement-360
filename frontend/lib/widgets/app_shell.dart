@@ -29,6 +29,7 @@ const _items = [
   _NavItem('/kpi', Icons.emoji_events_outlined, 'nav.kpi', 'kpi.read'),
   _NavItem('/packages', Icons.inventory_2_outlined, 'nav.packages', 'master.read'),
   _NavItem('/users', Icons.admin_panel_settings_outlined, 'nav.users', 'user.read'),
+  _NavItem('/studio', Icons.tune_outlined, 'nav.studio', 'config.read'),
   _NavItem('/about', Icons.info_outline, 'nav.about', null),
 ];
 

@@ -22,7 +22,7 @@
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Gap Analysis 35 yêu cầu chiến lược R-045…R-079 (`docs/11`), lộ trình kiến trúc (`docs/12`), ADR-001…004 | Đã viết; ADR-001 (giữ Modular Monolith) **chờ phê duyệt** |
+| Gap Analysis 35 yêu cầu chiến lược R-045…R-079 (`docs/11`), lộ trình kiến trúc (`docs/12`), ADR-001…004 | Đã viết; ADR-001 (giữ Modular Monolith) **Calvin đã chấp thuận 28/11** |
 | Nền tảng cấu hình có quản trị (Maker › Checker › Approver, phiên bản, hiệu lực, rollback, xuất/nhập) | Đã triển khai + đã kiểm thử (backend) |
 | Expression Engine an toàn (không eval), Custom Field 16 loại, Automation WHEN-IF-THEN qua outbox, Workflow định nghĩa + mô phỏng | Đã triển khai + đã kiểm thử (backend); Workflow **chưa điều khiển hồ sơ thật** |
 | Giao diện Studio | Chưa làm (Phase B) |
