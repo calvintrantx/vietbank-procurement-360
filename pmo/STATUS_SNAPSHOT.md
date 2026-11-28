@@ -8,7 +8,7 @@
 | Yêu cầu (tổng / hiện hành) | 251 / 250 |
 | Implemented (Dev) | 92 (36.8%) |
 | Partially Implemented | 95 |
-| Integrated | 79 (31.6%) |
+| Integrated | 80 (32.0%) |
 | Có test chạy đạt (Testing + Verified) | 133 (53.2%) |
 | Verified | 16 (6.4%) |
 | Completed (DoD) | 0 |
@@ -48,5 +48,5 @@
 | M23 | Audit & Compliance | 4 | 2 | 2 | 3 | 4 | 2 | 2 | 1 | 50% |
 | M24 | Enterprise Architecture, Infra & NFR | 25 | 6 | 5 | 6 | 9 | 1 | 24 | 9 | 4% |
 | M25 | UI/UX, Branding & i18n | 12 | 8 | 4 | 7 | 9 | 2 | 10 | 0 | 17% |
-| M26 | Cross-platform Build & Delivery | 10 | 6 | 2 | 4 | 5 | 1 | 9 | 7 | 10% |
+| M26 | Cross-platform Build & Delivery | 10 | 6 | 2 | 5 | 5 | 1 | 9 | 7 | 10% |
 | M27 | Documentation, PMO & Handover | 14 | 7 | 2 | 5 | 7 | 2 | 12 | 1 | 14% |

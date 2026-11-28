@@ -44,7 +44,7 @@ Designed by Calvin Tran.
 | 18 | T-MN-051 | REQ-MN-051 | Hoàn thiện: Financial Calculation Dictionary: định nghĩa, công thức, đơn vị, nguồn cho mọi chỉ số; không cộng các giai đ | Not Started | 3–5 |
 | 19 | T-QA-001 | REQ-PM-004 | Bộ E2E Playwright cho luồng ghi chính: Kế hoạch → PR → Tiếp nhận → RFQ → TTMS → duyệt 2 cấp → HĐ → Nghiệm thu → Thanh to | Not Started | 5–8 |
 | 20 | T-CP-033 | REQ-CP-033 | Phát triển: Đóng PR (Closed) sau khi thanh toán xong; luồng xuyên suốt PR → Closed — còn: Toàn bộ | Not Started | 2–3 |
-| 21 | T-INT-001 | REQ-XP-001 | Cài thử bộ cài Windows mới nhất, rồi merge PR #1 vào main | Not Started | 1–2 |
+| 21 | T-INT-001 | REQ-XP-001 | Cài thử bộ cài Windows mới nhất, rồi merge PR #1 vào main | Done | 1–2 |
 | 22 | T-SE-019 | REQ-SE-019 | Phát triển: Secure session/token trên thiết bị (HttpOnly cookie Web, Keychain/Keystore mobile) — còn: DEF-004 | Not Started | 3–5 |
 | 95 | T-LC-018 | REQ-LC-018 | Kiểm thử & đóng: Configuration Governance: Draft, Preview, Validation, Test, Approval, Publish, Version, Rollback, Effec | Not Started | 10–15 |
 | 201 | T-MN-055 | REQ-MN-055 | Phát triển: 35 acceptance test bắt buộc (AT-MN-01…35), chỉ xác nhận khi có kiểm thử thực tế và bằng chứng — còn: Toàn bộ | Not Started | 5–8 |
