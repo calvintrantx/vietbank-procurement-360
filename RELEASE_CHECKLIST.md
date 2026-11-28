@@ -23,5 +23,6 @@ Mức hiện tại: **Development In Progress**. Phân biệt: Development Compl
 - [ ] Bộ cài Windows build và thử trên máy sạch (hiện Blocked)
 - [ ] Android / iOS build và ký (hiện Blocked)
 - [ ] Tài liệu: USER_MANUAL, INSTALLATION_GUIDE, test reports, danh sách dependency
+- [ ] AI Copilot: provider được ATTT / Pháp chế / Tuân thủ duyệt, khoá API đặt trên máy chủ, KB mẫu được Phòng Mua sắm duyệt, red-team prompt injection có kết quả (nếu bật AI khi go-live; có thể go-live với AI tắt)
 - [ ] UAT do người dùng thật xác nhận
 - [ ] Phê duyệt của Calvin trước khi triển khai Production
