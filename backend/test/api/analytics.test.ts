@@ -190,7 +190,7 @@ describe('Dashboard accuracy (numbers come from the database, within the viewer\
 
   it('scopes KPI and workload data to the viewer', async () => {
     const b1 = await ctx.userId('buyer1');
-    const team = (await ctx.pool.query(`SELECT u.full_name FROM users u JOIN teams t ON t.id = u.team_id WHERE t.code = 'PROC-IT' AND u.deleted_at IS NULL AND u.status = 'active' ORDER BY 1`)).rows.map((r) => r.full_name);
+    const team = (await ctx.pool.query(`SELECT u.full_name FROM users u JOIN teams t ON t.id = u.team_id WHERE t.code = 'PROC-IT' AND u.deleted_at IS NULL AND u.status = 'active' `)).rows.map((r) => r.full_name).sort();
     const wl = await q('lead.it', { dataset: 'workload', measures: ['active_prs', 'active_tasks'], dimensions: [{ key: 'person' }] });
     expect(wl.status).toBe(200);
     expect(wl.body.rows.map((r: any) => r.person).sort()).toEqual(team);
