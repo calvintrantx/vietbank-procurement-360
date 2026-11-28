@@ -90,13 +90,13 @@ describe('AI Copilot: administration', () => {
   it('only ai.admin can change settings; unimplemented features cannot be enabled', async () => {
     const cur = await ctx.api('admin', 'GET', '/api/v1/ai/admin/settings');
     expect(cur.status).toBe(200);
-    expect(cur.body.features.find((f: any) => f.code === 'DRAFT_ACTIONS')).toMatchObject({ implemented: false, phase: 4 });
+    expect(cur.body.features.find((f: any) => f.code === 'REPORT_BUILDER')).toMatchObject({ implemented: false, phase: 2 });
     expect((await ctx.api('buyer1', 'PUT', '/api/v1/ai/admin/settings', { version: cur.body.settings.version, enabled: true })).status).toBe(403);
-    const bad = await ctx.api('admin', 'PUT', '/api/v1/ai/admin/settings', { version: cur.body.settings.version, features: { DRAFT_ACTIONS: true } });
+    const bad = await ctx.api('admin', 'PUT', '/api/v1/ai/admin/settings', { version: cur.body.settings.version, features: { REPORT_BUILDER: true } });
     expect(bad.status).toBe(422);
     expect(bad.body.error.code).toBe('FEATURE_NOT_IMPLEMENTED');
     const s = await settings({ enabled: true, features: { USER_GUIDE: true, DATA_QUERY: true } });
-    expect(s).toMatchObject({ enabled: true, features: { USER_GUIDE: true, DATA_QUERY: true, DRAFT_ACTIONS: false } });
+    expect(s).toMatchObject({ enabled: true, features: { USER_GUIDE: true, DATA_QUERY: true, DRAFT_ACTIONS: false, CONFIRMED_ACTIONS: false, REPORT_BUILDER: false } });
     const stale = await ctx.api('admin', 'PUT', '/api/v1/ai/admin/settings', { version: cur.body.settings.version, enabled: false });
     expect(stale.status).toBe(409);
   });

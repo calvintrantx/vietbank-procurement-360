@@ -7,6 +7,7 @@ import { DateStr, lit, Uuid, Version } from '../../core/schemas.js';
 import { withTx } from '../../db/pool.js';
 import { accessFor, chat, conversationDetail, deleteConversation, listConversations, logUsage, setFeedback, suggestionsFor, type ChatDeps } from './gateway.js';
 import { addVersion, articleDetail, createArticle, currentArticle, KB_CATEGORIES, listArticles, publishVersion, retireVersion, searchKb } from './kb.js';
+import { confirmProposal, listMyProposals, rejectProposal } from './actions.js';
 import { createEvalCase, EVAL_CATEGORIES, evalRunDetail, listEvalCases, listEvalRuns, startEvalRun, updateEvalCase } from './eval.js';
 import { aiMetrics, aiRequests } from './metrics.js';
 import { callProvider, PROVIDER_KINDS, ProviderError } from './providers.js';
@@ -140,8 +141,8 @@ const routes: FastifyPluginAsync<AiRouteOpts> = async (app, opts) => {
       tools: TOOLS.map((t) => ({ name: t.name, feature: t.feature, level: t.level, description: t.description })),
       action_levels: [
         { level: 1, code: 'READ_ONLY', implemented: true },
-        { level: 2, code: 'DRAFT', implemented: false },
-        { level: 3, code: 'CONFIRMED_ACTION', implemented: false },
+        { level: 2, code: 'DRAFT', implemented: true },
+        { level: 3, code: 'CONFIRMED_ACTION', implemented: true },
       ],
     };
   });
@@ -239,6 +240,14 @@ const routes: FastifyPluginAsync<AiRouteOpts> = async (app, opts) => {
     async (req) => withTx(db, (c) => createPrompt(c, me(req), req.body as any, auditCtx(req))));
   app.post('/admin/prompts/:id/activate', { schema: { tags: ['ai-admin'], params: Type.Object({ id: Uuid }) } },
     async (req) => withTx(db, (c) => activatePrompt(c, me(req), (req.params as any).id, auditCtx(req))));
+
+  // ---------------- Đề xuất hành động Level 2/3 (Giai đoạn 4): chỉ chủ đề xuất xem / quyết định ----------------
+  app.get('/actions', { schema: { tags: ['ai'], querystring: Type.Object({ status: Type.Optional(lit(['PROPOSED', 'CONFIRMED', 'REJECTED', 'EXPIRED', 'FAILED'] as const)) }) } },
+    async (req) => ({ items: await listMyProposals(db, me(req), (req.query as any).status) }));
+  app.post('/actions/:id/confirm', { schema: { tags: ['ai'], params: Type.Object({ id: Uuid }) } },
+    async (req) => confirmProposal(db, me(req), (req.params as any).id, auditCtx(req)));
+  app.post('/actions/:id/reject', { schema: { tags: ['ai'], params: Type.Object({ id: Uuid }), body: Type.Optional(Type.Object({ note: Type.Optional(NullStr(500)) }, { additionalProperties: false })) } },
+    async (req) => withTx(db, (c) => rejectProposal(c, me(req), (req.params as any).id, (req.body as any)?.note ?? null, auditCtx(req))));
 
   // ---------------- Đánh giá chất lượng (Giai đoạn 5) ----------------
   const Terms = Type.Array(Type.String({ minLength: 1, maxLength: 200 }), { maxItems: 20 });
