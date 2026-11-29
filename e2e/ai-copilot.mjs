@@ -1,6 +1,6 @@
 // E2E AI Copilot (Playwright) trên bản Web + API thật, chế độ RETRIEVAL_ONLY (chưa có provider LLM được duyệt).
 // Chạy: BASE_URL=http://localhost:8088 node e2e/ai-copilot.mjs
-// Kiểm tra: admin bật AI ở Admin Console; manager mở Copilot, hỏi, nhận trích đoạn Knowledge Base có nguồn; màn hình hẹp; tắt AI thì nút biến mất.
+// Kiểm tra: admin bật AI ở Admin Console; admin chạy bộ đánh giá (Giai đoạn 5); manager mở Copilot, hỏi, nhận trích đoạn Knowledge Base có nguồn; màn hình hẹp; tắt AI thì nút biến mất.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -87,6 +87,22 @@ await setEnabled(browser, true);
   await pg.waitForTimeout(800);
   await pg.screenshot({ path: `${OUT}/copilot-answer.png` });
   check('manager: không lỗi trang / HTTP 5xx', errors.length === 0, errors.join('; '));
+  await ctx.close();
+}
+{
+  // Giai đoạn 5: admin chạy bộ đánh giá khởi tạo ở chế độ tra cứu
+  const { ctx, pg, errors } = await open(browser, 'admin');
+  await pg.goto(`${BASE}/#/ai-admin`);
+  await waitHas(pg, 'Bật AI Copilot');
+  await pg.getByRole('tab', { name: 'Đánh giá' }).click();
+  check('admin: mở tab Đánh giá, thấy bộ câu hỏi khởi tạo', await waitHas(pg, 'Bộ câu hỏi đang dùng'));
+  const run = pg.waitForResponse((r) => r.url().includes('/api/v1/ai/admin/eval/runs') && r.request().method() === 'POST', { timeout: 15000 });
+  await pg.getByRole('button', { name: /Chạy đánh giá/ }).click();
+  check('admin: POST eval/runs 202', (await run).status() === 202);
+  check('admin: lần chạy hoàn tất, hiển thị kết quả', await waitHas(pg, 'Đạt:', 30000));
+  await pg.waitForTimeout(800);
+  await pg.screenshot({ path: `${OUT}/admin-eval.png` });
+  check('admin (đánh giá): không lỗi trang / HTTP 5xx', errors.length === 0, errors.join('; '));
   await ctx.close();
 }
 {

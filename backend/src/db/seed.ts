@@ -8,7 +8,7 @@ import type pg from 'pg';
 import { seedNotifications } from './seed-notifications.js';
 import { seedKpi } from './seed-kpi.js';
 import { seedDashboards } from './seed-dashboards.js';
-import { seedAi } from './seed-ai.js';
+import { seedAi, seedAiEval } from './seed-ai.js';
 import { writeAudit } from '../core/audit.js';
 import { hashPassword } from '../core/password.js';
 import { PERMISSIONS, ROLES } from '../core/rbac/catalog.js';
@@ -110,6 +110,7 @@ export async function seedReference(c: C): Promise<void> {
   }
   await seedReferenceV2(c);
   await seedAi(c);
+  await seedAiEval(c);
 }
 
 /** v0.2: Purchase Type, cơ cấu tổ chức, ngành hàng con, quy tắc phê duyệt TTMS, cấu hình HĐQLMS (GIẢ LẬP - cần Vietbank xác nhận). */

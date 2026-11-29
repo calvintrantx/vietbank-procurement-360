@@ -127,6 +127,7 @@ class CopilotController extends ChangeNotifier {
         m.feedback = (e['feedback'] as num?)?.toInt();
         return m;
       }));
+    await _syncActionStatuses();
     notifyListeners();
   }
 
@@ -138,6 +139,50 @@ class CopilotController extends ChangeNotifier {
   Future<void> feedback(CopilotMessage m, int value) async {
     await api.post('/ai/messages/${m.id}/feedback', {'value': value});
     m.feedback = value;
+    notifyListeners();
+  }
+
+  /// Thẻ đề xuất lưu trong tin nhắn giữ trạng thái lúc tạo; lấy trạng thái hiện tại từ máy chủ.
+  Future<void> _syncActionStatuses() async {
+    final cards = [for (final m in messages) ...m.cards.where((c) => c['type'] == 'action')];
+    if (cards.isEmpty) return;
+    try {
+      final r = await api.get('/ai/actions') as Map;
+      final byId = <Object?, Map>{for (final x in (r['items'] as List)) (x as Map)['id']: x};
+      for (final c in cards) {
+        final x = byId[c['proposal_id']];
+        if (x != null) _applyDecision(c, x.cast<String, dynamic>());
+      }
+    } catch (_) {
+      // Không đồng bộ được: giữ trạng thái cũ; máy chủ vẫn kiểm tra lại khi xác nhận.
+    }
+  }
+
+  void _applyDecision(Map<String, dynamic> card, Map<String, dynamic> r) {
+    card['status'] = r['status'];
+    card['result_code'] = r['result_code'];
+    card['error_code'] = r['error_code'];
+    if (r['route'] != null) {
+      card['route'] = r['route'];
+    } else if (r['result_entity_type'] == 'pr' && r['result_entity_id'] != null) {
+      card['route'] = '/prs/${r['result_entity_id']}';
+    } else if (r['result_entity_type'] == 'task' && r['result_entity_id'] != null) {
+      card['route'] = '/tasks?open=${r['result_entity_id']}';
+    }
+  }
+
+  /// Người dùng xác nhận / từ chối một đề xuất của AI. Máy chủ kiểm tra lại quyền, hạn và cấu hình.
+  Future<void> decideAction(Map<String, dynamic> card, {required bool confirm}) async {
+    final id = card['proposal_id'];
+    try {
+      final r = await api.post('/ai/actions/$id/${confirm ? 'confirm' : 'reject'}', confirm ? null : <String, dynamic>{}) as Map;
+      _applyDecision(card, r.cast<String, dynamic>());
+    } on ApiException catch (e) {
+      if (e.code == 'ACTION_EXPIRED') card['status'] = 'EXPIRED';
+      if (e.code == 'ACTION_ALREADY_DECIDED') await _syncActionStatuses();
+      notifyListeners();
+      rethrow;
+    }
     notifyListeners();
   }
 }
