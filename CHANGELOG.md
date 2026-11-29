@@ -10,6 +10,13 @@
 - **Giai đoạn 4, đề xuất hành động Level 2/3**: migration 033 (`ai_action_proposals`). LLM chỉ tạo đề xuất (PR nháp; công việc cho chính mình; bình luận công việc); chủ đề xuất bấm Xác nhận mới chạy service nghiệp vụ, có audit; hết hạn 24 giờ. Tính năng `DRAFT_ACTIONS`, `CONFIRMED_ACTIONS` mặc định tắt. Thẻ Xác nhận / Từ chối trong Copilot.
 - Kết quả: backend 280/280, Flutter 31/31, E2E 25/25. Vẫn chưa gọi LLM thật.
 
+### Form động trong PR/Task + trình soạn trường dạng bảng (28/11, nhánh `feature/studio-dynamic-form`)
+- Khối **Thông tin bổ sung** trong chi tiết PR và hộp thoại chi tiết Task: hiển thị các Custom Field đang hiệu lực (giá trị định dạng theo loại: tiền VND, số, %, ngày, lựa chọn), ẩn trường có điều kiện khi chưa có giá trị, tự ẩn khi đối tượng chưa có bộ trường hoặc người dùng ngoài phạm vi.
+- Nhập liệu: TEXT, LONG_TEXT, NUMBER, CURRENCY, PERCENTAGE, DATE, DATETIME, CHECKBOX, DROPDOWN, RADIO, MULTI_SELECT. Chỉ gửi trường sửa được và có thay đổi, kèm `version` (khoá lạc quan). Trường công thức chỉ hiển thị, server tự tính. ATTACHMENT / LOOKUP / DYNAMIC_TABLE chỉ xem (chưa nhập được trên giao diện).
+- Lỗi kiểm tra từ server (422) hiện ngay trong hộp thoại kèm nhãn trường, giữ nguyên dữ liệu đã nhập; xung đột phiên bản (409) thì tải lại dữ liệu mới nhất.
+- Studio: bộ CUSTOM_FIELD_SET soạn bằng **bảng trường** (mã, nhãn vi/en, loại, bắt buộc, lựa chọn, công thức, điều kiện hiển thị, thứ tự) thay cho sửa JSON; thuộc tính nâng cao được giữ nguyên; vẫn còn nút "Sửa JSON".
+- Test: 12 widget test mới (Flutter **59/59 đạt** sau khi gộp main), E2E mới `e2e/dynamic-form.mjs` **15/15 đạt** (phát hành bộ trường qua 3 người › manager nhập trong chi tiết PR › server tính công thức 21 × 2 = 42). Chưa làm: bố cục kéo-thả / nhóm trường / xem trước theo vai trò (phần còn lại của R-053).
+
 ### Gộp nhánh vào main (28/11, thread merge PR)
 - Đã merge theo thứ tự PR #1 (bộ cài), #2 (AI Copilot), #3 (Administration Studio), #4 (PMO), #5 (Menu MN-1), mỗi PR chỉ merge khi CI (backend + Flutter) xanh. Migration không trùng số: 030 AI, 040 Studio, 050–052 Menu. Backend sau khi gộp đủ: 308/308 test đạt.
 - PR #6: ký APK/AAB bằng keystore qua `VBP_KEYSTORE_*`; `release.yml` giải mã secret `VBP_KEYSTORE_BASE64` ra file tạm và xoá sau build (không có secret thì cảnh báo, ký bằng khoá debug).

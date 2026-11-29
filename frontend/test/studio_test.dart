@@ -126,6 +126,25 @@ void main() {
     expect(f.where('POST', '/config/versions/v2/submit'), hasLength(1));
   });
 
+  testWidgets('Version DRAFT CUSTOM_FIELD_SET: table editor saves the new field via PUT payload', (tester) async {
+    final f = Fake({
+      'GET /config/versions/v2': (_, _) => version('DRAFT'),
+      'PUT /config/versions/v2': (b, _) => {'id': 'v2', 'validation': {'valid': true, 'issues': []}},
+    });
+    await pump(tester, stateFor(f, ['config.read', 'config.design']), const StudioVersionScreen(id: 'v2'));
+    expect(find.byKey(const Key('studio-edit-json')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('studio-edit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fse-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('fse-key-0')), 'cost_center');
+    await tester.enterText(find.byKey(const Key('fse-label-0')), 'Trung tâm chi phí');
+    await tester.tap(find.byKey(const Key('fse-save')));
+    await tester.pumpAndSettle();
+    final body = f.where('PUT', '/config/versions/v2').single.$3!;
+    expect(body['payload'], {'entity': 'pr', 'fields': [{'key': 'cost_center', 'label_vi': 'Trung tâm chi phí', 'type': 'TEXT', 'order': 10}]});
+  });
+
   testWidgets('Version IN_REVIEW: reviewer passes review', (tester) async {
     final f = Fake({'GET /config/versions/v2': (_, _) => version('IN_REVIEW'), 'POST /config/versions/v2/review': (_, _) => {'id': 'v2', 'status': 'REVIEWED'}});
     await pump(tester, stateFor(f, ['config.read', 'config.review']), const StudioVersionScreen(id: 'v2'));
