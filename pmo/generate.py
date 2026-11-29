@@ -339,7 +339,7 @@ def diagrams():
           [('u', 'lb', ''), ('lb', 'w1', ''), ('lb', 'w2', ''), ('w1', 'db', ''), ('w2', 'db', ''), ('w1', 'st', ''), ('db', 'bk', ''), ('w2', 'mon', '')],
           note='Hiện trạng: Docker Compose 1 máy (db/api/web) đã chạy thử; chưa có HA, TLS, backup, DR.')
     # critical path
-    cp = [('Register\nduyệt', G), ('DEF-002\n+ PR Closed', Y), ('E2E luồng\nghi chính', Y), ('Merge PR #3/#5\n+ hồi quy', Y),
+    cp = [('Register\nduyệt', G), ('DEF-002\n+ PR Closed', Y), ('E2E luồng\nghi chính', Y), ('Hồi quy sau\nmerge PR #1–#5', Y),
           ('Backup · Pentest\n· Tải (NFR)', R_), ('Máy chủ UAT\nHTTPS (BLK-001)', R_), ('Bộ cài ký số\n4 nền tảng', R_), ('UAT', R_), ('Bàn giao /\nProduction', B_)]
     nodes = {}; edges = []
     for i, (lab, c) in enumerate(cp):
@@ -1099,11 +1099,11 @@ def docx_status():
         '%d yêu cầu trong Register (%d hiện hành, 1 Superseded), %d module.' % (len(REQ), len(ACTIVE), len(MODROWS)),
         'Development Completion %.1f%% (Implemented), Integration %.1f%%, có test chạy đạt %.1f%%, Verified %.1f%% (%d yêu cầu), Completed 0%%.' %
         (pct(a['impl'], a['total']), pct(a['integ'], a['total']), pct(a['tested'], a['total']), pct(a['verified'], a['total']), a['verified']),
-        'Kiểm thử do rà soát này chạy lại ngày 28/11: backend main 836250d 232/232 đạt, tsc sạch, line coverage 84,76% (đo trên cf6faf5; branches 70,05%); nhánh AI 262/262 đạt; nhánh Admin Studio (PR #3) 263/263 đạt; npm audit production 0 lỗ hổng. Flutter không chạy lại được (không có SDK), dùng kết quả CI xanh.',
+        'Kiểm thử do rà soát này chạy lại ngày 28/11: backend main a7ea199 (sau merge PR #3, #4, #5) 308/308 đạt, tsc sạch; trước đó main 836250d 232/232, line coverage 84,76% (đo trên cf6faf5; branches 70,05%); nhánh AI 262/262 đạt; nhánh Admin Studio (PR #3) 263/263 đạt; npm audit production 0 lỗ hổng. Flutter không chạy lại được (không có SDK), dùng kết quả CI xanh.',
         'Lỗi mở: %d defect (%d mức High), %d blocker bên ngoài. Release bị chặn bởi DEF-002 và các blocker hạ tầng/chứng thư (DEF-001 đã sửa trên main 9b5c86d).' % (len(open_def), len(ch_def), sum(1 for k in RISKS if k['Type'] == 'Blocker' and k['Status'] == 'Open')),
         'Nền tảng: Windows đã build và cài/đăng nhập được (bản v0.2, chưa ký); Android đã build APK, chưa thử trên điện thoại; Web build được, chưa có HTTPS/máy chủ thật; iOS chưa build.',
         'Effort còn lại ước tính %d–%d ngày công (range theo task, không phải deadline).' % (EFF_MIN, EFF_MAX),
-        'Yêu cầu chiến lược mới (Low-code, Workflow Builder, Microservices, Integration Hub) gần như chưa có mã trên main; PR #3 (Admin Studio, draft) có backend lõi Configuration Governance, Custom Fields, Formula, Automation, Workflow (định nghĩa + mô phỏng).',
+        'Yêu cầu chiến lược mới (Low-code, Workflow Builder, Microservices, Integration Hub) gần như chưa có mã trên main; PR #3 (Admin Studio, đã merge main 28/11) có backend lõi Configuration Governance, Custom Fields, Formula, Automation, Workflow (định nghĩa + mô phỏng).',
         'Đặc tả Menu Restructuring (Calvin 28/11 09:14) thêm 55 yêu cầu REQ-MN-001…055 và 35 acceptance test AT-MN-01…35: 8 menu đầu theo thứ tự bắt buộc, Budget/Plan/Line Item, Excel import, PR con, RFx độc lập, tách TTMS và PO, Gói mua sắm như đối tượng tổng hợp, Contract renewal, Payment forecast, Vendor 360, Financial Calculation Dictionary. Chưa có yêu cầu nào Verified; thread Tái cấu trúc menu đang triển khai.'])
     doc.img(os.path.join(IMG, 'status.png'), 15.5, 'Hình 1. Trạng thái tổng hợp (nguồn requirements.csv)')
     doc.h('B. Tổng số yêu cầu hiện hành')
@@ -1142,9 +1142,9 @@ def docx_status():
     doc.h('H. Công việc bị gián đoạn')
     doc.bullets(['Bộ cài Windows: bản build mới nhất (Setup-20261128T054041) đã tạo nhưng chưa cài thử và chưa chạy máy chủ bản mới; thread build dừng do hết hạn mức, mất kết nối máy Calvin lúc 07:06 UTC.',
                  'Android: APK 0.2.0 đã build, chưa thử trên điện thoại.',
-                 'PR #1 (bộ cài) và PR #2 (AI Copilot) đang draft, CI xanh, chưa merge.',
-                 'PR #3 (feature/admin-studio, draft): backend 263/263 đạt, chưa có UI, chưa merge.',
-                 'Nhánh feature/menu-restructure: thread Tái cấu trúc menu bắt đầu 28/11 11:52, chưa có PR.',
+                 'PR #1 (bộ cài) và PR #2 (AI Copilot) đã merge 28/11.',
+                 'PR #3 (Admin Studio) merge 024d4e0, PR #4 (PMO) ef860d2, PR #5 (Menu MN-1) a7ea199; main 308/308.',
+                 'Menu: MN-1 đã merge (PR #5); MN-2 trên nhánh feature/menu-mn2-budget.',
                  'Từ HANDOVER: chặn thanh toán khi chưa nghiệm thu; ma trận cấu hình cho TTMS; phiếu trình ký TTMS/HĐ; UI cấp quyền hồ sơ; UI quản trị thông báo; test trình duyệt luồng ghi; backup/restore; ClamAV thật.',
                  'Câu hỏi treo từ 27/11: tài khoản demo SUPER_ADMIN; MFA bắt buộc cho SUPER_ADMIN (dashboard theo gói đã bao hàm trong đặc tả Menu).'])
     doc.h('I. Vấn đề Architecture, Security và Quality')
@@ -1322,7 +1322,7 @@ def md_files():
     plan = ['# MASTER EXECUTION PLAN – VIETBANK PROCUREMENT 360', '', GEN, 'Designed by Calvin Tran.', '',
             '## Tóm tắt', '',
             '- Effort còn lại: **%d–%d ngày công** (%d task). Tuần tương đối tính với giả định 2 FTE/phase; không phải deadline.' % (EFF_MIN, EFF_MAX, len(TASKS)),
-            '- Critical Path: Register duyệt → DEF-002 + PR Closed → E2E luồng ghi → merge PR #3/#5 + hồi quy → backup/pentest/tải → máy chủ UAT HTTPS → bộ cài ký số → UAT → bàn giao.', '',
+            '- Critical Path: Register duyệt → DEF-002 + PR Closed → E2E luồng ghi → hồi quy sau merge PR #1–#5 → backup/pentest/tải → máy chủ UAT HTTPS → bộ cài ký số → UAT → bàn giao.', '',
             '## Phase', '', md_table(['Phase', 'Tên', 'Tasks', 'Effort (ngày công)', 'Phụ thuộc', 'Tuần min', 'Tuần max', 'Điều kiện ra'],
                                      [['Phase %d' % i, PHASES[i - 1]['Name'], SCHED[i]['n'], '%d–%d' % (SCHED[i]['lo'], SCHED[i]['hi']),
                                        ', '.join('P%d' % d for d in SCHED[i]['deps']) or '—', '%d–%d' % (SCHED[i]['smin'], SCHED[i]['emin']),
