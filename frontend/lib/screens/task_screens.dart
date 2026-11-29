@@ -7,6 +7,7 @@ import '../core/app_state.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
 import '../widgets/common.dart';
+import '../widgets/custom_fields_panel.dart';
 
 const taskStatuses = ['todo', 'in_progress', 'blocked', 'done', 'cancelled'];
 
@@ -435,6 +436,7 @@ class _TaskDetailDialogState extends State<TaskDetailDialog> {
                           ],
                         ),
                         const SizedBox(height: 12),
+                        CustomFieldsPanel(key: ValueKey('cf-${t['id']}'), entity: 'task', entityId: '${t['id']}'),
                         Row(
                           children: [
                             Text('${context.tr('task.progress')}: '),

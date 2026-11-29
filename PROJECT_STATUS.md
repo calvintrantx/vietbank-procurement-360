@@ -58,6 +58,7 @@
 | Nền tảng cấu hình có quản trị (Maker › Checker › Approver, phiên bản, hiệu lực, rollback, xuất/nhập) | Đã triển khai + đã kiểm thử (backend) |
 | Expression Engine an toàn (không eval), Custom Field 16 loại, Automation WHEN-IF-THEN qua outbox, Workflow định nghĩa + mô phỏng | Đã triển khai + đã kiểm thử (backend); Workflow **chưa điều khiển hồ sơ thật** |
 | Giao diện Studio (Phase B) | Đã làm: danh sách, tạo, vòng đời phiên bản, giám sát Automation, Formula tester. Flutter 35/35, E2E 20/20 (1 lần 19/20, xem báo cáo). Trình soạn trực quan (form / canvas) chưa làm, hiện sửa JSON |
+| Form động trong PR/Task (R-053 một phần, nhánh `feature/studio-dynamic-form`) | Đã làm: khối Thông tin bổ sung trong chi tiết PR / Task (xem + nhập 11 loại trường, khoá lạc quan, lỗi theo trường), trình soạn bộ trường dạng bảng trong Studio. Flutter 59/59 (sau khi gộp main), E2E `e2e/dynamic-form.mjs` 15/15. Chưa làm: bố cục kéo-thả, nhóm trường, xem trước theo vai trò; nhập ATTACHMENT / LOOKUP / DYNAMIC_TABLE |
 | Kiểm thử | **261/261 test backend đạt** (25 file, 31 test mới), `tsc` sạch. Chi tiết: `docs/test-reports/admin-studio-phase-a.md` |
 | Ma trận phân quyền | Sinh lại: 66 quyền, 20 vai trò (thêm BUSINESS_ADMIN), 25 cặp SoD |
 

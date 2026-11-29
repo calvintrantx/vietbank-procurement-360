@@ -7,15 +7,15 @@
 |---|---|
 | Yêu cầu (tổng / hiện hành) | 251 / 250 |
 | Implemented (Dev) | 93 (37.2%) |
-| Partially Implemented | 94 |
-| Integrated | 102 (40.8%) |
-| Có test chạy đạt (Testing + Verified) | 134 (53.6%) |
+| Partially Implemented | 95 |
+| Integrated | 103 (41.2%) |
+| Có test chạy đạt (Testing + Verified) | 135 (54.0%) |
 | Verified | 16 (6.4%) |
 | Completed (DoD) | 0 |
 | Blocked | 43 |
-| Not Started | 31 |
+| Not Started | 30 |
 | Defect mở (High+) | 6 (1) |
-| Test case Passed / Not Run / Blocked | 124 / 191 / 43 |
+| Test case Passed / Not Run / Blocked | 126 / 191 / 43 |
 | Release checklist Must đạt | 2/26 |
 | Effort còn lại (ngày công) | 809–1671 |
 
@@ -42,7 +42,7 @@
 | M17 | KPI & Performance | 6 | 3 | 3 | 3 | 6 | 0 | 6 | 1 | 0% |
 | M18 | Dashboard & Reporting | 11 | 4 | 7 | 5 | 5 | 0 | 11 | 1 | 0% |
 | M19 | Notification & Automation | 12 | 5 | 5 | 7 | 11 | 0 | 12 | 2 | 0% |
-| M20 | Low-code Administration Studio | 10 | 1 | 4 | 5 | 5 | 0 | 10 | 0 | 0% |
+| M20 | Low-code Administration Studio | 10 | 1 | 5 | 6 | 6 | 0 | 10 | 0 | 0% |
 | M21 | AI Copilot & AI Studio | 19 | 9 | 3 | 11 | 10 | 0 | 19 | 7 | 0% |
 | M22 | Integration Hub & Open Ecosystem | 10 | 0 | 2 | 0 | 0 | 0 | 10 | 8 | 0% |
 | M23 | Audit & Compliance | 4 | 2 | 2 | 3 | 4 | 2 | 2 | 1 | 50% |
