@@ -14,7 +14,7 @@ import { withTx, type DbClient } from '../../db/pool.js';
 import { checkExpression, evalExpr, FUNCTIONS } from './expression.js';
 import {
   AUTOMATION_ACTIONS, AUTOMATION_EVENTS, CONFIG_KINDS, DATA_ENABLED_ENTITIES, ENTITIES, FIELD_TYPES, FORBIDDEN_ACTIONS, LOOKUP_TARGETS, NODE_TYPES,
-  VALIDATION_PRESETS, checkRecordData, testPayload, validatePayload, type ConfigKind, type FieldDef,
+  VALIDATION_PRESETS, checkRecordData, previewForm, testPayload, validateFieldSet, validatePayload, type ConfigKind, type FieldDef, type FieldSetPayload,
 } from './kinds.js';
 import {
   activeFieldSet, activeVersion, approveVersion, createDraft, createItem, exportBundle, getItem, getVersion, importBundle, reviewVersion,
@@ -235,8 +235,27 @@ const plugin: FastifyPluginAsync = async (app) => {
     // Form động: bộ trường đang hiệu lực, đã lọc theo quyền xem của người dùng
     const p = me(req); requirePerm(p, 'master.read');
     const fs = await activeFieldSet(db, req.params.entity);
-    if (!fs) return { entity: req.params.entity, version_id: null, fields: [] };
-    return { entity: req.params.entity, version_id: fs.version.id, version_no: fs.version.version_no, fields: fs.payload.fields.filter((f) => canView(p, f) && !f.deprecated).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((f) => publicField(p, f)) };
+    if (!fs) return { entity: req.params.entity, version_id: null, groups: [], fields: [] };
+    return { entity: req.params.entity, version_id: fs.version.id, version_no: fs.version.version_no, groups: fs.payload.groups ?? [], fields: fs.payload.fields.filter((f) => canView(p, f) && !f.deprecated).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((f) => publicField(p, f)) };
+  });
+
+  // Xem trước form theo vai trò (bộ trường nháp hoặc đang hiệu lực). Chỉ đọc quyền của vai trò, không đọc dữ liệu nghiệp vụ.
+  app.get('/form-preview/roles', { schema: { tags: ['config'] } }, async (req) => {
+    requirePerm(me(req), 'config.read');
+    return (await db.query('SELECT code, name_vi, name_en FROM roles ORDER BY code')).rows;
+  });
+
+  app.post('/form-preview', {
+    schema: { tags: ['config'], body: Type.Object({ payload: Type.Unknown(), role: Type.String({ minLength: 1, maxLength: 50 }) }) },
+  }, async (req) => {
+    requirePerm(me(req), 'config.read');
+    const v = validateFieldSet(req.body.payload);
+    if (!v.valid) throw unprocessable('CONFIG_INVALID', 'Bộ trường chưa hợp lệ', v.issues.filter((i) => i.level === 'error'));
+    const role = (await db.query(
+      `SELECT r.code, COALESCE(json_object_agg(rp.permission_code, rp.scope) FILTER (WHERE rp.permission_code IS NOT NULL), '{}') AS perms
+         FROM roles r LEFT JOIN role_permissions rp ON rp.role_id = r.id WHERE r.code = $1 GROUP BY r.id`, [req.body.role])).rows[0];
+    if (!role) throw notFound('Vai trò');
+    return { role: role.code, ...previewForm(req.body.payload as FieldSetPayload, role.perms) };
   });
 
   app.get('/custom-data/:entity/:id', { schema: { tags: ['config'], params: Type.Object({ entity: Type.String({ maxLength: 30 }), id: Uuid }) } }, async (req) => {
@@ -247,7 +266,7 @@ const plugin: FastifyPluginAsync = async (app) => {
     const data: Record<string, unknown> = {};
     const fields = fs?.payload.fields ?? [];
     for (const f of fields) if (canView(p, f)) data[f.key] = row?.data?.[f.key] ?? null;
-    return { entity: req.params.entity, id: req.params.id, version: row?.version ?? 0, config_version_id: row?.config_version_id ?? null, updated_at: row?.updated_at ?? null, fields: fields.filter((f) => canView(p, f)).map((f) => publicField(p, f)), data };
+    return { entity: req.params.entity, id: req.params.id, version: row?.version ?? 0, config_version_id: row?.config_version_id ?? null, updated_at: row?.updated_at ?? null, groups: fs?.payload.groups ?? [], fields: fields.filter((f) => canView(p, f)).map((f) => publicField(p, f)), data };
   });
 
   app.put('/custom-data/:entity/:id', {

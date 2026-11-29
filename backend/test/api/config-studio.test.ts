@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeCtx, createCtx, type Ctx } from '../helpers.js';
 import { processAutomation } from '../../src/modules/config/automation.js';
+import { ROLES } from '../../src/core/rbac/catalog.js';
 
 let ctx: Ctx;
 beforeAll(async () => { ctx = await createCtx(); });
@@ -328,6 +329,43 @@ describe('Workflow designer (definition, validation, simulation)', () => {
     expect(v.body.validation.valid).toBe(false);
     expect(JSON.stringify(v.body.validation.issues)).toMatch(/ngõ cụt|deadlock/);
     expect((await ctx.api('admin', 'POST', `${C}/versions/${r.body.version.id}/test`, { sample: {} })).status).toBe(422);
+  });
+
+  it('form preview by role: visibility / editability follow the role permissions in DB; layout groups pass through; no business data', async () => {
+    const payload = {
+      entity: 'pr',
+      groups: [{ key: 'commercial', label_vi: 'Thương mại' }, { key: 'finance', label_vi: 'Tài chính', collapsed: true }],
+      fields: [
+        { key: 'qty', label_vi: 'Số lượng', type: 'NUMBER', group: 'commercial', width: 'half', order: 10 },
+        { key: 'total', label_vi: 'Thành tiền', type: 'FORMULA', formula: 'qty * 2', group: 'commercial', width: 'half', order: 20 },
+        { key: 'secret_note', label_vi: 'Ghi chú tài chính', type: 'TEXT', group: 'finance', view_permission: 'pr.view_financial', edit_permission: 'pr.approve', order: 30 },
+      ],
+    };
+    // chỉ người có config.read
+    expect((await ctx.api('buyer1', 'POST', `${C}/form-preview`, { payload, role: 'PURCHASER' })).status).toBe(403);
+    const roles = await ctx.api('auditor', 'GET', `${C}/form-preview/roles`);
+    expect(roles.status).toBe(200);
+    expect(roles.body.map((r: any) => r.code)).toEqual(expect.arrayContaining(['DIRECTOR', 'GUEST', 'PURCHASER']));
+    expect(ROLES.find((r) => r.code === 'PURCHASER')!.permissions).toHaveProperty('pr.update');
+    for (const code of ['DIRECTOR', 'GUEST', 'PURCHASER']) {
+      const perms = ROLES.find((r) => r.code === code)!.permissions;
+      const r = await ctx.api('admin', 'POST', `${C}/form-preview`, { payload, role: code });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(r.body.groups.map((g: any) => g.key)).toEqual(['commercial', 'finance']);
+      const by = Object.fromEntries(r.body.fields.map((f: any) => [f.key, f]));
+      const read = 'pr.read' in perms; const update = 'pr.update' in perms;
+      expect(r.body.record_access).toMatchObject({ read, update });
+      expect(by.qty).toMatchObject({ visible: read, editable: read && update, width: 'half', group: 'commercial' });
+      expect(by.total).toMatchObject({ visible: read, editable: false });
+      expect(by.secret_note.visible).toBe(read && 'pr.view_financial' in perms);
+      expect(by.secret_note.editable).toBe(read && update && 'pr.view_financial' in perms && 'pr.approve' in perms);
+      expect(r.body).not.toHaveProperty('data');
+    }
+    // vai trò không tồn tại -> 404; bộ trường sai (nhóm chưa khai báo) -> 422
+    expect((await ctx.api('admin', 'POST', `${C}/form-preview`, { payload, role: 'NO_SUCH_ROLE' })).status).toBe(404);
+    const bad = await ctx.api('admin', 'POST', `${C}/form-preview`, { payload: { ...payload, groups: [{ key: 'commercial', label_vi: 'Thương mại' }] }, role: 'DIRECTOR' });
+    expect(bad.status).toBe(422);
+    expect(JSON.stringify(bad.body)).toMatch(/finance/);
   });
 
   it('formula builder endpoint evaluates safely', async () => {

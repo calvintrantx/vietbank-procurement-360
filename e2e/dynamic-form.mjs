@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+import { publishFieldSet } from './lib/fieldset.mjs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8901';
 const API = process.env.API_URL ?? 'http://localhost:3901/api/v1';
@@ -28,7 +29,6 @@ async function login(user) {
 const admin = await login('admin');
 const manager = await login('manager');
 const director = await login('director');
-const code = `E2E_PR_FIELDS_${Date.now().toString().slice(-6)}`;
 const payload = {
   entity: 'pr',
   fields: [
@@ -37,13 +37,11 @@ const payload = {
     { key: 'e2e_total', label_vi: 'Gấp đôi số lượng E2E', type: 'FORMULA', formula: 'e2e_qty * 2', order: 30 },
   ],
 };
-const created = await admin('POST', '/config/items', { kind: 'CUSTOM_FIELD_SET', code, name: 'Trường PR E2E', payload, change_note: 'E2E form động' });
-const vid = created.body?.version?.id ?? created.body?.version_id ?? created.body?.draft?.id;
-check('Admin creates field set draft', created.status === 201 && !!vid, `status ${created.status}`);
-check('Admin submits', (await admin('POST', `/config/versions/${vid}/submit`)).status === 200);
-check('Manager reviews', (await manager('POST', `/config/versions/${vid}/review`, { decision: 'pass' })).status === 200);
-const appr = await director('POST', `/config/versions/${vid}/approve`, { decision: 'approve' });
-check('Director publishes (effective now)', appr.status === 200, `status ${appr.status}`);
+const { steps } = await publishFieldSet({ admin, manager, director }, 'pr', { fields: payload.fields, name: 'Trường PR (E2E)', note: 'E2E form động' });
+check('Admin saves field set draft', steps.created, `status ${steps.createdStatus}`);
+check('Admin submits', steps.submit);
+check('Manager reviews', steps.review);
+check('Director publishes (effective now)', steps.approve);
 
 // PR trong phạm vi của người nhập.
 const editor = await login(EDITOR);

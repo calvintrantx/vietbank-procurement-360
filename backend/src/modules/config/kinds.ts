@@ -67,12 +67,17 @@ export interface FieldDef {
   formula?: string; visible_if?: string; required_if?: string; read_only?: boolean;
   view_permission?: string; edit_permission?: string;
   order?: number; group?: string;
+  /** Bố cục form: full (cả hàng, mặc định) hoặc half (nửa hàng trên màn hình rộng). */
+  width?: 'full' | 'half';
   searchable?: boolean; filterable?: boolean; reportable?: boolean; exportable?: boolean; api_visible?: boolean;
   lookup?: { target: string };
   columns?: FieldDef[];
   deprecated?: boolean;
 }
-export interface FieldSetPayload { entity: string; fields: FieldDef[] }
+/** Nhóm trường trên form (thứ tự theo mảng). */
+export interface FieldGroup { key: string; label_vi: string; label_en?: string; collapsed?: boolean }
+export interface FieldSetPayload { entity: string; fields: FieldDef[]; groups?: FieldGroup[] }
+export const FIELD_WIDTHS = ['full', 'half'] as const;
 
 function validateField(f: any, path: string, issues: ValidationIssue[], inTable = false) {
   if (!isObj(f)) { issues.push(err(path, 'Trường phải là object')); return; }
@@ -124,6 +129,24 @@ function validateField(f: any, path: string, issues: ValidationIssue[], inTable 
   for (const perm of ['view_permission', 'edit_permission'] as const) {
     if (f[perm] !== undefined && !PERM_CODES.has(f[perm])) issues.push(err(`${path}.${perm}`, `Quyền không tồn tại: ${f[perm]}`));
   }
+  if (f.width !== undefined && !(FIELD_WIDTHS as readonly string[]).includes(f.width)) issues.push(err(`${path}.width`, `Độ rộng hỗ trợ: ${FIELD_WIDTHS.join(', ')}`));
+  if (f.group !== undefined && (typeof f.group !== 'string' || !f.group || f.group.length > 50)) issues.push(err(`${path}.group`, 'Mã nhóm tối đa 50 ký tự'));
+}
+
+function validateGroups(groups: unknown, issues: ValidationIssue[]): Set<string> | null {
+  if (groups === undefined) return null;
+  const keys = new Set<string>();
+  if (!Array.isArray(groups)) { issues.push(err('groups', 'groups phải là danh sách')); return keys; }
+  if (groups.length > 30) issues.push(err('groups', 'Tối đa 30 nhóm'));
+  groups.forEach((g: any, i: number) => {
+    if (!isObj(g) || typeof g.key !== 'string' || !KEY_RE.test(g.key)) { issues.push(err(`groups[${i}].key`, 'Mã nhóm: chữ thường, số, gạch dưới; 2-50 ký tự; bắt đầu bằng chữ')); return; }
+    if (keys.has(g.key)) issues.push(err(`groups[${i}].key`, `Trùng mã nhóm ${g.key}`));
+    keys.add(g.key);
+    if (typeof g.label_vi !== 'string' || !g.label_vi.trim() || g.label_vi.length > 150) issues.push(err(`groups[${i}].label_vi`, 'Cần nhãn nhóm tiếng Việt (tối đa 150 ký tự)'));
+    if (g.label_en !== undefined && (typeof g.label_en !== 'string' || g.label_en.length > 150)) issues.push(err(`groups[${i}].label_en`, 'Nhãn tiếng Anh tối đa 150 ký tự'));
+    if (g.collapsed !== undefined && typeof g.collapsed !== 'boolean') issues.push(err(`groups[${i}].collapsed`, 'collapsed phải là true/false'));
+  });
+  return keys;
 }
 
 /** Sắp xếp topo các trường tính toán; phát hiện vòng lặp công thức. */
@@ -155,9 +178,11 @@ export function validateFieldSet(payload: any): ValidationResult {
   if (!ent) issues.push(err('entity', `Đối tượng không hỗ trợ: ${payload.entity}`));
   if (!Array.isArray(payload.fields)) return done([...issues, err('fields', 'Cần danh sách trường')]);
   if (payload.fields.length > 200) issues.push(err('fields', 'Tối đa 200 trường cho một đối tượng'));
+  const groupKeys = validateGroups(payload.groups, issues);
   const keys = new Set<string>();
   payload.fields.forEach((f: any, i: number) => {
     validateField(f, `fields[${i}]`, issues);
+    if (groupKeys && isObj(f) && typeof f.group === 'string' && !groupKeys.has(f.group)) issues.push(err(`fields[${i}].group`, `Nhóm chưa khai báo trong groups: ${f.group}`));
     if (isObj(f) && typeof f.key === 'string') {
       if (keys.has(f.key)) issues.push(err(`fields[${i}].key`, `Trùng mã trường ${f.key}`));
       if (ent?.base.includes(f.key)) issues.push(err(`fields[${i}].key`, `Mã trường trùng trường gốc của ${ent.label}: ${f.key}`));
@@ -523,4 +548,24 @@ export function testPayload(kind: ConfigKind, payload: any, sample: any) {
     case 'AUTOMATION_RULE': return dryRunAutomation(payload, sample ?? {});
     case 'WORKFLOW': return simulateWorkflow(payload, sample ?? {});
   }
+}
+
+/** Xem trước form theo bộ quyền của một vai trò: trường nào hiện, trường nào sửa được. Không đọc dữ liệu nghiệp vụ.
+ *  Với đối tượng có nhập dữ liệu (PR, Task): cần quyền đọc hồ sơ (`<entity>.read`) mới thấy, quyền cập nhật (`<entity>.update`)
+ *  mới sửa được, giống kiểm tra của API custom-data. Phạm vi (own / team / all) quyết định hồ sơ nào, nên trả kèm để hiển thị. */
+export function previewForm(payload: FieldSetPayload, perms: Record<string, unknown>) {
+  const has = (perm?: string) => !perm || perm in perms;
+  const dataEnabled = (DATA_ENABLED_ENTITIES as readonly string[]).includes(payload.entity);
+  const record = dataEnabled
+    ? { read: `${payload.entity}.read` in perms, update: `${payload.entity}.update` in perms, read_scope: perms[`${payload.entity}.read`] ?? null, update_scope: perms[`${payload.entity}.update`] ?? null }
+    : null;
+  const fields = payload.fields
+    .filter((f) => !f.deprecated)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((f) => {
+      const visible = (!record || record.read) && has(f.view_permission);
+      const editable = visible && (!record || record.update) && !f.read_only && !COMPUTED_TYPES.has(f.type) && has(f.edit_permission);
+      return { ...f, visible, editable };
+    });
+  return { entity: payload.entity, groups: payload.groups ?? [], record_access: record, fields };
 }

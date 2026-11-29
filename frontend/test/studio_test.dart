@@ -145,6 +145,48 @@ void main() {
     expect(body['payload'], {'entity': 'pr', 'fields': [{'key': 'cost_center', 'label_vi': 'Trung tâm chi phí', 'type': 'TEXT', 'order': 10}]});
   });
 
+  testWidgets('Preview by role: sends the draft payload with the role; shows editable / read-only / hidden fields by group', (tester) async {
+    final payload = {
+      'entity': 'pr',
+      'groups': [{'key': 'finance', 'label_vi': 'Tài chính'}],
+      'fields': [
+        {'key': 'qty', 'label_vi': 'Số lượng', 'type': 'NUMBER'},
+        {'key': 'total', 'label_vi': 'Thành tiền', 'type': 'FORMULA', 'formula': 'qty * 2', 'group': 'finance'},
+        {'key': 'secret_note', 'label_vi': 'Ghi chú tài chính', 'type': 'TEXT', 'view_permission': 'pr.view_financial'},
+      ],
+    };
+    final f = Fake({
+      'GET /config/versions/v2': (_, _) => {...version('IN_REVIEW'), 'payload': payload},
+      'GET /config/form-preview/roles': (_, _) => [{'code': 'PURCHASER', 'name_vi': 'Chuyên viên mua sắm'}, {'code': 'DIRECTOR', 'name_vi': 'Giám đốc'}],
+      'POST /config/form-preview': (b, _) => {
+        'role': b!['role'], 'entity': 'pr', 'groups': payload['groups'],
+        'record_access': {'read': true, 'update': true, 'read_scope': 'team', 'update_scope': 'own'},
+        'fields': [
+          {...(payload['fields'] as List)[0] as Map, 'visible': true, 'editable': true},
+          {...(payload['fields'] as List)[1] as Map, 'visible': true, 'editable': false},
+          {...(payload['fields'] as List)[2] as Map, 'visible': false, 'editable': false},
+        ],
+      },
+    });
+    await pump(tester, stateFor(f, ['config.read', 'config.review']), const StudioVersionScreen(id: 'v2'));
+    await tester.tap(find.byKey(const Key('studio-preview-role')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fp-role')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chuyên viên mua sắm (PURCHASER)').last);
+    await tester.pumpAndSettle();
+    final body = f.where('POST', '/config/form-preview').single.$3!;
+    expect(body['role'], 'PURCHASER');
+    expect(body['payload'], payload);
+    expect(find.text('2 trường hiển thị, 1 trường sửa được, 1 trường bị ẩn'), findsOneWidget);
+    expect(find.byKey(const Key('fp-group-finance')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('fp-field-qty')), matching: find.textContaining('Sửa được')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('fp-field-total')), matching: find.textContaining('Chỉ xem')), findsOneWidget);
+    expect(find.byKey(const Key('fp-field-secret_note')), findsNothing);
+    expect(find.byKey(const Key('fp-hidden-secret_note')), findsOneWidget);
+    expect(find.text('Phạm vi hồ sơ: xem theo nhóm, cập nhật hồ sơ của mình'), findsOneWidget);
+  });
+
   testWidgets('Version IN_REVIEW: reviewer passes review', (tester) async {
     final f = Fake({'GET /config/versions/v2': (_, _) => version('IN_REVIEW'), 'POST /config/versions/v2/review': (_, _) => {'id': 'v2', 'status': 'REVIEWED'}});
     await pump(tester, stateFor(f, ['config.read', 'config.review']), const StudioVersionScreen(id: 'v2'));
