@@ -34,7 +34,9 @@
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
 | MN-1 | Menu động (8 menu bắt buộc + 10 menu, 46 submenu), Cấu hình Menu, Cơ cấu tổ chức động | **Xong, đã test** (backend 244/244, Flutter 29/29, E2E trình duyệt 13/13, nâng cấp DB có dữ liệu OK) |
-| MN-2 … MN-8 | Budget/Plan/Line Items/Import › PR › RFx/Savings › Gói/HĐ/Thanh toán › Vendor › Dashboard › Regression/Build | Chưa bắt đầu. Kế hoạch và Gap: `docs/14-menu-restructure-gap-analysis.md` |
+| MN-2a | Ngân sách gốc (Budget Master), gói gắn ngân sách gốc với trần phân bổ, chi tiết hạng mục gói (migration 053) | **Xong, đã test** (backend 315/315, Flutter 62/62). Chưa chạy E2E trình duyệt. Nhánh `feature/menu-mn2-budget` |
+| MN-2b | Excel Template 8 sheet, Import chuẩn / không chuẩn, Mapping Profile | Chưa bắt đầu |
+| MN-3 … MN-8 | PR › RFx/Savings › Gói/HĐ/Thanh toán › Vendor › Dashboard › Regression/Build | Chưa bắt đầu. Kế hoạch và Gap: `docs/14-menu-restructure-gap-analysis.md` |
 
 ## 0. Tiến độ v0.2 (đang làm, chưa phát hành)
 

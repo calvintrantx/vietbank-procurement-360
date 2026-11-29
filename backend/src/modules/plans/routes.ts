@@ -10,12 +10,14 @@ import {
   ASSET_CLASSES, batchPlanAction, CHANGE_TYPES, copyYear, createPlan, decideRevision, departmentFilter, PLAN_ACTIONS, PLAN_JOINS, PLAN_SELECT,
   PLAN_STATUSES, planAction, planDetail, plansByUnit, planSummary, requestRevision, setSchedule, updatePlan, withFigures,
 } from './service.js';
+import { addLine, deleteLine, updateLine } from './lines.js';
 
 const PRIORITY = ['low', 'normal', 'high', 'critical'] as const;
 const CustomFields = Type.Record(Type.String(), Type.Union([Type.String({ maxLength: 1000 }), Type.Number(), Type.Boolean(), Type.Null()]));
 
 export const planFields = {
   budget_code: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 60 })])),
+  budget_id: Type.Optional(NullableUuid),
   description: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 5000 })])),
   project_id: Type.Optional(NullableUuid),
   department_id: Type.Optional(Uuid),
@@ -255,6 +257,54 @@ const routes: FastifyPluginAsync = async (app) => {
   }, async (req) => {
     const p = me(req);
     await withTx(db, (c) => planAction(c, p, req.params.id, req.body, auditCtx(req)));
+    return planDetail(db, p, req.params.id);
+  });
+
+  // Chi tiết hạng mục (Line Items) của gói kế hoạch.
+  const Pct2 = Type.String({ pattern: '^(100(\\.0{1,2})?|[0-9]{1,2}(\\.[0-9]{1,2})?)$', description: 'Percentage 0-100, max 2 decimals' });
+  const PosQty = Type.String({ pattern: '^(?!0+(\\.0+)?$)[0-9]{1,15}(\\.[0-9]{1,3})?$', description: 'Quantity > 0, max 3 decimals' });
+  const Opt120 = Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 120 })]));
+  const lineFields = {
+    brand: Opt120, model: Opt120, sku: Opt120,
+    specification: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 5000 })])),
+    discount_pct: Type.Optional(Pct2), vat_rate: Type.Optional(Pct2),
+    notes: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 2000 })])),
+  };
+  const LineParams = Type.Object({ id: Uuid, lineId: Uuid });
+
+  app.post('/:id/lines', {
+    schema: {
+      tags: ['plan'], params: Type.Object({ id: Uuid }),
+      body: Type.Object({
+        description: Type.String({ minLength: 2, maxLength: 500 }), uom: Type.String({ minLength: 1, maxLength: 30 }),
+        quantity: PosQty, unit_price: Money, ...lineFields,
+      }),
+    },
+  }, async (req, reply) => {
+    const p = me(req);
+    await withTx(db, (c) => addLine(c, p, req.params.id, req.body, auditCtx(req)));
+    return reply.status(201).send(await planDetail(db, p, req.params.id));
+  });
+
+  app.patch('/:id/lines/:lineId', {
+    schema: {
+      tags: ['plan'], params: LineParams,
+      body: Type.Object({
+        version: Version, description: Type.Optional(Type.String({ minLength: 2, maxLength: 500 })),
+        uom: Type.Optional(Type.String({ minLength: 1, maxLength: 30 })), quantity: Type.Optional(PosQty), unit_price: Type.Optional(Money), ...lineFields,
+      }),
+    },
+  }, async (req) => {
+    const p = me(req);
+    await withTx(db, (c) => updateLine(c, p, req.params.id, req.params.lineId, req.body, auditCtx(req)));
+    return planDetail(db, p, req.params.id);
+  });
+
+  app.delete('/:id/lines/:lineId', {
+    schema: { tags: ['plan'], params: LineParams, querystring: Type.Object({ version: Version }) },
+  }, async (req) => {
+    const p = me(req);
+    await withTx(db, (c) => deleteLine(c, p, req.params.id, req.params.lineId, req.query.version, auditCtx(req)));
     return planDetail(db, p, req.params.id);
   });
 

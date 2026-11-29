@@ -32,6 +32,7 @@ import deliveryRoutes from './modules/deliveries/routes.js';
 import documentRoutes, { sharedRoutes } from './modules/documents/routes.js';
 import navigationRoutes from './modules/navigation/routes.js';
 import orgRoutes from './modules/org/routes.js';
+import budgetRoutes from './modules/budgets/routes.js';
 import configRoutes from './modules/config/routes.js';
 import aiRoutes from './modules/ai/routes.js';
 
@@ -176,6 +177,7 @@ export async function buildApp(config: AppConfig, db: pg.Pool): Promise<FastifyI
     await api.register(sharedRoutes, { prefix: '/shared-documents' });
     await api.register(navigationRoutes, { prefix: '/navigation' });
     await api.register(orgRoutes, { prefix: '/org' });
+    await api.register(budgetRoutes, { prefix: '/budgets' });
     await api.register(configRoutes, { prefix: '/config' });
     // AI Copilot: module tuỳ chọn, tách biệt; AI tắt hoặc lỗi không ảnh hưởng các route nghiệp vụ khác.
     await api.register(aiRoutes, { prefix: '/ai' });

@@ -4,6 +4,15 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Ngân sách gốc (Budget Master) và chi tiết hạng mục gói, Phase MN-2a (29/11, nhánh `feature/menu-mn2-budget`)
+- Migration **053**: bảng `budgets` (mã ngân sách / năm, đơn vị sở hữu, đơn vị thụ hưởng, trung tâm chi phí, nguồn vốn, CAPEX/OPEX, ngân sách lần đầu / hiện hành, dự phòng), `budget_revisions` (điều chỉnh có duyệt, chỉ 1 điều chỉnh chờ duyệt), `plan_items.budget_id`, `plan_item_lines` (chi tiết hạng mục). Quyền mới `budget.manage` (MANAGER, PROC_ADMIN, DIRECTOR, SUPER_ADMIN; migration tự cấp). Submenu mới "Ngân sách gốc" (`/budgets`). Không đổi dữ liệu cũ.
+- Mô hình 3 tầng không tính trùng: ngân sách gốc là trần; gói kế hoạch đã duyệt trừ vào phần khả dụng (= ngân sách − dự phòng − đã phân bổ); tổng chi tiết hạng mục chỉ là ước tính của gói, không cộng thêm.
+- Chặn vượt trần khi duyệt gói, mở lại gói, duyệt điều chỉnh / bổ sung ngân sách gói, gắn gói đã duyệt vào ngân sách (lỗi `BUDGET_EXCEEDED`, cả giao dịch bị huỷ); ngân sách gốc phải đã duyệt và cùng năm. Không cho hạ trần dưới phần đã phân bổ (`BELOW_ALLOCATED`). Gói đã duyệt chỉ được gắn ngân sách gốc lần đầu, không chuyển sang ngân sách khác.
+- Maker-checker: người lập không tự duyệt ngân sách hay điều chỉnh. Mọi thay đổi ghi audit trong cùng giao dịch.
+- Chi tiết hạng mục: hãng, model, SKU, thông số, đơn vị tính, số lượng, đơn giá, chiết khấu, VAT; thành tiền tính ở máy chủ bằng numeric; cảnh báo khi tổng chi tiết vượt ngân sách gói.
+- Giao diện: màn hình **Ngân sách gốc** (danh sách theo năm, số liệu khả dụng, tạo / sửa / duyệt / đóng / điều chỉnh / duyệt điều chỉnh), ô chọn ngân sách gốc và mục **Chi tiết hạng mục** trong hộp thoại gói kế hoạch.
+- Test: 7 test API mới (backend **315/315**), 3 widget test mới (Flutter **62/62**).
+
 ### Form động trong PR/Task + trình soạn trường dạng bảng (28/11, nhánh `feature/studio-dynamic-form`)
 - Khối **Thông tin bổ sung** trong chi tiết PR và hộp thoại chi tiết Task: hiển thị các Custom Field đang hiệu lực (giá trị định dạng theo loại: tiền VND, số, %, ngày, lựa chọn), ẩn trường có điều kiện khi chưa có giá trị, tự ẩn khi đối tượng chưa có bộ trường hoặc người dùng ngoài phạm vi.
 - Nhập liệu: TEXT, LONG_TEXT, NUMBER, CURRENCY, PERCENTAGE, DATE, DATETIME, CHECKBOX, DROPDOWN, RADIO, MULTI_SELECT. Chỉ gửi trường sửa được và có thay đổi, kèm `version` (khoá lạc quan). Trường công thức chỉ hiển thị, server tự tính. ATTACHMENT / LOOKUP / DYNAMIC_TABLE chỉ xem (chưa nhập được trên giao diện).

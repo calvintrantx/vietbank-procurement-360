@@ -61,6 +61,7 @@
 | `plan.create` | Tạo hạng mục kế hoạch | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | OWN | — | OWN | — | — | — |
 | `plan.update` | Sửa hạng mục kế hoạch, đề xuất điều chỉnh | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | OWN | — | DEPT | — | — | — |
 | `plan.approve` | Duyệt kế hoạch và điều chỉnh kế hoạch | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `budget.manage` | Lập, sửa và đề xuất điều chỉnh ngân sách gốc (Budget Master); duyệt dùng plan.approve | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `plan.unit_confirm` | Trưởng đơn vị xác nhận / trả lại kế hoạch của đơn vị trước khi gửi Phòng Mua sắm | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | DEPT | — | — | — |
 | `catalogue.manage` | Quản lý danh mục hàng hoá chuẩn và hạng mục mua sắm theo năm | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `catalogue.approve` | Duyệt hạng mục mua sắm theo năm | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -256,12 +257,12 @@
 
 | Mã | Tên (VI) | Tên (EN) | Trách nhiệm | Số quyền |
 |---|---|---|---|:-:|
-| SUPER_ADMIN | Siêu quản trị | Super Administrator | Toàn quyền: xem, thêm, sửa, xoá, điều chỉnh mọi dữ liệu và cấu hình. Mọi thao tác đều được ghi audit; nên giao cho rất ít người và bật MFA | 72 |
-| DIRECTOR | Giám đốc Mua sắm | Procurement Director | Quản trị tổng thể, báo cáo, phê duyệt | 72 |
-| MANAGER | Trưởng phòng Mua sắm | Procurement Manager | Quản lý nhân sự, giao việc, KPI/SLA | 58 |
+| SUPER_ADMIN | Siêu quản trị | Super Administrator | Toàn quyền: xem, thêm, sửa, xoá, điều chỉnh mọi dữ liệu và cấu hình. Mọi thao tác đều được ghi audit; nên giao cho rất ít người và bật MFA | 73 |
+| DIRECTOR | Giám đốc Mua sắm | Procurement Director | Quản trị tổng thể, báo cáo, phê duyệt | 73 |
+| MANAGER | Trưởng phòng Mua sắm | Procurement Manager | Quản lý nhân sự, giao việc, KPI/SLA | 59 |
 | TEAM_LEAD | Trưởng nhóm | Team Lead | Điều phối, kiểm tra tiến độ, review TTMS | 36 |
 | PURCHASER | Chuyên viên mua sắm | Purchaser | Nhập liệu, cập nhật PR, task, deadline, ngày hoàn thành, lập TTMS | 31 |
-| PROC_ADMIN | Quản trị nghiệp vụ Mua sắm | Procurement Administrator | Hành chính nghiệp vụ: tổng hợp hồ sơ, báo cáo, theo dõi trình ký, hỗ trợ thanh toán, Task được giao | 28 |
+| PROC_ADMIN | Quản trị nghiệp vụ Mua sắm | Procurement Administrator | Hành chính nghiệp vụ: tổng hợp hồ sơ, báo cáo, theo dõi trình ký, hỗ trợ thanh toán, Task được giao | 29 |
 | REPORT_ADMIN | Quản trị báo cáo | Reporting Administrator | Tổng hợp, kiểm tra và phát hành báo cáo | 19 |
 | PAYMENT_ADMIN | Quản trị thanh toán | Payment Administrator | Hồ sơ thanh toán, theo dõi tiến độ, cập nhật thanh toán | 18 |
 | ADMIN | Quản trị hệ thống | System Administrator | Tài khoản, kỹ thuật, cấu hình. Không đọc hồ sơ mật, không phê duyệt, không xem tài chính | 13 |
