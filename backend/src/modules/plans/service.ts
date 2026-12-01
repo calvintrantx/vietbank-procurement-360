@@ -77,7 +77,7 @@ export async function resolveCatalogueItem(c: DbClient, year: number, department
 }
 
 /** Số lượng đăng ký phải là số nguyên dương khi đăng ký theo hàng hoá chuẩn. */
-function catalogueQty(q: string | null | undefined): bigint {
+export function catalogueQty(q: string | null | undefined): bigint {
   if (!q || !/^[0-9]+(\.0+)?$/.test(q) || BigInt(q.split('.')[0]) < 1n) throw badRequest('INVALID_QUANTITY', 'Quantity must be a whole number >= 1 for catalogue items');
   return BigInt(q.split('.')[0]);
 }
@@ -144,7 +144,7 @@ export function withFigures(rows: Record<string, any>[], chain: Awaited<ReturnTy
   });
 }
 
-async function assertDepartmentAllowed(p: Principal, perm: string, departmentId: string) {
+export async function assertDepartmentAllowed(p: Principal, perm: string, departmentId: string) {
   const scope = scopeOf(p, perm);
   if (scope === 'all') return;
   if (p.departmentId !== departmentId) throw forbidden('You can only create plan items for your own department', 'DEPARTMENT_NOT_ALLOWED');

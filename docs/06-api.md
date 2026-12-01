@@ -199,3 +199,18 @@ Số tiền ngân sách gốc là chuỗi số nguyên VND. Khả dụng = ngân
 
 Lỗi trần ngân sách khi duyệt gói / điều chỉnh gói: `422 BUDGET_EXCEEDED` (kèm `allocatable_vnd`, `allocated_vnd`, `over_vnd`), `422 BUDGET_NOT_APPROVED`.
 
+### Excel Template & Import kế hoạch năm (`/plan-imports`, Phase MN-2b)
+
+| Method | Path | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/plan-imports/template?year&department_id&category_id&lang` | `plan.create` | File mẫu XLSX 8 sheet |
+| POST | `/plan-imports` (multipart: `file`, `fiscal_year`, `mode` = STANDARD / INTELLIGENT, `department_id?`, `profile_id?`) | `plan.create` | Chỉ nhận .xlsx (kiểm tra nội dung, quét mã độc, từ chối macro). Trích xuất + kiểm tra + chống trùng, lưu lô `VALIDATED`, trả chi tiết. `422 NO_PACKAGES_FOUND`, `XLSX_*` |
+| GET | `/plan-imports?year` | `plan.read` | Lô của mình (plan.read `all`: mọi lô) |
+| GET | `/plan-imports/:id` | `plan.read` | Chi tiết lô, từng dòng (raw, data, source, errors, warnings, action); ngoài phạm vi 404 |
+| GET | `/plan-imports/:id/source` | `plan.read` | Tải file nguồn gốc (có audit) |
+| PATCH | `/plan-imports/:id/rows/:rowId` | người tải lên | `{action: CREATE / SKIP, version}` |
+| POST | `/plan-imports/:id/cancel` | người tải lên | `{version}` |
+| POST | `/plan-imports/:id/confirm` | người tải lên, `plan.create` | `{version}`; tạo gói Nháp, chi tiết hạng mục, kế hoạch thanh toán; đối chiếu tổng; `422 IMPORT_HAS_ERRORS`, `422 IMPORT_ROW_FAILED`, `409 RECONCILE_MISMATCH` (không ghi gì) |
+| GET / POST | `/plan-imports/profiles` | `plan.read` / `plan.create` | Mapping Profile: `{name, description?, config: {packages?, lines?, payments?: {sheet?, header_row?, columns: {field: "C" hoặc tiêu đề}}}}` |
+| PATCH / DELETE | `/plan-imports/profiles/:id` | người tạo hoặc `budget.manage` | Bắt buộc `version` |
+
