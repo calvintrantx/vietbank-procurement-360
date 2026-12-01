@@ -18,7 +18,8 @@ export const FEATURES = {
   CONTRACT_ASSIST: { phase: 3, implemented: false, vi: 'Trợ lý hợp đồng & thanh toán', en: 'Contract & payment assistant' },
   DOCUMENT_ANALYSIS: { phase: 3, implemented: false, vi: 'Phân tích tài liệu đính kèm theo quyền', en: 'Permission-aware document analysis' },
   MANAGEMENT_COPILOT: { phase: 3, implemented: false, vi: 'Copilot quản lý (tiến độ, workload, KPI/SLA)', en: 'Management copilot (progress, workload, KPI/SLA)' },
-  DRAFT_ACTIONS: { phase: 4, implemented: false, vi: 'Tạo bản nháp & thao tác có xác nhận (Level 2/3)', en: 'Drafts & confirmed actions (Level 2/3)' },
+  DRAFT_ACTIONS: { phase: 4, implemented: true, vi: 'Level 2: AI đề xuất bản nháp (PR nháp); chỉ tạo khi người dùng bấm Xác nhận', en: 'Level 2: AI proposes drafts (draft PR); created only when the user confirms' },
+  CONFIRMED_ACTIONS: { phase: 4, implemented: true, vi: 'Level 3: AI đề xuất thao tác (tạo công việc cho chính mình, bình luận công việc); chỉ chạy khi người dùng bấm Xác nhận', en: 'Level 3: AI proposes actions (create a task for yourself, comment on a task); run only when the user confirms' },
 } as const;
 export type Feature = keyof typeof FEATURES;
 export const FEATURE_CODES = Object.keys(FEATURES) as Feature[];

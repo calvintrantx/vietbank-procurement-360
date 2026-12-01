@@ -2,13 +2,15 @@
  * AI Gateway: lớp adapter độc lập provider. Gateway chỉ làm việc với định dạng chung (ChatRequest / ChatResult);
  * mỗi adapter chuyển sang API của từng provider. Thêm provider mới = thêm 1 adapter, không sửa nghiệp vụ.
  *
- * Trạng thái kiểm thử: định dạng request / response của 4 adapter được kiểm bằng máy chủ HTTP cục bộ trong
+ * Trạng thái kiểm thử: định dạng request / response của 6 adapter được kiểm bằng máy chủ HTTP cục bộ trong
  * test (test/unit/ai-providers.test.ts) theo tài liệu API công khai. CHƯA gọi thử provider thật (chưa có API key /
  * máy chủ được Vietbank phê duyệt).
  */
 
-export type ProviderKind = 'openai_compatible' | 'azure_openai' | 'anthropic' | 'gemini';
-export const PROVIDER_KINDS: ProviderKind[] = ['openai_compatible', 'azure_openai', 'anthropic', 'gemini'];
+import { createSign } from 'node:crypto';
+
+export type ProviderKind = 'openai_compatible' | 'azure_openai' | 'anthropic' | 'gemini' | 'bedrock' | 'vertex_ai';
+export const PROVIDER_KINDS: ProviderKind[] = ['openai_compatible', 'azure_openai', 'anthropic', 'gemini', 'bedrock', 'vertex_ai'];
 
 export interface ToolCall { id: string; name: string; args: Record<string, unknown> }
 export type ChatMessage =
@@ -189,6 +191,95 @@ export function parseGemini(data: any): ChatResult {
   return { text, toolCalls, usage: u ? { input: Number(u.promptTokenCount ?? 0), output: Number(u.candidatesTokenCount ?? 0) } : null, finish: String(cand.finishReason ?? '') };
 }
 
+// ---------------- AWS Bedrock Converse API (khoá API Bedrock, header Bearer) ----------------
+export function buildBedrockBody(_cfg: ProviderConfig, req: ChatRequest) {
+  const messages: { role: 'user' | 'assistant'; content: unknown[] }[] = [];
+  const push = (role: 'user' | 'assistant', block: unknown) => {
+    const last = messages[messages.length - 1];
+    if (last && last.role === role) last.content.push(block); else messages.push({ role, content: [block] });
+  };
+  for (const m of req.messages) {
+    if (m.role === 'user') push('user', { text: m.content });
+    else if (m.role === 'assistant') {
+      if (m.content) push('assistant', { text: m.content });
+      for (const t of m.toolCalls ?? []) push('assistant', { toolUse: { toolUseId: t.id, name: t.name, input: t.args } });
+    } else push('user', { toolResult: { toolUseId: m.toolCallId, content: [{ text: m.content }] } });
+  }
+  return {
+    system: [{ text: req.system }],
+    messages,
+    inferenceConfig: { maxTokens: req.maxTokens },
+    ...(req.tools.length ? { toolConfig: { tools: req.tools.map((t) => ({ toolSpec: { name: t.name, description: t.description, inputSchema: { json: t.parameters } } })) } } : {}),
+  };
+}
+
+export function parseBedrock(data: any): ChatResult {
+  const content = data?.output?.message?.content;
+  if (!Array.isArray(content)) throw new ProviderError('PROVIDER_BAD_RESPONSE', 'Missing output.message.content');
+  const text = content.filter((b: any) => typeof b.text === 'string').map((b: any) => b.text).join('\n');
+  const toolCalls = content.filter((b: any) => b.toolUse?.name)
+    .map((b: any, i: number) => ({ id: String(b.toolUse.toolUseId ?? `bcall_${i}`), name: String(b.toolUse.name), args: safeArgs(b.toolUse.input) }));
+  const u = data.usage;
+  return { text, toolCalls, usage: u ? { input: Number(u.inputTokens ?? 0), output: Number(u.outputTokens ?? 0) } : null, finish: String(data.stopReason ?? '') };
+}
+
+// ---------------- Google Vertex AI (service account → OAuth access token, định dạng Gemini) ----------------
+interface ServiceAccount { client_email: string; private_key: string; token_uri: string }
+const tokenCache = new Map<string, { token: string; exp: number }>();
+const b64url = (b: Buffer | string) => Buffer.from(b).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+
+/** Biến môi trường AI_* chứa nội dung JSON của service account (không lưu trong DB). */
+export function parseServiceAccount(raw: string): ServiceAccount {
+  let j: any;
+  try { j = JSON.parse(raw); } catch { throw new ProviderError('INVALID_SERVICE_ACCOUNT', 'Service account variable must contain JSON'); }
+  if (!j?.client_email || !j?.private_key) throw new ProviderError('INVALID_SERVICE_ACCOUNT', 'Service account JSON lacks client_email / private_key');
+  const tokenUri = String(j.token_uri ?? 'https://oauth2.googleapis.com/token');
+  let u: URL;
+  try { u = new URL(tokenUri); } catch { throw new ProviderError('INVALID_SERVICE_ACCOUNT', 'Invalid token_uri'); }
+  const loopback = u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname);
+  // Chỉ gửi assertion đã ký tới máy chủ token của Google (hoặc máy chủ cục bộ khi kiểm thử)
+  if (!(u.protocol === 'https:' && u.hostname === 'oauth2.googleapis.com') && !loopback) throw new ProviderError('INVALID_SERVICE_ACCOUNT', 'token_uri must be https://oauth2.googleapis.com');
+  return { client_email: String(j.client_email), private_key: String(j.private_key), token_uri: tokenUri };
+}
+
+export function signServiceAccountJwt(sa: ServiceAccount, nowSec: number): string {
+  const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claims = b64url(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/cloud-platform', aud: sa.token_uri, iat: nowSec, exp: nowSec + 3600 }));
+  const signer = createSign('RSA-SHA256');
+  signer.update(`${header}.${claims}`);
+  let sig: Buffer;
+  try { sig = signer.sign(sa.private_key); } catch { throw new ProviderError('INVALID_SERVICE_ACCOUNT', 'Cannot sign with the service account private key'); }
+  return `${header}.${claims}.${b64url(sig)}`;
+}
+
+async function vertexAccessToken(f: Fetch, raw: string, timeoutMs: number): Promise<string> {
+  const sa = parseServiceAccount(raw);
+  const cacheKey = `${sa.client_email}|${sa.token_uri}`;
+  const now = Math.floor(Date.now() / 1000);
+  const hit = tokenCache.get(cacheKey);
+  if (hit && hit.exp - 60 > now) return hit.token;
+  const body = new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: signServiceAccountJwt(sa, now) }).toString();
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  let res: Response;
+  try {
+    res = await f(sa.token_uri, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, signal: ac.signal, body });
+  } catch (e) {
+    throw new ProviderError((e as Error).name === 'AbortError' ? 'PROVIDER_TIMEOUT' : 'PROVIDER_UNREACHABLE', 'Token endpoint is not reachable');
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!res.ok) throw new ProviderError('PROVIDER_AUTH', `Token endpoint returned HTTP ${res.status}`, res.status);
+  let j: any;
+  try { j = await res.json(); } catch { throw new ProviderError('PROVIDER_BAD_RESPONSE', 'Token endpoint returned invalid JSON'); }
+  if (!j?.access_token) throw new ProviderError('PROVIDER_AUTH', 'Token endpoint returned no access_token');
+  tokenCache.set(cacheKey, { token: String(j.access_token), exp: now + Number(j.expires_in ?? 3600) });
+  return String(j.access_token);
+}
+
+/** Chỉ dùng trong kiểm thử. */
+export const clearProviderTokenCache = () => tokenCache.clear();
+
 /** Gọi provider theo cấu hình. `f` cho phép thay fetch khi kiểm thử. */
 export async function callProvider(cfg: ProviderConfig, req: ChatRequest, opts: { fetch?: Fetch; env?: NodeJS.ProcessEnv } = {}): Promise<ChatResult> {
   const f = opts.fetch ?? fetch;
@@ -219,6 +310,19 @@ export async function callProvider(cfg: ProviderConfig, req: ChatRequest, opts: 
     case 'gemini': {
       if (!key) throw new ProviderError('API_KEY_MISSING', 'API key is not configured');
       const data = await postJson(f, `${base}/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`, { 'x-goog-api-key': key }, buildGeminiBody(cfg, req), cfg.timeout_ms);
+      return parseGemini(data);
+    }
+    case 'bedrock': {
+      // endpoint: https://bedrock-runtime.<region>.amazonaws.com ; model: model ID hoặc inference profile
+      if (!key) throw new ProviderError('API_KEY_MISSING', 'API key is not configured');
+      const data = await postJson(f, `${base}/model/${encodeURIComponent(cfg.model)}/converse`, { authorization: `Bearer ${key}` }, buildBedrockBody(cfg, req), cfg.timeout_ms);
+      return parseBedrock(data);
+    }
+    case 'vertex_ai': {
+      // endpoint: https://<region>-aiplatform.googleapis.com/v1/projects/<project>/locations/<region> ; key = JSON service account
+      if (!key) throw new ProviderError('API_KEY_MISSING', 'Service account is not configured');
+      const token = await vertexAccessToken(f, key, cfg.timeout_ms);
+      const data = await postJson(f, `${base}/publishers/google/models/${encodeURIComponent(cfg.model)}:generateContent`, { authorization: `Bearer ${token}` }, buildGeminiBody(cfg, req), cfg.timeout_ms);
       return parseGemini(data);
     }
     default:

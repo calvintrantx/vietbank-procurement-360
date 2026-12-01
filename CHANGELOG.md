@@ -4,6 +4,12 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### AI Copilot vòng 2 (28/11, nhánh `feature/ai-copilot-2`)
+- Adapter **AWS Bedrock** (Converse API, khoá API Bedrock) và **Google Vertex AI** (JSON service account trong `AI_*`, ký JWT lấy token, cache). Migration 031 mở rộng loại provider. Chỉ test hợp đồng cục bộ.
+- **Giai đoạn 5, khung đánh giá**: migration 032 (`ai_eval_cases`, `ai_eval_runs`, `ai_eval_results`), chạy nền qua Gateway với quyền người chạy, chấm theo nguồn KB / từ khoá / cụm từ cấm, câu số liệu Bỏ qua khi chưa có LLM, chỉ người chạy thấy câu trả lời. Bộ 16 câu khởi tạo (origin STARTER). Tab **Đánh giá** trong Quản trị AI.
+- **Giai đoạn 4, đề xuất hành động Level 2/3**: migration 033 (`ai_action_proposals`). LLM chỉ tạo đề xuất (PR nháp; công việc cho chính mình; bình luận công việc); chủ đề xuất bấm Xác nhận mới chạy service nghiệp vụ, có audit; hết hạn 24 giờ. Tính năng `DRAFT_ACTIONS`, `CONFIRMED_ACTIONS` mặc định tắt. Thẻ Xác nhận / Từ chối trong Copilot.
+- Kết quả: backend 280/280, Flutter 31/31, E2E 25/25. Vẫn chưa gọi LLM thật.
+
 ### Form động trong PR/Task + trình soạn trường dạng bảng (28/11, nhánh `feature/studio-dynamic-form`)
 - Khối **Thông tin bổ sung** trong chi tiết PR và hộp thoại chi tiết Task: hiển thị các Custom Field đang hiệu lực (giá trị định dạng theo loại: tiền VND, số, %, ngày, lựa chọn), ẩn trường có điều kiện khi chưa có giá trị, tự ẩn khi đối tượng chưa có bộ trường hoặc người dùng ngoài phạm vi.
 - Nhập liệu: TEXT, LONG_TEXT, NUMBER, CURRENCY, PERCENTAGE, DATE, DATETIME, CHECKBOX, DROPDOWN, RADIO, MULTI_SELECT. Chỉ gửi trường sửa được và có thay đổi, kèm `version` (khoá lạc quan). Trường công thức chỉ hiển thị, server tự tính. ATTACHMENT / LOOKUP / DYNAMIC_TABLE chỉ xem (chưa nhập được trên giao diện).

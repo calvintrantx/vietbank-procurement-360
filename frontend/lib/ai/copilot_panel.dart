@@ -305,7 +305,7 @@ class _MessageView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SelectableText.rich(TextSpan(style: base, children: _spans(message.content, base))),
-            for (final card in message.cards) _DataCard(card: card),
+            for (final card in message.cards) card['type'] == 'action' ? _ActionCard(card: card) : _DataCard(card: card),
             if (message.links.isNotEmpty) ...[
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 6, children: [
@@ -431,6 +431,81 @@ class _DataCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Thẻ đề xuất hành động Level 2/3: AI chỉ đề xuất, người dùng bấm Xác nhận thì hệ thống mới thực hiện.
+class _ActionCard extends StatefulWidget {
+  const _ActionCard({required this.card});
+  final Map<String, dynamic> card;
+  @override
+  State<_ActionCard> createState() => _ActionCardState();
+}
+
+class _ActionCardState extends State<_ActionCard> {
+  bool busy = false;
+
+  Future<void> _decide(bool confirm) async {
+    setState(() => busy = true);
+    try {
+      await context.read<CopilotController>().decideAction(widget.card, confirm: confirm);
+      if (mounted) showSnack(context, context.tr(confirm ? 'ai.action.done' : 'ai.action.rejected'));
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.card;
+    final p = ((c['payload'] as Map?) ?? const {}).cast<String, dynamic>();
+    final status = (c['status'] ?? 'PROPOSED').toString();
+    final scheme = Theme.of(context).colorScheme;
+    final details = <String>[
+      for (final k in ['pr_type', 'expense_type', 'priority', 'required_delivery_date', 'deadline', 'pr_code', 'task_code'])
+        if (p[k] != null) '${context.tr('ai.action.f.$k')}: ${p[k]}',
+    ];
+    final body = (p['description'] ?? p['body'])?.toString();
+    return Container(
+      key: Key('ai-action-${c['proposal_id']}'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(border: Border.all(color: scheme.primary.withValues(alpha: 0.5)), borderRadius: BorderRadius.circular(8)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(c['level'] == 2 ? Icons.edit_note : Icons.task_alt, size: 18, color: scheme.primary),
+          const SizedBox(width: 6),
+          Expanded(child: Text(context.tr('ai.action.code.${c['action_code']}'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+          Text('Level ${c['level']}', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+        ]),
+        const SizedBox(height: 4),
+        Text('${c['title']}', style: const TextStyle(fontSize: 13)),
+        if (body != null && body.isNotEmpty) Text(body, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+        if (details.isNotEmpty) Text(details.join(' · '), style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+        const SizedBox(height: 6),
+        if (status == 'PROPOSED') ...[
+          Text(context.tr('ai.action.confirm_hint'), style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 4),
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            TextButton(key: const Key('ai-action-reject'), onPressed: busy ? null : () => _decide(false), child: Text(context.tr('ai.action.reject'))),
+            const SizedBox(width: 6),
+            FilledButton(key: const Key('ai-action-confirm'), onPressed: busy ? null : () => _decide(true), child: Text(context.tr('ai.action.confirm'))),
+          ]),
+        ] else
+          Row(children: [
+            Expanded(
+              child: Text(
+                '${context.tr('ai.action.status.$status')}${c['result_code'] != null ? ': ${c['result_code']}' : ''}${c['error_code'] != null ? ' (${context.tr('err.${c['error_code']}')})' : ''}',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: status == 'CONFIRMED' ? Colors.green : scheme.onSurfaceVariant),
+              ),
+            ),
+            if (status == 'CONFIRMED' && c['route'] is String)
+              TextButton(onPressed: () => copilotGo(context, c['route'] as String), child: Text(context.tr('ai.action.open'))),
+          ]),
+      ]),
     );
   }
 }

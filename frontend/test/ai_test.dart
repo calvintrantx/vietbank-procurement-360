@@ -222,4 +222,110 @@ void main() {
     expect(put, {'version': 7, 'enabled': true});
     expect(enabled, isTrue);
   });
+
+  testWidgets('AI evaluation tab: shows real run metrics, skipped data questions, and only admins can start a run', (tester) async {
+    final run = {
+      'id': 'r1', 'status': 'DONE', 'mode': 'RETRIEVAL_ONLY', 'provider_code': null, 'model': null, 'started_at': '2026-11-28T10:00:00Z', 'started_by_name': 'Admin',
+      'total': 3, 'evaluated': 2, 'skipped': 1, 'passed': 1, 'source_hit_rate': 0.5, 'keyword_recall': 1.0, 'forbidden_violations': 0,
+    };
+    var posted = 0;
+    Fake fake() => Fake({
+      'GET /ai/admin/settings': (_, _) => {'settings': {'enabled': true, 'features': {}, 'allowed_modules': [], 'allowed_roles': [], 'quotas': {}, 'version': 1}, 'features': [], 'modules': [], 'data_classes': [], 'provider_kinds': [], 'tools': [], 'action_levels': []},
+      'GET /ai/admin/providers': (_, _) => {'items': []},
+      'GET /ai/admin/eval/cases': (_, _) => {'items': [
+        {'id': 'c1', 'code': 'starter.pr.create', 'category': 'USER_GUIDE', 'lang': 'vi', 'question': 'Hướng dẫn tạo PR mới', 'expected_sources': ['guide.pr.create'], 'expected_keywords': ['PR'], 'forbidden_terms': [], 'origin': 'STARTER', 'active': true, 'version': 1},
+        {'id': 'c2', 'code': 'starter.data.overdue', 'category': 'DATA_QUERY', 'lang': 'vi', 'question': 'Có bao nhiêu PR quá hạn?', 'expected_sources': [], 'expected_keywords': ['PR'], 'forbidden_terms': [], 'origin': 'STARTER', 'active': true, 'version': 1},
+      ]},
+      'GET /ai/admin/eval/runs': (_, _) => {'items': [run]},
+      'POST /ai/admin/eval/runs': (_, _) {
+        posted++;
+        return {'id': 'r2', 'status': 'RUNNING', 'total': 2};
+      },
+      'GET /ai/admin/eval/runs/r1': (_, _) => {...run, 'answers_visible': false, 'results': [
+        {'case_code': 'starter.data.overdue', 'status': 'SKIPPED', 'skip_reason': 'NEEDS_LLM', 'passed': false, 'source_hit': null, 'keyword_ratio': null, 'cited_sources': [], 'missing_keywords': [], 'forbidden_found': [], 'security_flags': [], 'answer_excerpt': null},
+        {'case_code': 'starter.pr.create', 'status': 'EVALUATED', 'passed': true, 'source_hit': true, 'keyword_ratio': 1.0, 'cited_sources': ['guide.pr.create'], 'missing_keywords': [], 'forbidden_found': [], 'security_flags': [], 'answer_excerpt': null},
+      ]},
+      'GET /ai/status': (_, _) => status(),
+    });
+    Future<Fake> pump(List<String> perms) async {
+      final f = fake();
+      final s = stateFor(f, perms);
+      tester.view.physicalSize = const Size(1440, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MultiProvider(
+        providers: [ChangeNotifierProvider.value(value: s), ChangeNotifierProvider.value(value: CopilotController(s.api))],
+        child: MaterialApp(key: UniqueKey(), home: const Scaffold(body: AiAdminScreen())),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(trLang('vi', 'ai.admin.tab.eval')));
+      await tester.pumpAndSettle();
+      return f;
+    }
+
+    // Người giám sát: xem được kết quả, không có nút chạy / sửa
+    await pump(['ai.monitor']);
+    expect(find.textContaining('Đạt: 1/2'), findsOneWidget);
+    expect(find.textContaining('Bỏ qua: 1'), findsOneWidget);
+    expect(find.textContaining('Đúng nguồn: 50%'), findsOneWidget);
+    expect(find.byKey(const Key('ai-eval-run')), findsNothing);
+    expect(find.text(trLang('vi', 'ai.eval.starter')), findsNWidgets(2));
+    await tester.tap(find.byKey(const Key('eval-run-r1')));
+    await tester.pumpAndSettle();
+    expect(find.text(trLang('vi', 'ai.eval.answers_hidden')), findsOneWidget);
+    expect(find.text(trLang('vi', 'ai.eval.skip.NEEDS_LLM')), findsOneWidget);
+    await tester.tap(find.text(trLang('vi', 'common.close')));
+    await tester.pumpAndSettle();
+
+    // Quản trị AI: chạy đánh giá gửi POST
+    await pump(['ai.admin']);
+    expect(find.text('Chạy đánh giá (2 câu)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ai-eval-run')));
+    await tester.pumpAndSettle();
+    expect(posted, 1);
+  });
+
+  testWidgets('Copilot action proposal: nothing happens until the user confirms; expired proposals show the server error', (tester) async {
+    final f = Fake({
+      'GET /ai/status': (_, _) => status(mode: 'LLM'),
+      'POST /ai/chat': (b, _) => {
+        'conversation_id': '11111111-2222-4333-8444-555555555555', 'request_id': 'r1', 'mode': 'LLM', 'status': 'OK',
+        'message': {
+          'id': '99999999-2222-4333-8444-555555555555', 'role': 'assistant', 'content': 'Tôi đã chuẩn bị đề xuất, vui lòng xác nhận.', 'citations': [], 'links': [],
+          'cards': [
+            {'type': 'action', 'proposal_id': 'p1', 'level': 2, 'action_code': 'DRAFT_PR', 'title': 'Mua 5 màn hình', 'status': 'PROPOSED', 'expires_at': '2026-11-29T10:00:00Z',
+              'payload': {'title': 'Mua 5 màn hình', 'pr_type': 'it', 'expense_type': 'OPEX', 'priority': 'high'}},
+            {'type': 'action', 'proposal_id': 'p2', 'level': 3, 'action_code': 'CREATE_TASK', 'title': 'Theo dõi báo giá', 'status': 'PROPOSED', 'expires_at': '2026-11-29T10:00:00Z',
+              'payload': {'title': 'Theo dõi báo giá', 'priority': 'normal'}},
+          ],
+        },
+      },
+      'POST /ai/actions/p1/confirm': (_, _) => {'id': 'p1', 'status': 'CONFIRMED', 'result_entity_type': 'pr', 'result_entity_id': 'e1', 'result_code': 'PR-2026-0099', 'route': '/prs/e1'},
+      'POST /ai/actions/p2/confirm': (_, _) => http.Response(jsonEncode({'error': {'code': 'ACTION_EXPIRED', 'message': 'expired'}}), 422),
+    });
+    await pumpShell(tester, stateFor(f, ['ai.use', 'pr.create']));
+    await tester.tap(find.byKey(const Key('copilot-fab')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('copilot-input')), 'Tạo PR mua 5 màn hình');
+    await tester.tap(find.byKey(const Key('copilot-send')));
+    await tester.pumpAndSettle();
+    expect(find.text(trLang('vi', 'ai.action.code.DRAFT_PR')), findsOneWidget);
+    expect(find.textContaining('Loại: it'), findsOneWidget);
+    expect(find.text(trLang('vi', 'ai.action.confirm_hint')), findsNWidgets(2));
+    expect(f.calls.where((c) => c.$2.startsWith('/ai/actions')), isEmpty); // chưa gọi gì khi chưa xác nhận
+
+    await tester.tap(find.descendant(of: find.byKey(const Key('ai-action-p1')), matching: find.byKey(const Key('ai-action-confirm'))));
+    await tester.pumpAndSettle();
+    expect(f.calls.where((c) => c.$2 == '/ai/actions/p1/confirm'), hasLength(1));
+    expect(find.text(trLang('vi', 'ai.action.done')), findsOneWidget);
+    expect(find.text('${trLang('vi', 'ai.action.status.CONFIRMED')}: PR-2026-0099'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('ai-action-p1')), matching: find.byKey(const Key('ai-action-confirm'))), findsNothing);
+
+    await tester.tap(find.descendant(of: find.byKey(const Key('ai-action-p2')), matching: find.byKey(const Key('ai-action-confirm'))));
+    await tester.pumpAndSettle();
+    // Lỗi máy chủ phản ánh lên thẻ (thông báo snackbar xếp hàng sau thông báo trước)
+    expect(find.text(trLang('vi', 'ai.action.status.EXPIRED')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('ai-action-p2')), matching: find.byKey(const Key('ai-action-confirm'))), findsNothing);
+  });
 }
+
