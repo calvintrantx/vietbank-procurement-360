@@ -7,17 +7,17 @@
 |---|---|
 | Yêu cầu (tổng / hiện hành) | 251 / 250 |
 | Implemented (Dev) | 93 (37.2%) |
-| Partially Implemented | 95 |
+| Partially Implemented | 96 |
 | Integrated | 103 (41.2%) |
-| Có test chạy đạt (Testing + Verified) | 135 (54.0%) |
+| Có test chạy đạt (Testing + Verified) | 138 (55.2%) |
 | Verified | 16 (6.4%) |
 | Completed (DoD) | 0 |
 | Blocked | 43 |
-| Not Started | 30 |
+| Not Started | 29 |
 | Defect mở (High+) | 6 (1) |
-| Test case Passed / Not Run / Blocked | 126 / 191 / 43 |
+| Test case Passed / Not Run / Blocked | 132 / 191 / 43 |
 | Release checklist Must đạt | 2/26 |
-| Effort còn lại (ngày công) | 809–1671 |
+| Effort còn lại (ngày công) | 807–1667 |
 
 ## Module Status Summary
 
@@ -27,7 +27,7 @@
 | M02 | RBAC, Roles & Permissions | 12 | 5 | 6 | 4 | 10 | 2 | 10 | 1 | 17% |
 | M03 | Organization & Users | 1 | 0 | 1 | 1 | 1 | 0 | 1 | 0 | 0% |
 | M04 | Master Data & Configuration | 7 | 1 | 6 | 1 | 5 | 1 | 6 | 0 | 14% |
-| M05 | Budget & Procurement Planning | 7 | 2 | 4 | 2 | 2 | 0 | 7 | 0 | 0% |
+| M05 | Budget & Procurement Planning | 7 | 2 | 5 | 2 | 5 | 0 | 7 | 0 | 0% |
 | M06 | PR/TTNS & Intake | 10 | 6 | 3 | 6 | 6 | 1 | 9 | 0 | 10% |
 | M07 | SLA Engine & Milestones | 5 | 4 | 1 | 4 | 5 | 0 | 5 | 0 | 0% |
 | M08 | Assignment, Workload & Capacity | 3 | 2 | 1 | 2 | 3 | 0 | 3 | 0 | 0% |

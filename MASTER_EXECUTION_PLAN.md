@@ -6,7 +6,7 @@ Designed by Calvin Tran.
 
 ## Tóm tắt
 
-- Effort còn lại: **809–1671 ngày công** (243 task). Tuần tương đối tính với giả định 2 FTE/phase; không phải deadline.
+- Effort còn lại: **807–1667 ngày công** (243 task). Tuần tương đối tính với giả định 2 FTE/phase; không phải deadline.
 - Critical Path: Register duyệt → DEF-002 + PR Closed → E2E luồng ghi → hồi quy sau merge PR #1–#5 → backup/pentest/tải → máy chủ UAT HTTPS → bộ cài ký số → UAT → bàn giao.
 
 ## Phase
@@ -14,7 +14,7 @@ Designed by Calvin Tran.
 | Phase | Tên | Tasks | Effort (ngày công) | Phụ thuộc | Tuần min | Tuần max | Điều kiện ra |
 |---|---|---|---|---|---|---|---|
 | Phase 1 | Requirements Reconciliation & Architecture Review | 8 | 13–27 | — | 1–2 | 1–3 | Register được Calvin xác nhận; ADR modular monolith → microservices theo giai đoạn |
-| Phase 2 | Core System Completion & Defect Remediation | 86 | 227–455 | — | 1–23 | 1–46 | Luồng PR → TTMS → HĐ → Nghiệm thu → Thanh toán → Closed chạy E2E trên trình duyệt |
+| Phase 2 | Core System Completion & Defect Remediation | 86 | 225–451 | — | 1–23 | 1–46 | Luồng PR → TTMS → HĐ → Nghiệm thu → Thanh toán → Closed chạy E2E trên trình duyệt |
 | Phase 3 | Low-code/No-code & Configuration Platform | 27 | 173–324 | P1 | 3–20 | 4–36 | Cấu hình có Draft→Approve→Publish→Rollback; test đạt |
 | Phase 4 | Automation, SLA, KPI & Reporting | 41 | 110–238 | P2 | 24–34 | 47–70 | Báo cáo đối chiếu số liệu; job có retry/idempotency |
 | Phase 5 | Enterprise Architecture & Integration | 18 | 92–200 | P1 | 3–12 | 4–23 | SMTP/SSO hoạt động ở môi trường thử; 1 service tách thí điểm |
