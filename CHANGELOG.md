@@ -4,6 +4,12 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### LLM nội bộ và thiết kế kết nối Microsoft 365 Copilot (01/12, nhánh `feature/ai-onprem-llm`)
+- `deploy/docker-compose.llm.yml`: dịch vụ tuỳ chọn `llm` (Ollama) và `llm-vllm` (profile `vllm`) trong mạng `backend` internal, không mở cổng, chặn tải / thống kê ra ngoài. Hướng dẫn cài và chọn model: `docs/15-onprem-llm.md`.
+- Adapter `openai_compatible`: bỏ khối suy nghĩ `<think>…</think>` (Qwen3, DeepSeek-R1...) khỏi câu trả lời, kể cả khối bị cắt dở; test hợp đồng mới.
+- Thiết kế (chưa code) kênh Microsoft 365 Copilot: Declarative Agent + API plugin chỉ đọc, SSO Entra ID, lọc mức dữ liệu theo kênh: `docs/16-m365-copilot-integration.md`.
+- Chưa chạy với Ollama / vLLM và model thật (không có GPU, môi trường chặn tải model).
+
 ### AI Copilot vòng 2 (28/11, nhánh `feature/ai-copilot-2`)
 - Adapter **AWS Bedrock** (Converse API, khoá API Bedrock) và **Google Vertex AI** (JSON service account trong `AI_*`, ký JWT lấy token, cache). Migration 031 mở rộng loại provider. Chỉ test hợp đồng cục bộ.
 - **Giai đoạn 5, khung đánh giá**: migration 032 (`ai_eval_cases`, `ai_eval_runs`, `ai_eval_results`), chạy nền qua Gateway với quyền người chạy, chấm theo nguồn KB / từ khoá / cụm từ cấm, câu số liệu Bỏ qua khi chưa có LLM, chỉ người chạy thấy câu trả lời. Bộ 16 câu khởi tạo (origin STARTER). Tab **Đánh giá** trong Quản trị AI.
