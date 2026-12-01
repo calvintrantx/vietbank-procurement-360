@@ -13,6 +13,13 @@
 
 Cập nhật 28/11/2026 (lúc 07:30 UTC). Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.md, PROJECT_STATUS.md, DEVELOPMENT_BACKLOG.md, ISSUE_REGISTER.md, TEST_REPORT.md.
 
+## Cập nhật 01/12 (đêm): Tái cấu trúc Menu, Phase MN-4a (nhánh `feature/menu-mn4-rfx`, PR xếp chồng trên MN-3)
+
+- RFx: loại RFI, RFx độc lập (pr_id NULL, phạm vi `rfqAccessCond` trong `backend/src/modules/rfq/access.ts`), liên kết PR sau. Phương pháp / trọng số khoá sau khi phát hành.
+- Phiên bản báo giá (`rfq_quotes.revision`, `is_current`, `supersedes_id`); so sánh chỉ dùng phiên bản hiện hành. Đánh giá TCO / trọng số, Savings / Cost Avoidance, Financial Dictionary là hàm thuần trong `backend/src/modules/rfq/evaluation.ts` (BigInt). Savings không lưu, tính từ `rfq_quotes` khi đọc.
+- Menu `M04_RFI` (`/rfqs?kind=RFI`) và `M05_SAVINGS` (`/savings`, quyền `rfq.read`) đã AVAILABLE.
+- Test thật: backend 378/378, Flutter 81/81. **Chưa chạy E2E trình duyệt.** Migration kế tiếp còn trống: 057. Việc kế tiếp: MN-4b (template RFx/TTMS, import báo giá Excel, NCC đủ điều kiện theo ngành hàng, price benchmark) rồi MN-5.
+
 ## Cập nhật 01/12 (tối): Tái cấu trúc Menu, Phase MN-3 (nhánh `feature/menu-mn3-pr`, PR xếp chồng trên PR #11)
 
 - Sổ TTNS (`ttns_records`, `/ttns`): 1 TTNS ↔ nhiều PR gốc, trần số tiền duyệt (PR con không cộng thêm), người duyệt ngân sách tách khỏi người chấp nhận hồ sơ / phân công (SoD). Migration 055 chuyển `ttns_ref` cũ thành TTNS.

@@ -5,6 +5,7 @@ import 'api_client.dart';
 import 'app_state.dart';
 import 'i18n_ai.dart';
 import 'i18n_import.dart';
+import 'i18n_rfx.dart';
 import 'i18n_ttns.dart';
 import 'i18n_studio.dart';
 
@@ -14,6 +15,7 @@ const Map<String, Map<String, String>> _strings = {
     ...studioVi,
     ...importVi,
     ...ttnsVi,
+    ...rfxVi,
     'app.tagline': 'Hệ thống Quản trị Mua sắm',
     'login.title': 'Đăng nhập',
     'login.username': 'Tên đăng nhập',
@@ -996,6 +998,7 @@ const Map<String, Map<String, String>> _strings = {
     ...studioEn,
     ...importEn,
     ...ttnsEn,
+    ...rfxEn,
     'app.tagline': 'Procurement Management System',
     'login.title': 'Sign in',
     'login.username': 'Username',
