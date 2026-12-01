@@ -15,7 +15,7 @@
 | Blocked | 43 |
 | Not Started | 29 |
 | Defect mở (High+) | 6 (1) |
-| Test case Passed / Not Run / Blocked | 132 / 191 / 43 |
+| Test case Passed / Not Run / Blocked | 133 / 191 / 43 |
 | Release checklist Must đạt | 2/26 |
 | Effort còn lại (ngày công) | 807–1667 |
 
