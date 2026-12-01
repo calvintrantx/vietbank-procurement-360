@@ -9,9 +9,10 @@ import '../core/i18n.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
 
-/// Danh sách RFQ/RFP; tạo mới theo một PR.
+/// Danh sách RFI / RFQ / RFP; tạo mới theo một PR hoặc RFx độc lập (Phase MN-4a). `kind` lấy từ route `/rfqs?kind=RFI`.
 class RfqListScreen extends StatefulWidget {
-  const RfqListScreen({super.key});
+  const RfqListScreen({super.key, this.kind});
+  final String? kind;
 
   @override
   State<RfqListScreen> createState() => _RfqListScreenState();
@@ -20,6 +21,7 @@ class RfqListScreen extends StatefulWidget {
 class _RfqListScreenState extends State<RfqListScreen> {
   List<Map<String, dynamic>>? _items;
   Object? _error;
+  late String? _kind = widget.kind;
 
   ApiClient get _api => context.read<AppState>().api;
 
@@ -32,7 +34,7 @@ class _RfqListScreenState extends State<RfqListScreen> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final r = await _api.get('/rfqs') as Map;
+      final r = await _api.get('/rfqs', query: {'kind': ?_kind}) as Map;
       if (mounted) setState(() => _items = (r['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).toList());
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -48,15 +50,24 @@ class _RfqListScreenState extends State<RfqListScreen> {
       return;
     }
     if (!mounted) return;
-    final v = await showFormDialog(context, title: context.tr('rfq.create'), note: context.tr('rfq.create_note'), fields: [
-      FieldSpec('pr_id', context.tr('rfq.pr'), type: FieldType.select, required: true, options: [for (final p in prs) ('${p['id']}', '${p['code']} · ${p['title']}')]),
-      FieldSpec('kind', context.tr('rfq.kind'), type: FieldType.select, required: true, initial: 'RFQ', options: [('RFQ', 'RFQ'), ('RFP', 'RFP')]),
+    final v = await showFormDialog(context, title: context.tr('rfq.create'), note: context.tr('rfx.create_note'), fields: [
+      FieldSpec('pr_id', context.tr('rfq.pr'), type: FieldType.select, initial: '', options: [('', context.tr('rfx.standalone')), for (final p in prs) ('${p['id']}', '${p['code']} · ${p['title']}')]),
+      FieldSpec('kind', context.tr('rfq.kind'), type: FieldType.select, required: true, initial: _kind ?? 'RFQ', options: const [('RFI', 'RFI'), ('RFQ', 'RFQ'), ('RFP', 'RFP')]),
       FieldSpec('title', context.tr('rfq.title'), required: true, maxLength: 300),
       FieldSpec('due_date', context.tr('rfq.due_date'), type: FieldType.date),
+      FieldSpec('clarification_deadline', context.tr('rfx.clarification_deadline'), type: FieldType.date),
+      FieldSpec('evaluation_method', context.tr('rfx.method'), type: FieldType.select, required: true, initial: 'LOWEST_PRICE',
+          options: [for (final m in const ['LOWEST_PRICE', 'WEIGHTED']) (m, context.tr('rfx.method.$m'))]),
+      FieldSpec('technical_weight', context.tr('rfx.tw'), type: FieldType.number),
+      FieldSpec('commercial_weight', context.tr('rfx.cw'), type: FieldType.number),
+      FieldSpec('is_confidential', context.tr('rfx.confidential'), type: FieldType.select, initial: 'false', options: [('false', context.tr('rfx.no')), ('true', context.tr('rfx.yes'))]),
+      FieldSpec('item_description', context.tr('rfx.item_desc'), maxLength: 500),
+      FieldSpec('item_quantity', context.tr('rfx.item_qty'), type: FieldType.number),
+      FieldSpec('item_uom', context.tr('rfx.item_uom'), maxLength: 30),
     ]);
     if (v == null || !mounted) return;
     try {
-      final r = await _api.post('/rfqs', v) as Map;
+      final r = await _api.post('/rfqs', rfxCreateBody(v)) as Map;
       if (mounted) context.go('/rfqs/${r['id']}');
     } catch (e) {
       if (mounted) showSnack(context, context.errorText(e), error: true);
@@ -79,6 +90,19 @@ class _RfqListScreenState extends State<RfqListScreen> {
             if (manage) FilledButton.icon(key: const Key('rfq-create'), onPressed: _create, icon: const Icon(Icons.add), label: Text(context.tr('rfq.create'))),
           ],
         ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, children: [
+          for (final k in const [null, 'RFI', 'RFQ', 'RFP'])
+            ChoiceChip(
+              key: Key('rfx-kind-${k ?? 'ALL'}'),
+              label: Text(k ?? context.tr('rfx.all')),
+              selected: _kind == k,
+              onSelected: (_) {
+                setState(() => _kind = k);
+                _load();
+              },
+            ),
+        ]),
         const SizedBox(height: 12),
         if (_items!.isEmpty) Text(context.tr('common.empty')),
         for (final r in _items!)
@@ -87,7 +111,7 @@ class _RfqListScreenState extends State<RfqListScreen> {
             child: ListTile(
               key: Key('rfq-${r['code']}'),
               title: Text('${r['code']} · ${r['title']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text('${r['kind']} · ${r['pr_code']} · ${context.tr('rfq.counts', {'i': r['invited_count'] ?? 0, 'q': r['quote_count'] ?? 0})}'),
+              subtitle: Text('${r['kind']} · ${r['pr_code'] ?? context.tr('rfx.standalone_tag')} · ${context.tr('rfq.counts', {'i': r['invited_count'] ?? 0, 'q': r['quote_count'] ?? 0})}'),
               trailing: Tag(context.label(r['status'] as String), status: r['status'] == 'AWARDED' ? 'ACTIVE' : (r['status'] == 'CANCELLED' ? 'CANCELLED' : 'ON_HOLD')),
               onTap: () => context.go('/rfqs/${r['id']}'),
             ),
@@ -156,23 +180,71 @@ class _RfqDetailScreenState extends State<RfqDetailScreen> {
       FieldSpec('vat_rate', context.tr('rfq.vat'), type: FieldType.number, initial: '10'),
       FieldSpec('delivery_days', context.tr('rfq.delivery_days'), type: FieldType.number),
       FieldSpec('payment_terms', context.tr('rfq.payment_terms')),
+      FieldSpec('other_costs', context.tr('rfx.other_costs'), type: FieldType.money),
+      FieldSpec('quote_ref', context.tr('rfx.quote_ref'), maxLength: 100),
       for (final it in items) FieldSpec('p_${it['id']}', '${it['line_no']}. ${it['description']} (${it['quantity']} ${it['uom']})', type: FieldType.money, required: true),
     ]);
     if (v == null) return;
-    await _run(() => _api.post('/rfqs/${widget.id}/quotes', {
-      'vendor_id': v['vendor_id'],
-      if (v['vat_rate'] != null) 'vat_rate': v['vat_rate'],
-      if (v['delivery_days'] != null) 'delivery_days': int.tryParse(v['delivery_days']!),
-      if (v['payment_terms'] != null) 'payment_terms': v['payment_terms'],
-      'lines': [for (final it in items) {'rfq_item_id': it['id'], 'unit_price': v['p_${it['id']}']}],
-    }), ok: 'rfq.quote_saved');
+    await _run(() => _api.post('/rfqs/${widget.id}/quotes', {'vendor_id': v['vendor_id'], ..._quoteBody(v, items)}), ok: 'rfq.quote_saved');
+  }
+
+  Map<String, dynamic> _quoteBody(Map<String, String> v, List<Map> items) => {
+    if (v['vat_rate'] != null) 'vat_rate': v['vat_rate'],
+    if (v['delivery_days'] != null) 'delivery_days': int.tryParse(v['delivery_days']!),
+    if (v['payment_terms'] != null) 'payment_terms': v['payment_terms'],
+    if (v['other_costs'] != null) 'other_costs': v['other_costs'],
+    if (v['quote_ref'] != null) 'quote_ref': v['quote_ref'],
+    'lines': [for (final it in items) {'rfq_item_id': it['id'], 'unit_price': v['p_${it['id']}']}],
+  };
+
+  /// Phiên bản báo giá mới: REVISED khi đang phát hành, NEGOTIATED sau khi đóng.
+  Future<void> _revise(String kind) async {
+    final items = (_r!['items'] as List).cast<Map>();
+    final quoted = (_r!['invitations'] as List).cast<Map>().where((i) => i['current_quote_id'] != null).toList();
+    final v = await showFormDialog(context, title: context.tr(kind == 'NEGOTIATED' ? 'rfx.negotiate' : 'rfx.revise'), note: context.tr('rfx.revision_note'), fields: [
+      FieldSpec('quote_id', context.tr('rfq.vendor'), type: FieldType.select, required: true,
+          options: [for (final i in quoted) ('${i['current_quote_id']}', '${i['vendor_code']} · ${i['vendor_name']} · ${context.tr('rfx.revision', {'n': i['revisions'] ?? 1})}')]),
+      FieldSpec('vat_rate', context.tr('rfq.vat'), type: FieldType.number, initial: '10'),
+      FieldSpec('other_costs', context.tr('rfx.other_costs'), type: FieldType.money),
+      FieldSpec('quote_ref', context.tr('rfx.quote_ref'), maxLength: 100),
+      for (final it in items) FieldSpec('p_${it['id']}', '${it['line_no']}. ${it['description']} (${it['quantity']} ${it['uom']})', type: FieldType.money, required: true),
+    ]);
+    if (v == null) return;
+    await _run(() => _api.post('/rfqs/${widget.id}/quotes/${v['quote_id']}/revisions', {'kind': kind, ..._quoteBody(v, items)}), ok: 'rfq.quote_saved');
+  }
+
+  Future<void> _score() async {
+    final quoted = (_r!['invitations'] as List).cast<Map>().where((i) => i['current_quote_id'] != null).toList();
+    final v = await showFormDialog(context, title: context.tr('rfx.score'), fields: [
+      FieldSpec('vendor_id', context.tr('rfq.vendor'), type: FieldType.select, required: true, options: [for (final i in quoted) ('${i['vendor_id']}', '${i['vendor_code']} · ${i['vendor_name']}')]),
+      FieldSpec('technical_score', context.tr('rfx.score_value'), type: FieldType.number, required: true),
+      FieldSpec('note', context.tr('rfx.note'), type: FieldType.multiline, maxLength: 2000),
+    ]);
+    if (v == null) return;
+    await _run(() => _api.put('/rfqs/${widget.id}/evaluations/${v['vendor_id']}', {'technical_score': v['technical_score'], if (v['note'] != null) 'note': v['note']}));
+  }
+
+  Future<void> _linkPr() async {
+    List<Map> prs;
+    try {
+      prs = ((await _api.get('/prs', query: {'page_size': '100'}) as Map)['items'] as List).cast<Map>().where((p) => !['CLOSED', 'CANCELLED'].contains(p['status'])).toList();
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+      return;
+    }
+    if (!mounted) return;
+    final v = await showFormDialog(context, title: context.tr('rfx.link_pr'), fields: [
+      FieldSpec('pr_id', context.tr('rfq.pr'), type: FieldType.select, required: true, options: [for (final p in prs) ('${p['id']}', '${p['code']} · ${p['title']}')]),
+    ]);
+    if (v == null) return;
+    await _run(() => _api.post('/rfqs/${widget.id}/link-pr', {'pr_id': v['pr_id'], 'version': _r!['version']}), ok: 'rfx.linked');
   }
 
   Future<void> _award() async {
     final cmp = (_r!['comparison'] as Map).cast<String, dynamic>();
     final quotes = (cmp['quotes'] as List).cast<Map>();
-    final v = await showFormDialog(context, title: context.tr('rfq.award'), note: context.tr('rfq.award_note'), fields: [
-      FieldSpec('vendor_id', context.tr('rfq.vendor'), type: FieldType.select, required: true, initial: '${cmp['lowest_vendor_id']}', options: [for (final q in quotes) ('${q['vendor_id']}', '${q['vendor_code']} · ${q['vendor_name']}')]),
+    final v = await showFormDialog(context, title: context.tr('rfq.award'), note: context.tr('rfx.award_note'), fields: [
+      FieldSpec('vendor_id', context.tr('rfq.vendor'), type: FieldType.select, required: true, initial: '${cmp['recommended_vendor_id'] ?? cmp['lowest_vendor_id']}', options: [for (final q in quotes) ('${q['vendor_id']}', '${q['vendor_code']} · ${q['vendor_name']}')]),
       FieldSpec('reason', context.tr('common.reason'), type: FieldType.multiline, maxLength: 2000),
     ]);
     if (v == null) return;
@@ -216,6 +288,11 @@ class _RfqDetailScreenState extends State<RfqDetailScreen> {
     final quotes = (cmp['quotes'] as List).cast<Map>();
     final items = (cmp['items'] as List).cast<Map>();
     final cur = r['currency'] as String;
+    final weighted = r['evaluation_method'] == 'WEIGHTED';
+    final ev = (cmp['evaluation'] as Map?)?.cast<String, dynamic>();
+    final evRows = ((ev?['rows'] as List?) ?? const []).cast<Map>();
+    final savings = (r['savings'] as Map?)?.cast<String, dynamic>();
+    String vendorName(Object? id) => quotes.where((q) => q['vendor_id'] == id).map((q) => '${q['vendor_code']} · ${q['vendor_name']}').firstOrNull ?? '$id';
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -226,15 +303,27 @@ class _RfqDetailScreenState extends State<RfqDetailScreen> {
         ]),
         Padding(
           padding: const EdgeInsets.fromLTRB(48, 4, 0, 12),
-          child: Text('${r['kind']} · ${r['pr_code']} · ${r['pr_title']}${r['due_date'] != null ? ' · ${context.tr('rfq.due_date')}: ${formatDate('${r['due_date']}')}' : ''}'),
+          child: Text([
+            '${r['kind']}',
+            r['pr_code'] != null ? '${r['pr_code']} · ${r['pr_title']}' : context.tr('rfx.standalone_tag'),
+            if (r['due_date'] != null) '${context.tr('rfq.due_date')}: ${formatDate('${r['due_date']}')}',
+            if (r['clarification_deadline'] != null) '${context.tr('rfx.clarification_deadline')}: ${formatDate('${r['clarification_deadline']}')}',
+            context.tr('rfx.method.${r['evaluation_method'] ?? 'LOWEST_PRICE'}'),
+            if (r['is_confidential'] == true) context.tr('rfx.confidential'),
+          ].join(' · ')),
         ),
+        if (r['kind'] == 'RFI') Padding(padding: const EdgeInsets.fromLTRB(48, 0, 0, 12), child: Text(context.tr('rfx.rfi_note'))),
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (manage && ['DRAFT', 'ISSUED'].contains(status)) OutlinedButton.icon(key: const Key('rfq-invite'), onPressed: _invite, icon: const Icon(Icons.person_add_alt, size: 18), label: Text(context.tr('rfq.invite'))),
           if (manage && status == 'DRAFT') FilledButton(key: const Key('rfq-issue'), onPressed: () => _run(() => _api.post('/rfqs/${widget.id}/issue')), child: Text(context.tr('rfq.issue'))),
           if (manage && status == 'ISSUED') OutlinedButton.icon(key: const Key('rfq-quote'), onPressed: _addQuote, icon: const Icon(Icons.request_quote_outlined, size: 18), label: Text(context.tr('rfq.quote_add'))),
+          if (manage && status == 'ISSUED' && quotes.isNotEmpty) OutlinedButton(key: const Key('rfx-revise'), onPressed: () => _revise('REVISED'), child: Text(context.tr('rfx.revise'))),
+          if (manage && status == 'CLOSED' && r['kind'] != 'RFI' && quotes.isNotEmpty) OutlinedButton(key: const Key('rfx-negotiate'), onPressed: () => _revise('NEGOTIATED'), child: Text(context.tr('rfx.negotiate'))),
+          if (manage && weighted && ['ISSUED', 'CLOSED'].contains(status) && quotes.isNotEmpty) OutlinedButton(key: const Key('rfx-score'), onPressed: _score, child: Text(context.tr('rfx.score'))),
+          if (manage && r['pr_id'] == null && status != 'CANCELLED') OutlinedButton.icon(key: const Key('rfx-link-pr'), onPressed: _linkPr, icon: const Icon(Icons.link, size: 18), label: Text(context.tr('rfx.link_pr'))),
           if (manage && status == 'ISSUED') FilledButton(key: const Key('rfq-close'), onPressed: () => _run(() => _api.post('/rfqs/${widget.id}/close')), child: Text(context.tr('rfq.close'))),
           if (canAward && status == 'CLOSED') FilledButton(key: const Key('rfq-award'), onPressed: _award, child: Text(context.tr('rfq.award'))),
-          if (status == 'AWARDED' && manage) FilledButton(key: const Key('rfq-ttms'), onPressed: _toTtms, child: Text(context.tr('rfq.to_ttms'))),
+          if (status == 'AWARDED' && manage && r['pr_id'] != null) FilledButton(key: const Key('rfq-ttms'), onPressed: _toTtms, child: Text(context.tr('rfq.to_ttms'))),
           if (manage && !['AWARDED', 'CANCELLED'].contains(status)) TextButton(onPressed: _cancel, child: Text(context.tr('rfq.cancel'))),
         ]),
         const SizedBox(height: 12),
@@ -290,7 +379,73 @@ class _RfqDetailScreenState extends State<RfqDetailScreen> {
                   ),
                 ]),
         ),
+        if (evRows.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: SectionCard(
+              key: const Key('rfx-evaluation'),
+              title: context.tr('rfx.evaluation', {'method': context.tr('rfx.method.${ev!['method']}')}),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (ev['complete'] != true) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(context.tr('rfx.eval_incomplete'), style: TextStyle(color: Theme.of(context).colorScheme.error))),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: DataTable(columnSpacing: 20, columns: [
+                    DataColumn(label: Text(context.tr('rfq.rank'))),
+                    DataColumn(label: Text(context.tr('rfq.vendor'))),
+                    DataColumn(label: Text(context.tr('rfx.tco')), numeric: true),
+                    DataColumn(label: Text(context.tr('rfx.commercial')), numeric: true),
+                    if (weighted) DataColumn(label: Text('${context.tr('rfx.technical')} (${ev['technical_weight']}%)'), numeric: true),
+                    if (weighted) DataColumn(label: Text(context.tr('rfx.weighted')), numeric: true),
+                  ], rows: [
+                    for (final e in evRows)
+                      DataRow(cells: [
+                        DataCell(Text('#${e['rank']}${ev['complete'] == true && e['rank'] == 1 ? ' · ${context.tr('rfx.recommended')}' : ''}')),
+                        DataCell(Text(vendorName(e['vendor_id']))),
+                        DataCell(Text(formatMoney('${e['tco']}', cur, lang))),
+                        DataCell(Text('${e['commercial_score']}')),
+                        if (weighted) DataCell(Text('${e['technical_score'] ?? '—'}')),
+                        if (weighted) DataCell(Text('${e['weighted_score'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                      ]),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        if (savings != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: SectionCard(
+              key: const Key('rfx-savings'),
+              title: context.tr('savings.title'),
+              child: Wrap(spacing: 24, runSpacing: 8, children: [
+                for (final (k, f) in const [('savings.initial', 'initial_quote'), ('savings.final', 'final_price'), ('savings.negotiated', 'negotiated_savings'), ('savings.avoidance', 'cost_avoidance')])
+                  Text('${context.tr(k)}: ${formatMoney('${savings[f]}', cur, lang)}${f == 'negotiated_savings' ? ' (${savings['negotiated_savings_pct']}%)' : f == 'cost_avoidance' ? ' (${savings['cost_avoidance_pct']}%)' : ''}'),
+                if (savings['budget_variance'] != null) Text('${context.tr('savings.budget_variance')}: ${formatMoney('${savings['budget_variance']}', 'VND', lang)}'),
+              ]),
+            ),
+          ),
       ],
     );
   }
+}
+
+/// Thân yêu cầu tạo RFx từ giá trị hộp thoại: RFx độc lập gửi hạng mục đầu tiên; LOWEST_PRICE không gửi trọng số.
+Map<String, dynamic> rfxCreateBody(Map<String, String> v) {
+  final standalone = (v['pr_id'] ?? '').isEmpty;
+  final weighted = v['evaluation_method'] == 'WEIGHTED';
+  return {
+    if (!standalone) 'pr_id': v['pr_id'],
+    'kind': v['kind'] ?? 'RFQ',
+    'title': v['title'],
+    if (v['due_date'] != null) 'due_date': v['due_date'],
+    if (v['clarification_deadline'] != null) 'clarification_deadline': v['clarification_deadline'],
+    'evaluation_method': v['evaluation_method'] ?? 'LOWEST_PRICE',
+    if (weighted && v['technical_weight'] != null) 'technical_weight': v['technical_weight'],
+    if (weighted && v['commercial_weight'] != null) 'commercial_weight': v['commercial_weight'],
+    'is_confidential': v['is_confidential'] == 'true',
+    if (standalone && v['item_description'] != null)
+      'items': [
+        {'description': v['item_description'], 'quantity': v['item_quantity'] ?? '1', 'uom': v['item_uom'] ?? 'gói'},
+      ],
+  };
 }
