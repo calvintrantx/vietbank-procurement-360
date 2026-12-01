@@ -10,6 +10,7 @@ import '../core/format.dart';
 import '../core/i18n.dart';
 import '../widgets/common.dart';
 import '../widgets/field_set_editor.dart';
+import '../widgets/form_preview.dart';
 import '../widgets/forms.dart';
 
 /// Administration Studio (Phase B): danh sách cấu hình, vòng đời phiên bản Maker › Checker › Approver,
@@ -576,6 +577,7 @@ class _StudioVersionScreenState extends State<StudioVersionScreen> {
     final buttons = <Widget>[
       if (status == 'DRAFT' && user.can('config.design')) FilledButton.icon(key: const Key('studio-edit'), onPressed: _edit, icon: const Icon(Icons.edit_outlined), label: Text(context.tr('studio.edit'))),
       if (status == 'DRAFT' && user.can('config.design') && v['kind'] == 'CUSTOM_FIELD_SET') OutlinedButton.icon(key: const Key('studio-edit-json'), onPressed: _editJson, icon: const Icon(Icons.data_object), label: Text(context.tr('studio.edit_json'))),
+      if (v['kind'] == 'CUSTOM_FIELD_SET' && v['payload'] is Map) OutlinedButton.icon(key: const Key('studio-preview-role'), onPressed: () => previewFieldSet(context, (v['payload'] as Map).cast<String, dynamic>()), icon: const Icon(Icons.visibility_outlined), label: Text(context.tr('studio.preview_role'))),
       OutlinedButton.icon(key: const Key('studio-validate'), onPressed: _validate, icon: const Icon(Icons.fact_check_outlined), label: Text(context.tr('studio.validate'))),
       OutlinedButton.icon(key: const Key('studio-test'), onPressed: _test, icon: const Icon(Icons.science_outlined), label: Text(context.tr('studio.test'))),
       OutlinedButton.icon(key: const Key('studio-diff'), onPressed: _loadDiff, icon: const Icon(Icons.compare_arrows), label: Text(context.tr('studio.diff'))),

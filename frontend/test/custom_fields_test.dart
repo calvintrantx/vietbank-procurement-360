@@ -158,6 +158,50 @@ void main() {
     expect(find.widgetWithText(TextFormField, 'CC-03'), findsOneWidget);
   });
 
+  Map<String, dynamic> grouped() => {
+    'entity': 'pr', 'id': 'p1', 'version': 1,
+    'groups': [{'key': 'commercial', 'label_vi': 'Thương mại'}, {'key': 'finance', 'label_vi': 'Tài chính', 'collapsed': true}],
+    'fields': [
+      {'key': 'note', 'label_vi': 'Ghi chú', 'type': 'TEXT', 'editable': true, 'order': 5},
+      {'key': 'cost_center', 'label_vi': 'Trung tâm chi phí', 'type': 'TEXT', 'group': 'commercial', 'width': 'half', 'editable': true, 'order': 10},
+      {'key': 'channel_code', 'label_vi': 'Mã kênh', 'type': 'TEXT', 'group': 'commercial', 'width': 'half', 'editable': true, 'order': 20},
+      {'key': 'budget_code', 'label_vi': 'Mã ngân sách', 'type': 'TEXT', 'group': 'finance', 'editable': true, 'order': 30},
+    ],
+    'data': {'note': 'N1', 'cost_center': 'CC-01', 'channel_code': 'K-02', 'budget_code': 'B-03'},
+  };
+
+  testWidgets('Layout: fields are shown by group; half-width fields share a row; collapsed group opens on tap', (tester) async {
+    final f = Fake({'GET $path': (_) => grouped()});
+    await pump(tester, stateFor(f), const CustomFieldsPanel(entity: 'pr', entityId: 'p1'));
+    expect(find.text('Thương mại'), findsOneWidget);
+    expect(find.text('Tài chính'), findsOneWidget);
+    // trường không thuộc nhóm đứng trước các nhóm
+    expect(tester.getTopLeft(find.text('N1')).dy, lessThan(tester.getTopLeft(find.text('Thương mại')).dy));
+    final a = tester.getTopLeft(find.byKey(const Key('cf-value-cost_center')));
+    final b = tester.getTopLeft(find.byKey(const Key('cf-value-channel_code')));
+    expect(a.dy, b.dy);
+    expect(b.dx, greaterThan(a.dx));
+    // nhóm thu gọn: chưa hiện giá trị cho đến khi mở
+    expect(find.text('B-03'), findsNothing);
+    await tester.tap(find.text('Tài chính'));
+    await tester.pumpAndSettle();
+    expect(find.text('B-03'), findsOneWidget);
+  });
+
+  testWidgets('Layout: the edit dialog uses the same groups', (tester) async {
+    final f = Fake({'GET $path': (_) => grouped()});
+    await pump(tester, stateFor(f), const CustomFieldsPanel(entity: 'pr', entityId: 'p1'));
+    await tester.tap(find.byKey(const Key('cf-edit')));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    expect(find.descendant(of: dialog, matching: find.byKey(const Key('cf-group-commercial'))), findsOneWidget);
+    expect(find.descendant(of: dialog, matching: find.byKey(const Key('cf-group-finance'))), findsOneWidget);
+    expect(find.byKey(const Key('cf-input-budget_code')), findsOneWidget);
+    final a = tester.getTopLeft(find.byKey(const Key('cf-input-cost_center')));
+    final b = tester.getTopLeft(find.byKey(const Key('cf-input-channel_code')));
+    expect(a.dy, b.dy);
+  });
+
   group('Field set editor', () {
     Future<Map<String, dynamic>?> open(WidgetTester tester, Map<String, dynamic> payload, Future<void> Function() act) async {
       Map<String, dynamic>? result;
@@ -187,6 +231,8 @@ void main() {
         await tester.tap(find.text('Danh sách chọn').last);
         await tester.pumpAndSettle();
         await tester.enterText(find.byKey(const Key('fse-options-1')), 'NEW=Mua mới\nURGENT=Khẩn cấp');
+        await tester.ensureVisible(find.byKey(const Key('fse-required-1')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('fse-required-1')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('fse-save')));
@@ -245,6 +291,81 @@ void main() {
       expect(fields[0]['key'], 'total');
       expect(fields[0]['formula'], 'ROUND(qty * 2, 0)');
       expect(fields[0].containsKey('required'), isFalse);
+    });
+
+    testWidgets('groups and width: assign a field to a declared group, half width; payload carries groups', (tester) async {
+      final r = await open(tester, base, () async {
+        await tester.enterText(find.byKey(const Key('fse-groups')), 'commercial=Thương mại\nfinance=Tài chính');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('fse-group-0')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Thương mại').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('fse-width-0')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Nửa hàng').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('fse-save')));
+        await tester.pumpAndSettle();
+      });
+      expect(r!['groups'], [{'key': 'commercial', 'label_vi': 'Thương mại'}, {'key': 'finance', 'label_vi': 'Tài chính'}]);
+      final f0 = (r['fields'] as List).first as Map;
+      expect(f0['group'], 'commercial');
+      expect(f0['width'], 'half');
+      expect(f0['view_permission'], 'pr.read');
+    });
+
+    testWidgets('groups: invalid group key blocks save; removing a group clears it from fields; legacy group keys are offered', (tester) async {
+      final legacy = {
+        'entity': 'pr',
+        'fields': [
+          {'key': 'cost_center', 'label_vi': 'Trung tâm chi phí', 'type': 'TEXT', 'group': 'commercial'},
+        ],
+      };
+      final r = await open(tester, legacy, () async {
+        // bộ trường cũ chưa khai báo groups: lấy từ group của trường
+        expect(find.widgetWithText(TextFormField, 'commercial=commercial'), findsOneWidget);
+        await tester.enterText(find.byKey(const Key('fse-groups')), 'Bad Key=X');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('fse-save')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Mã nhóm: chữ thường'), findsOneWidget);
+        await tester.enterText(find.byKey(const Key('fse-groups')), '');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('fse-save')));
+        await tester.pumpAndSettle();
+      });
+      expect(r!.containsKey('groups'), isFalse);
+      expect(((r['fields'] as List).first as Map).containsKey('group'), isFalse);
+    });
+
+    testWidgets('drag handle reorders fields', (tester) async {
+      final two = {
+        'entity': 'pr',
+        'fields': [
+          {'key': 'first_field', 'label_vi': 'Một', 'type': 'TEXT'},
+          {'key': 'second_field', 'label_vi': 'Hai', 'type': 'TEXT'},
+        ],
+      };
+      final r = await open(tester, two, () async {
+        final handle = find.byKey(const Key('fse-drag-0'));
+        final card1 = tester.getRect(find.byKey(const Key('fse-key-1')));
+        final g = await tester.startGesture(tester.getCenter(handle));
+        await tester.pump(const Duration(milliseconds: 50));
+        final dy = card1.bottom - tester.getCenter(handle).dy + 120;
+        for (var k = 0; k < 10; k++) {
+          await g.moveBy(Offset(0, dy / 10));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await tester.pump(const Duration(milliseconds: 300));
+        await g.up();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('fse-save')));
+        await tester.pumpAndSettle();
+      });
+      final keys = (r!['fields'] as List).map((f) => (f as Map)['key']).toList();
+      expect(keys, ['second_field', 'first_field']);
+      expect((r['fields'] as List).map((f) => (f as Map)['order']).toList(), [10, 20]);
     });
   });
 }
