@@ -65,3 +65,19 @@ Widget test bao phủ: khối ẩn khi không có bộ trường / ngoài phạm
 Luồng E2E: admin tạo bộ trường cho PR › trình; manager kiểm tra đạt; director phê duyệt (hiệu lực ngay); manager mở chi tiết một PR trong phạm vi, thấy khối "Thông tin bổ sung", mở hộp thoại (trường công thức ghi "Hệ thống tự tính khi lưu"), nhập trung tâm chi phí và số lượng 21, lưu (PUT 200); khối hiện giá trị mới và 42 do server tính; API xác nhận dữ liệu, công thức và version tăng 0 › 1; không có lỗi JavaScript. Ảnh: `docs/screenshots/dynamic-form-pr-detail.png`, `docs/screenshots/dynamic-form-edit.png`.
 
 Chưa kiểm thử: hộp thoại Task trên trình duyệt (chỉ có widget test chung của khối), giao diện tiếng Anh / màn hình hẹp, các loại DATE / MULTI_SELECT trên trình duyệt.
+
+## 7. Bố cục form, nhóm trường, kéo-thả, xem trước theo vai trò, chạy ngày 01/12/2026 (nhánh `feature/studio-form-layout`)
+
+| Loại kiểm thử | Số ca | Kết quả |
+|---|:-:|---|
+| Backend `tsc` + `npx vitest run` (sau khi gộp main 1a9226f) | 328 (32 file) | **328/328 đạt**; mới: 2 unit (`config-kinds.test.ts`: nhóm / độ rộng, `previewForm`), 1 API (`config-studio.test.ts`: xem trước theo vai trò) |
+| `flutter analyze` | — | **0 lỗi** |
+| Flutter widget test (sau khi gộp main) | 67 | **67/67 đạt**; mới: 5 ở `custom_fields_test.dart` (nhóm, nửa hàng cùng hàng, nhóm thu gọn, hộp thoại theo nhóm, khai báo nhóm, mã nhóm sai, kéo-thả), 1 ở `studio_test.dart` (xem trước theo vai trò) |
+| E2E `e2e/form-layout.mjs` (Flutter Web release + API + PostgreSQL thật) | 19 bước | **19/19 đạt** (lần chạy cuối; các lần trước lỗi do kịch bản: chưa cuộn tới khối, dùng sai bộ trường để đối chiếu, đo vị trí qua semantics) |
+| E2E `e2e/dynamic-form.mjs` chạy lại | 15 bước | **15/15 đạt** (sửa kịch bản: dùng giá trị mới mỗi lần, vì không đổi dữ liệu thì form không gửi PUT) |
+
+Luồng E2E bố cục: phát hành bộ trường có 2 nhóm (1 nhóm thu gọn), 2 trường nửa hàng, 1 trường cần `pr.view_financial` / `pr.approve` qua 3 người; API xem trước cho PURCHASER / DIRECTOR / GUEST (DIRECTOR thấy và sửa được trường tài chính, GUEST không thấy; buyer gọi API bị 403); manager mở chi tiết PR thấy 2 nhóm, nhóm thu gọn chỉ hiện trường khi mở; admin mở Studio › Xem trước theo vai trò › chọn GUEST, số trường hiện / sửa được / ẩn khớp API. Ảnh: `docs/screenshots/form-layout-pr-detail.png`, `docs/screenshots/form-layout-preview.png`.
+
+Phát hiện khi làm: bản xem trước ban đầu chỉ xét quyền của từng trường, nên GUEST hiện "sửa được" dù không có quyền cập nhật PR. Đã sửa: xét thêm `<đối tượng>.read` / `.update` và hiện phạm vi.
+
+Chưa kiểm thử: vị trí nửa hàng trên trình duyệt (chỉ có widget test + ảnh), kéo-thả trên trình duyệt thật (chỉ widget test), giao diện tiếng Anh, mobile.

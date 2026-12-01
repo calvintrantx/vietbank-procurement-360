@@ -4,6 +4,13 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Bố cục form, nhóm trường, kéo-thả, xem trước theo vai trò (01/12, nhánh `feature/studio-form-layout`)
+- Bộ Custom Field có thêm **nhóm trường** (`groups`: mã, nhãn vi/en, thu gọn mặc định) và **độ rộng** từng trường (`width`: cả hàng / nửa hàng). Server kiểm tra: mã nhóm hợp lệ, không trùng, có nhãn; trường chỉ gán vào nhóm đã khai báo. Bộ trường cũ chưa khai báo nhóm vẫn hợp lệ.
+- Khối Thông tin bổ sung (PR/Task) và hộp thoại nhập hiển thị theo nhóm; trường nửa hàng đứng cạnh nhau trên màn hình rộng, tự xuống hàng trên màn hình hẹp; nhóm thu gọn mở khi bấm.
+- Trình soạn bộ trường: khai báo nhóm (mỗi dòng `ma_nhom=Tên nhóm`), chọn nhóm và độ rộng cho từng trường, **kéo-thả** để đổi thứ tự (vẫn giữ nút lên / xuống). Bộ trường cũ có `group` nhưng chưa khai báo được tự gợi ý nhóm.
+- **Xem trước form theo vai trò** trong Studio (API mới `GET /config/form-preview/roles`, `POST /config/form-preview`, quyền `config.read`): chọn vai trò, xem trường nào hiện / sửa được / bị ẩn, tính theo quyền hiện hành của vai trò trong DB, gồm cả quyền đọc / cập nhật hồ sơ PR, Task và phạm vi. Không đọc dữ liệu nghiệp vụ.
+- Test: backend **328/328** (thêm 2 unit test, 1 API test), Flutter **67/67** (thêm 6 test), E2E mới `e2e/form-layout.mjs` **19/19**, E2E `e2e/dynamic-form.mjs` chạy lại **15/15**. Vị trí nửa hàng chỉ kiểm bằng widget test và ảnh chụp (không đo được qua semantics của Flutter Web).
+
 ### AI Copilot vòng 2 (28/11, nhánh `feature/ai-copilot-2`)
 - Adapter **AWS Bedrock** (Converse API, khoá API Bedrock) và **Google Vertex AI** (JSON service account trong `AI_*`, ký JWT lấy token, cache). Migration 031 mở rộng loại provider. Chỉ test hợp đồng cục bộ.
 - **Giai đoạn 5, khung đánh giá**: migration 032 (`ai_eval_cases`, `ai_eval_runs`, `ai_eval_results`), chạy nền qua Gateway với quyền người chạy, chấm theo nguồn KB / từ khoá / cụm từ cấm, câu số liệu Bỏ qua khi chưa có LLM, chỉ người chạy thấy câu trả lời. Bộ 16 câu khởi tạo (origin STARTER). Tab **Đánh giá** trong Quản trị AI.

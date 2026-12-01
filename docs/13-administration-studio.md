@@ -79,7 +79,9 @@ stateDiagram-v2
 | POST | `/versions/:id/rollback` | config.approve | Quay về phiên bản cũ (lý do) |
 | GET | `/export?kind=` · POST `/import` | config.design | Xuất / nhập cấu hình |
 | GET | `/fields/:entity` | master.read | Form động: trường hiệu lực, đã lọc theo quyền xem, cờ `editable` |
-| GET · PUT | `/custom-data/:entity/:id` | phạm vi bản ghi | Đọc / ghi dữ liệu Custom Field (PR, Task) |
+| GET · PUT | `/custom-data/:entity/:id` | phạm vi bản ghi | Đọc / ghi dữ liệu Custom Field (PR, Task); trả kèm `groups` |
+| GET | `/form-preview/roles` | config.read | Danh sách vai trò để xem trước form |
+| POST | `/form-preview` | config.read | Xem trước bộ trường (nháp hoặc hiệu lực) theo vai trò: `visible` / `editable` từng trường, `record_access`; không đọc dữ liệu nghiệp vụ |
 | GET | `/automation/runs?status=` | config.read | Giám sát Automation, thống kê, số sự kiện chờ |
 | POST | `/automation/runs/:id/retry` | config.approve | Chạy lại run FAILED |
 | POST | `/automation/process` | config.approve | Chạy ngay một lô (bình thường do tiến trình nền) |
