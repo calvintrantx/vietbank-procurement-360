@@ -7,7 +7,7 @@ Designed by Calvin Tran.
 ## Tóm tắt
 
 - Effort còn lại: **809–1671 ngày công** (243 task). Tuần tương đối tính với giả định 2 FTE/phase; không phải deadline.
-- Critical Path: Register duyệt → DEF-002 + PR Closed → E2E luồng ghi → merge PR #3/#5 + hồi quy → backup/pentest/tải → máy chủ UAT HTTPS → bộ cài ký số → UAT → bàn giao.
+- Critical Path: Register duyệt → DEF-002 + PR Closed → E2E luồng ghi → hồi quy sau merge PR #1–#5 → backup/pentest/tải → máy chủ UAT HTTPS → bộ cài ký số → UAT → bàn giao.
 
 ## Phase
 
@@ -34,7 +34,7 @@ Designed by Calvin Tran.
 | 4 | T-EA-015 | REQ-EA-015 | Phát triển: NFR có ngưỡng đo được: Availability, Response, Latency, Concurrent Users, Throughput, Data Volume, RPO/RTO — | Blocked | 5–10 |
 | 9 | T-CP-022 | REQ-CP-022 | Kiểm thử & đóng: Approval Matrix mặc định 9 dải (biên bao gồm; DECISION_LOG D-14) cấu hình được (thêm cấp, ngưỡng tiền,  | Blocked | 3–5 |
 | 10 | T-CP-032 | REQ-CP-032 | Phát triển: Chặn yêu cầu thanh toán khi mốc chưa nghiệm thu — còn: Quy tắc nghiệp vụ còn thiếu (DEF-001 (đã sửa)) | Not Started | 1–2 |
-| 11 | T-INT-004 | REQ-MN-054 | Review và merge PR #5 (feature/menu-restructure, migration 050–069) khi đạt hồi quy và AT-MN | Not Started | 1–3 |
+| 11 | T-INT-004 | REQ-MN-054 | Review và merge PR #5 (feature/menu-restructure, migration 050–069) khi đạt hồi quy và AT-MN | Done | 1–3 |
 | 12 | T-MN-002 | REQ-MN-002 | Kiểm thử & đóng: Master Menu: 8 menu đầu đúng thứ tự (Tổng quan, Ngân sách/Kế hoạch, YCMS TTNS/PR, RFx, TTMS/PO, Gói mua | Not Started | 5–8 |
 | 13 | T-MN-013 | REQ-MN-013 | Hoàn thiện: Parent/Child PR: chia theo 10 tiêu chí; PR con đủ ~30 trường; truy xuất hai chiều; tách dữ liệu kế thừa/phát | Not Started | 5–8 |
 | 14 | T-MN-023 | REQ-MN-023 | Kiểm thử & đóng: TTMS/PO Master: TTMS và PO là một thực thể (Calvin 28/11, giữ D-01); một mục menu TTMS/PO; một PR tạo n | Not Started | 1–3 |

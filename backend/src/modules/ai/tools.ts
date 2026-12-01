@@ -3,7 +3,8 @@
  * chạy với quyền của CHÍNH người hỏi (Principal), dùng lại điều kiện phạm vi / che trường tài chính của module gốc.
  * Mỗi kết quả mang phân loại dữ liệu; Gateway quyết định có được gửi cho provider hay chỉ hiển thị cho người dùng.
  *
- * Level 1 (Read only) là mức duy nhất hiện có. Level 2 (Draft) / Level 3 (Confirmed action) thuộc Phase 4, chưa lập trình.
+ * Level 1 (Read only): các công cụ đọc bên dưới. Level 2 (Draft) / Level 3 (Confirmed action): công cụ propose_* chỉ TẠO ĐỀ XUẤT
+ * (actions.ts); người dùng phải bấm Xác nhận thì nghiệp vụ mới chạy.
  */
 import { AppError, badRequest } from '../../core/errors.js';
 import { can, prAccessCond, scopeOf, SqlParams, type Principal } from '../../core/rbac/policy.js';
@@ -11,6 +12,7 @@ import type { DbClient } from '../../db/pool.js';
 import { DATASETS } from '../analytics/datasets.js';
 import { catalog, drill, runQuery, type QFilter, type Query } from '../analytics/engine.js';
 import { flagColumns, maskPr, PR_JOINS, PR_SELECT } from '../pr/service.js';
+import { ACTIONS, createProposal } from './actions.js';
 import { searchKb } from './kb.js';
 import type { Feature } from './settings.js';
 import { fold, keywords, maxClass, type DataClass } from './text.js';
@@ -21,13 +23,17 @@ export interface Citation {
   version_no?: number; effective_from?: string; effective_to?: string | null; source?: string; as_of?: string; scope?: string | null;
   filters?: unknown; financial?: string;
 }
+export interface ActionCard {
+  type: 'action'; proposal_id: string; level: 2 | 3; action_code: string; title: string; payload: Record<string, unknown>; status: string; expires_at: string;
+  withheld_from_ai?: boolean;
+}
 export interface Card {
   type: 'table'; title: string; columns: { key: string; label: string; unit?: string; masked?: boolean }[]; rows: Record<string, unknown>[];
   source: string; as_of: string; scope: string | null; filters: unknown; financial?: string; truncated?: boolean; withheld_from_ai?: boolean;
   links?: { label: string; route: string }[];
 }
-export interface ToolOutput { content: unknown; classification: DataClass; citations: Citation[]; card?: Card; links?: { label: string; route: string }[] }
-export interface ToolCtx { c: DbClient; p: Principal; lang: 'vi' | 'en'; module: string | null }
+export interface ToolOutput { content: unknown; classification: DataClass; citations: Citation[]; card?: Card | ActionCard; links?: { label: string; route: string }[] }
+export interface ToolCtx { c: DbClient; p: Principal; lang: 'vi' | 'en'; module: string | null; pool?: import('pg').Pool }
 export interface ToolDef {
   name: string; feature: Feature; level: 1 | 2 | 3; description: string; parameters: Record<string, unknown>;
   /** Quyền nghiệp vụ tối thiểu (ngoài ai.use) để công cụ được đề xuất cho LLM. */
@@ -272,6 +278,23 @@ export const TOOLS: ToolDef[] = [
     },
   },
 ];
+
+// ---------------- Level 2 / 3: công cụ đề xuất (không tự thực hiện) ----------------
+for (const a of ACTIONS) {
+  TOOLS.push({
+    name: a.tool, feature: a.feature, level: a.level, description: a.description, parameters: a.parameters, requires: a.requires,
+    run: async ({ c, p, pool }, args) => {
+      if (!pool) throw badRequest('ACTION_NOT_AVAILABLE', 'Action proposals need a database pool');
+      const pr = await createProposal(pool, p, a, args);
+      const card: ActionCard = { type: 'action', proposal_id: pr.id, level: a.level, action_code: a.code, title: pr.title, payload: pr.payload, status: pr.status, expires_at: pr.expires_at };
+      void c;
+      return {
+        classification: 'INTERNAL', card, citations: [],
+        content: { proposal_id: pr.id, status: 'AWAITING_USER_CONFIRMATION', note: 'Nothing has been done yet. Tell the user to review the proposal card and press Confirm or Reject.' },
+      };
+    },
+  });
+}
 
 export const toolByName = (name: string) => TOOLS.find((t) => t.name === name);
 

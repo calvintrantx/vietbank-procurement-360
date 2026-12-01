@@ -90,13 +90,13 @@ describe('AI Copilot: administration', () => {
   it('only ai.admin can change settings; unimplemented features cannot be enabled', async () => {
     const cur = await ctx.api('admin', 'GET', '/api/v1/ai/admin/settings');
     expect(cur.status).toBe(200);
-    expect(cur.body.features.find((f: any) => f.code === 'DRAFT_ACTIONS')).toMatchObject({ implemented: false, phase: 4 });
+    expect(cur.body.features.find((f: any) => f.code === 'REPORT_BUILDER')).toMatchObject({ implemented: false, phase: 2 });
     expect((await ctx.api('buyer1', 'PUT', '/api/v1/ai/admin/settings', { version: cur.body.settings.version, enabled: true })).status).toBe(403);
-    const bad = await ctx.api('admin', 'PUT', '/api/v1/ai/admin/settings', { version: cur.body.settings.version, features: { DRAFT_ACTIONS: true } });
+    const bad = await ctx.api('admin', 'PUT', '/api/v1/ai/admin/settings', { version: cur.body.settings.version, features: { REPORT_BUILDER: true } });
     expect(bad.status).toBe(422);
     expect(bad.body.error.code).toBe('FEATURE_NOT_IMPLEMENTED');
     const s = await settings({ enabled: true, features: { USER_GUIDE: true, DATA_QUERY: true } });
-    expect(s).toMatchObject({ enabled: true, features: { USER_GUIDE: true, DATA_QUERY: true, DRAFT_ACTIONS: false } });
+    expect(s).toMatchObject({ enabled: true, features: { USER_GUIDE: true, DATA_QUERY: true, DRAFT_ACTIONS: false, CONFIRMED_ACTIONS: false, REPORT_BUILDER: false } });
     const stale = await ctx.api('admin', 'PUT', '/api/v1/ai/admin/settings', { version: cur.body.settings.version, enabled: false });
     expect(stale.status).toBe(409);
   });
@@ -133,6 +133,18 @@ describe('AI Copilot: administration', () => {
     expect(sel.body.error.code).toBe('PROVIDER_NOT_APPROVED');
     const audit = await ctx.pool.query(`SELECT action FROM audit_logs WHERE entity = 'ai_provider' AND entity_id = $1 ORDER BY id`, [p.body.id]);
     expect(audit.rows.map((r) => r.action)).toEqual(['ai.provider.create', 'ai.provider.update', 'ai.provider.update', 'ai.provider.submit', 'ai.provider.reject']);
+  });
+
+  it('accepts AWS Bedrock and Google Vertex AI providers (migration 031) with the same governance', async () => {
+    const br = await ctx.api('admin', 'POST', '/api/v1/ai/admin/providers', { code: 'bedrock-sg', name: 'Bedrock Singapore', kind: 'bedrock', hosting: 'external', endpoint: 'https://bedrock-runtime.ap-southeast-1.amazonaws.com', model: 'apac.model-id:0', max_data_class: 'INTERNAL', api_key_env: 'AI_BEDROCK_KEY' });
+    expect(br.status).toBe(200);
+    expect(br.body).toMatchObject({ kind: 'bedrock', status: 'DRAFT', api_key_present: false });
+    const vx = await ctx.api('admin', 'POST', '/api/v1/ai/admin/providers', { code: 'vertex-sg', name: 'Vertex Singapore', kind: 'vertex_ai', hosting: 'external', endpoint: 'https://asia-southeast1-aiplatform.googleapis.com/v1/projects/vb-test/locations/asia-southeast1', model: 'gemini-model', max_data_class: 'INTERNAL', api_key_env: 'AI_VERTEX_SA' });
+    expect(vx.status).toBe(200);
+    expect((await ctx.api('admin', 'POST', '/api/v1/ai/admin/providers', { code: 'vx-http', name: 'xx', kind: 'vertex_ai', hosting: 'external', endpoint: 'http://asia-southeast1-aiplatform.googleapis.com/v1', model: 'm', max_data_class: 'PUBLIC' })).body.error.code).toBe('TLS_REQUIRED');
+    expect((await ctx.api('admin', 'POST', '/api/v1/ai/admin/providers', { code: 'x-kind', name: 'xx', kind: 'bedrock_v2', hosting: 'external', endpoint: 'https://a.example.com', model: 'm', max_data_class: 'PUBLIC' })).status).toBe(400);
+    const opts = await ctx.api('admin', 'GET', '/api/v1/ai/admin/settings');
+    expect(opts.body.provider_kinds).toEqual(expect.arrayContaining(['bedrock', 'vertex_ai']));
   });
 
   it('knowledge base: versioning, effective dates and maker-checker publishing', async () => {

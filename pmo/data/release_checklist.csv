@@ -2,7 +2,7 @@
 RC-01,Yêu cầu,Master Requirements Register được Calvin xác nhận,Must,In Progress,pmo/data/requirements.csv,REQ-PM-002
 RC-02,Yêu cầu,Mọi yêu cầu Mandatory đạt Verified hoặc Deferred – Approved,Must,Not Started,Dashboard Register,—
 RC-03,Chất lượng,Không còn lỗi Critical/High mở,Must,Failed,"DEF-001, DEF-002, DEF-006 (High) đang mở",risks.csv
-RC-04,Chất lượng,Backend test 100% đạt trên main,Must,Passed,232/232 trên main 836250d (chạy lại 28/11),—
+RC-04,Chất lượng,Backend test 100% đạt trên main,Must,Passed,"308/308 trên main a7ea199 (chạy lại 28/11 sau merge PR #3, #4, #5)",—
 RC-05,Chất lượng,Flutter test + analyze đạt,Must,Passed,CI 46120957173 xanh (28/11),—
 RC-06,Chất lượng,E2E trình duyệt luồng ghi chính đạt,Must,Not Started,—,RSK-001
 RC-07,Chất lượng,Coverage logic nghiệp vụ ≥ 80%,Must,In Progress,"Lines 84,76%; branches 70,05%; master 69,9%",REQ-PM-003

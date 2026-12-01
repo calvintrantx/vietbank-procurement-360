@@ -26,8 +26,9 @@ Không ghi giá vì giá thay đổi và phụ thuộc hợp đồng; cột "C�
 |---|---|---|---|---|
 | Azure OpenAI | Có (`azure_openai`) | Hợp đồng doanh nghiệp, Private Endpoint, tích hợp M365/Entra; phổ biến ở ngân hàng | Dữ liệu ra khỏi hạ tầng Vietbank; vùng dữ liệu | Vùng triển khai, điều khoản lưu log / giám sát lạm dụng, Private Link, phê duyệt chuyển dữ liệu ra nước ngoài |
 | OpenAI API | Có (`openai_compatible`) | Mô hình mới, tool calling tốt | Internet công cộng; hợp đồng doanh nghiệp riêng | Điều khoản không huấn luyện, lưu dữ liệu, vùng |
-| Anthropic Claude (API trực tiếp, hoặc qua AWS Bedrock / Google Vertex) | Có (`anthropic`; Bedrock/Vertex cần bổ sung adapter xác thực) | Tool calling tốt, ngữ cảnh dài | Như trên; Bedrock/Vertex cần adapter ký request | Như trên; nếu qua đám mây thì vùng và Private Link |
-| Google Gemini / Vertex AI | Có (`gemini`, API key). Vertex (service account) chưa có adapter | Ngữ cảnh dài, giá cạnh tranh | Như trên | Như trên |
+| Anthropic Claude (API trực tiếp, hoặc qua AWS Bedrock / Google Vertex) | Có (`anthropic`; `bedrock` qua Converse API với khoá API Bedrock; `vertex_ai` qua service account) | Tool calling tốt, ngữ cảnh dài | Như trên | Như trên; nếu qua đám mây thì vùng và Private Link |
+| Google Gemini / Vertex AI | Có (`gemini` bằng API key; `vertex_ai` bằng JSON service account trong biến `AI_*`, máy chủ ký JWT RS256 lấy access token) | Ngữ cảnh dài, giá cạnh tranh | Như trên | Như trên |
+| AWS Bedrock (nhiều họ mô hình) | Có (`bedrock`, Converse API, header Bearer khoá API Bedrock; endpoint `bedrock-runtime.<region>.amazonaws.com`) | Một hợp đồng AWS, chọn vùng, PrivateLink | Khoá API Bedrock là khoá dài hạn, cần xoay vòng; chưa hỗ trợ ký SigV4 bằng IAM role | Vùng, điều khoản dữ liệu, có cần IAM role thay khoá API |
 | Microsoft Copilot Studio | **Không** tích hợp trực tiếp | Low-code, gắn Teams | Khó kiểm soát RBAC từng bản ghi, logic nằm ngoài ứng dụng; dễ thành đường vòng quanh phân quyền | Chỉ nên dùng làm kênh hiển thị gọi API của ứng dụng, không cho truy cập DB |
 | Local / on-premise (vLLM, Ollama, TGI) | Có (`openai_compatible`, hosting `on_premise`) | Dữ liệu không rời Vietbank, cho phép mức CONFIDENTIAL | Cần GPU, vận hành, chất lượng mô hình mở thấp hơn | Phần cứng, giấy phép mô hình, đội vận hành |
 | Private cloud (mô hình chạy trong VPC thuê riêng) | Có (`private_cloud`) | Cân bằng chất lượng / kiểm soát | Chi phí cố định; hợp đồng | Như on-prem + nhà cung cấp cloud |
@@ -69,7 +70,7 @@ flowchart LR
 | Masking / DLP | `maskSensitive` (email, SĐT VN, số thẻ Luhn, ID 9–16 số, secret) khi provider dưới CONFIDENTIAL | `ai-text.test.ts` |
 | Chống prompt injection | GUARDRAILS cố định luôn nối vào prompt; nội dung tài liệu/dữ liệu đánh dấu là dữ liệu không tin cậy; phát hiện mẫu Việt/Anh, ghi cờ | `ai-text.test.ts`, `ai.test.ts` |
 | Kiểm tra đầu ra | Bỏ link ngoài, ảnh, HTML, secret; cảnh báo trích dẫn không tồn tại | `ai-text.test.ts` |
-| Không tự quyết | Chỉ có công cụ Level 1 (đọc). Level 2/3 hiển thị "chưa phát triển" và không bật được (422) | `ai.test.ts` |
+| Không tự quyết | Level 1 chỉ đọc. Level 2/3: AI chỉ gọi được công cụ `propose_*` để tạo **đề xuất**; chỉ chủ đề xuất bấm Xác nhận thì service nghiệp vụ mới chạy với quyền của họ (cùng kiểm tra phạm vi, cùng audit). Danh sách trắng: PR nháp (không số tiền, không gửi duyệt), tạo công việc cho chính mình, bình luận công việc. Không có phê duyệt, chọn NCC, ký, thanh toán, đổi quyền, gửi email, giao việc cho người khác. Hết hạn 24 giờ; tắt mức thao tác thì đề xuất cũ không chạy được | `ai-actions.test.ts`, `ai_test.dart` |
 | Maker-Checker | Duyệt provider (`master.approve_config`, khác người tạo/gửi), xuất bản KB, kích hoạt prompt đều cần người thứ hai | `ai.test.ts` |
 | Audit & lưu trữ | `writeAudit` cùng transaction cho mọi thay đổi cấu hình; `ai_requests` append-only (trigger); hội thoại hết hạn theo `retention_days`, dọn mỗi giờ | `ai.test.ts` |
 | Lõi chạy khi AI lỗi | AI tắt mặc định; lỗi trạng thái chỉ ẩn nút; E2E: tắt AI thì Dashboard vẫn chạy | `ai_test.dart`, `e2e/ai-copilot.mjs` |
@@ -81,8 +82,8 @@ flowchart LR
 | 1 | Copilot nổi, chat, lịch sử, gợi ý theo màn hình, vi/en, KB có phiên bản và hiệu lực, AI Search, điều hướng, giải thích chỉ số, Admin Console, Monitoring | **Đã làm, đã kiểm thử** (chế độ tra cứu). 19 bài KB mẫu, **cần Phòng Mua sắm duyệt nội dung** |
 | 2 | Tra cứu dữ liệu bằng ngôn ngữ tự nhiên qua Reporting Engine (có nguồn, thời điểm, phạm vi, bộ lọc) | **Công cụ đã làm và test với provider giả lập cục bộ trong test**; chưa chạy với LLM thật. AI tạo báo cáo/dashboard: chưa làm |
 | 3 | Trợ lý mua sắm, hợp đồng/thanh toán, phân tích tài liệu, Copilot quản lý | Chưa làm (phụ thuộc module Tài liệu của luồng Core và provider được duyệt) |
-| 4 | Level 2 bản nháp, Level 3 thao tác có xác nhận | Chưa làm |
-| 5 | Đánh giá chất lượng (bộ câu hỏi chuẩn), tối ưu, mở rộng | Chưa làm; cần provider thật |
+| 4 | Level 2 bản nháp, Level 3 thao tác có xác nhận | **Khung đã làm và test** (migration 033, `actions.ts`, thẻ Xác nhận / Từ chối trong Copilot). Đề xuất chỉ do LLM tạo, nên chỉ hoạt động khi có provider được duyệt; đã test với provider giả lập cục bộ trong test, chưa với LLM thật. Mặc định tắt |
+| 5 | Đánh giá chất lượng (bộ câu hỏi chuẩn), tối ưu, mở rộng | **Khung đánh giá đã làm** (migration 032, `eval.ts`, tab Đánh giá): chạy qua Gateway với quyền người chạy, chấm tự động theo nguồn KB / từ khoá / cụm từ cấm, câu hỏi số liệu ghi Bỏ qua khi chưa có LLM. Bộ 16 câu **khởi tạo** do nhóm phát triển soạn từ KB mẫu (chế độ tra cứu: 14/14 đạt, 2 bỏ qua; bộ này dễ vì soạn từ chính KB, không phản ánh chất lượng LLM). Cần bộ câu hỏi chính thức và provider thật |
 
 ## 6. Blocker và việc cần Vietbank quyết định
 
@@ -90,7 +91,8 @@ flowchart LR
 2. **Khoá API / máy chủ mô hình**: đặt vào biến môi trường `AI_*` trên máy chủ API (không nhập vào giao diện).
 3. **Đơn giá theo hợp đồng** để tính chi phí và ngân sách.
 4. **Nội dung Knowledge Base**: Phòng Mua sắm rà soát 19 bài mẫu (hiệu lực 28/11/2026) trước khi dùng thật.
-5. **Bộ câu hỏi đánh giá** (khoảng 50–100 câu có đáp án) để đo độ chính xác ở Phase 5.
+5. **Bộ câu hỏi đánh giá** (khoảng 50–100 câu có đáp án) để thay bộ khởi tạo ở tab Đánh giá; nhập trực tiếp trên giao diện.
+6. **Bật Level 2/3** (tính năng `DRAFT_ACTIONS`, `CONFIRMED_ACTIONS`, mặc định tắt) chỉ sau khi Vietbank đồng ý danh sách hành động và đã có provider được duyệt.
 
 ## 7. Căn cứ pháp lý cần Pháp chế xác minh
 
