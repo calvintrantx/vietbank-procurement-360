@@ -7,6 +7,7 @@ import '../core/app_state.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
 import 'common.dart';
+import 'form_layout.dart';
 
 /// Form động: hiển thị và nhập Custom Field (cấu hình trong Administration Studio) cho một bản ghi PR / Task.
 /// - Danh sách trường và quyền xem / sửa từng trường do server trả (đã lọc theo quyền người dùng).
@@ -54,7 +55,7 @@ class _CustomFieldsPanelState extends State<CustomFieldsPanel> {
 
   Future<void> _edit() async {
     final values = ((_data!['data'] as Map?) ?? {}).cast<String, dynamic>();
-    final saved = await showDialog<bool>(context: context, builder: (_) => _CustomFieldsDialog(fields: _fields, values: values, onSave: _put));
+    final saved = await showDialog<bool>(context: context, builder: (_) => _CustomFieldsDialog(fields: _fields, values: values, onSave: _put, groups: (_data!['groups'] as List?) ?? const []));
     if (saved == true && mounted) {
       showSnack(context, context.tr('cf.saved'));
       await _load();
@@ -102,14 +103,15 @@ class _CustomFieldsPanelState extends State<CustomFieldsPanel> {
         title: context.tr('cf.title'),
         trailing: canEdit ? TextButton.icon(key: const Key('cf-edit'), onPressed: _edit, icon: const Icon(Icons.edit_outlined, size: 18), label: Text(context.tr('common.edit'))) : null,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final f in shown)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 200, child: Text(fieldLabel(context, f), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
-                Expanded(child: Text(displayValue(context, f, values[f['key']]), key: Key('cf-value-${f['key']}'))),
-              ]),
-            ),
+          FieldSections(
+            sections: groupFields(context, (_data!['groups'] as List?) ?? const [], shown),
+            allowCollapse: true,
+            itemBuilder: (f) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(fieldLabel(context, f), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 2),
+              Text(displayValue(context, f, values[f['key']]), key: Key('cf-value-${f['key']}')),
+            ]),
+          ),
         ]),
       ),
     );
@@ -172,8 +174,9 @@ typedef SaveOutcome = ({bool saved, String? error});
 
 /// Hộp thoại nhập Custom Field. Chỉ gửi các trường sửa được và có thay đổi.
 class _CustomFieldsDialog extends StatefulWidget {
-  const _CustomFieldsDialog({required this.fields, required this.values, required this.onSave});
+  const _CustomFieldsDialog({required this.fields, required this.values, required this.onSave, this.groups = const []});
   final List<Map<String, dynamic>> fields;
+  final List groups;
   final Map<String, dynamic> values;
   final Future<SaveOutcome> Function(Map<String, dynamic> changes) onSave;
 
@@ -324,7 +327,7 @@ class _CustomFieldsDialogState extends State<_CustomFieldsDialog> {
     return AlertDialog(
       title: Text(context.tr('cf.title')),
       content: SizedBox(
-        width: 520,
+        width: 640,
         child: Form(
           key: _form,
           child: SingleChildScrollView(
@@ -334,7 +337,7 @@ class _CustomFieldsDialogState extends State<_CustomFieldsDialog> {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(_error!, key: const Key('cf-error'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ),
-              for (final f in widget.fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: _input(f)),
+              FieldSections(sections: groupFields(context, widget.groups, widget.fields), itemBuilder: _input),
             ]),
           ),
         ),

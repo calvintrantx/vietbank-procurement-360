@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  checkRecordData, dryRunAutomation, formulaOrder, simulateWorkflow, validateAutomation, validateFieldSet, validateWorkflow, workflowApplies,
+  checkRecordData, dryRunAutomation, formulaOrder, previewForm, simulateWorkflow, validateAutomation, validateFieldSet, validateWorkflow, workflowApplies,
   type FieldSetPayload, type WorkflowPayload,
 } from '../../src/modules/config/kinds.js';
 
@@ -23,6 +23,45 @@ const fieldSet: FieldSetPayload = {
 };
 
 describe('Custom Field Set validation', () => {
+  it('layout: groups must be declared, unique and labelled; width is full or half', () => {
+    const base = { entity: 'pr', fields: [{ key: 'qty', label_vi: 'Số lượng', type: 'NUMBER', group: 'commercial', width: 'half' }] };
+    expect(validateFieldSet({ ...base, groups: [{ key: 'commercial', label_vi: 'Thương mại', collapsed: false }] }).valid).toBe(true);
+    // không khai báo groups: giữ tương thích, group được hiểu là nhãn tự do
+    expect(validateFieldSet(base).valid).toBe(true);
+    const undeclared = validateFieldSet({ ...base, groups: [{ key: 'finance', label_vi: 'Tài chính' }] });
+    expect(undeclared.valid).toBe(false);
+    expect(undeclared.issues.map((i) => i.path)).toContain('fields[0].group');
+    const dup = validateFieldSet({ ...base, groups: [{ key: 'commercial', label_vi: 'A' }, { key: 'commercial', label_vi: 'B' }] });
+    expect(dup.issues.some((i) => i.path === 'groups[1].key')).toBe(true);
+    expect(validateFieldSet({ ...base, groups: [{ key: 'commercial', label_vi: ' ' }] }).valid).toBe(false);
+    expect(validateFieldSet({ ...base, groups: [{ key: 'Bad Key', label_vi: 'X' }] }).valid).toBe(false);
+    expect(validateFieldSet({ ...base, groups: 'commercial' }).valid).toBe(false);
+    const w = validateFieldSet({ entity: 'pr', fields: [{ key: 'qty', label_vi: 'Số lượng', type: 'NUMBER', width: 'third' }] });
+    expect(w.issues.map((i) => i.path)).toContain('fields[0].width');
+  });
+
+  it('previewForm: visibility and editability follow field permissions and record read / update permissions', () => {
+    const rw = { 'pr.read': 'team', 'pr.update': 'own' };
+    const p = previewForm(fieldSet, rw);
+    expect(p.record_access).toEqual({ read: true, update: true, read_scope: 'team', update_scope: 'own' });
+    const by = Object.fromEntries(p.fields.map((f) => [f.key, f]));
+    expect(by.qty).toMatchObject({ visible: true, editable: true });
+    expect(by.total).toMatchObject({ visible: true, editable: false });
+    expect(by.internal_note).toMatchObject({ visible: false, editable: false });
+    const fin = previewForm(fieldSet, { ...rw, 'pr.view_financial': 'all' });
+    expect(fin.fields.find((f) => f.key === 'internal_note')).toMatchObject({ visible: true, editable: false });
+    const all = previewForm(fieldSet, { ...rw, 'pr.view_financial': 'all', 'pr.approve': 'all' });
+    expect(all.fields.find((f) => f.key === 'internal_note')).toMatchObject({ visible: true, editable: true });
+    // không có quyền cập nhật hồ sơ: chỉ xem; không có quyền đọc hồ sơ: không thấy gì
+    expect(previewForm(fieldSet, { 'pr.read': 'all' }).fields.every((f) => !f.editable)).toBe(true);
+    expect(previewForm(fieldSet, { 'pr.update': 'all' }).fields.every((f) => !f.visible && !f.editable)).toBe(true);
+    // đối tượng chưa nhập dữ liệu (vendor): chỉ xét quyền của từng trường
+    const vendor = previewForm({ entity: 'vendor', fields: [{ key: 'tier', label_vi: 'Hạng', type: 'TEXT' }] }, {});
+    expect(vendor.record_access).toBeNull();
+    expect(vendor.fields[0]).toMatchObject({ visible: true, editable: true });
+    expect(previewForm({ ...fieldSet, fields: [...fieldSet.fields, { key: 'old', label_vi: 'Cũ', type: 'TEXT', deprecated: true }] }, rw).fields.some((f) => f.key === 'old')).toBe(false);
+  });
+
   it('valid set passes; formula order resolves dependencies', () => {
     const r = validateFieldSet(fieldSet);
     expect(r.issues.filter((i) => i.level === 'error')).toEqual([]);
