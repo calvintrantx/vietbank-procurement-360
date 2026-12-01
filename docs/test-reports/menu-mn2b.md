@@ -13,6 +13,7 @@ Ngày chạy: 01/12/2026, nhánh `feature/menu-mn2-budget` (trên MN-2a, đã g�
 | Widget test mới | `flutter test test/plan_import_test.dart` | 2/2 đạt |
 | Kiểm tra chéo file mẫu | openpyxl đọc 8 sheet, dropdown, dòng ẩn; LibreOffice `soffice --convert-to csv` mở được và tính công thức Tổng hợp | đạt (chạy tay) |
 | File điền bằng openpyxl | Điền mẫu bằng openpyxl (shared strings, ô ngày, VAT dạng 0.1) rồi Import chuẩn | đạt (chạy tay): 1 gói, 1 dòng, VAT đổi thành 10% có cảnh báo |
+| Sau khi gộp main mới (D-22 bảo mật, Studio form layout) | `npm test`, `flutter test` | backend **360/360** (36 file), Flutter **73/73** |
 | E2E trình duyệt | — | **Chưa chạy** |
 
 ## Nội dung kiểm thử
