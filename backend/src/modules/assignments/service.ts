@@ -13,6 +13,7 @@ import { computeSla } from '../sla/calendar.js';
 import { loadCalendar, today } from '../pr/intake-sla.js';
 import { recordAssignment } from './history.js';
 import { notifyHandover } from '../notifications/hooks.js';
+import { assertNotTtnsBudgetApprover } from '../ttns/service.js';
 export { recordAssignment };
 
 export const ASSIGNMENT_TYPES = ['PERMANENT', 'TEMPORARY', 'LEAVE_COVER'] as const;
@@ -106,6 +107,7 @@ export async function createHandover(c: DbClient, p: Principal, b: HandoverInput
     if (pic !== pr.pic_id) await recordAssignment(c, { ...base, entity: 'pr', entityId: pr.id, field: 'pic_id', from: pr.pic_id, to: pic });
     if (backup !== pr.backup_pic_id) await recordAssignment(c, { ...base, entity: 'pr', entityId: pr.id, field: 'backup_pic_id', from: pr.backup_pic_id, to: backup });
     await c.query(`UPDATE purchase_requests SET pic_id = $2, backup_pic_id = $3, updated_by = $4, updated_at = now(), version = version + 1 WHERE id = $1`, [pr.id, pic, backup, p.id]);
+    await assertNotTtnsBudgetApprover(c, pr.id, p.id, 'ASSIGN');
     prCount++;
   }
   let taskCount = 0;

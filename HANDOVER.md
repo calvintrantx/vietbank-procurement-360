@@ -13,6 +13,13 @@
 
 Cập nhật 28/11/2026 (lúc 07:30 UTC). Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.md, PROJECT_STATUS.md, DEVELOPMENT_BACKLOG.md, ISSUE_REGISTER.md, TEST_REPORT.md.
 
+## Cập nhật 01/12 (tối): Tái cấu trúc Menu, Phase MN-3 (nhánh `feature/menu-mn3-pr`, PR xếp chồng trên PR #11)
+
+- Sổ TTNS (`ttns_records`, `/ttns`): 1 TTNS ↔ nhiều PR gốc, trần số tiền duyệt (PR con không cộng thêm), người duyệt ngân sách tách khỏi người chấp nhận hồ sơ / phân công (SoD). Migration 055 chuyển `ttns_ref` cũ thành TTNS.
+- PR: Số PR, Budget ID, đơn vị thụ hưởng, Technical Owner, đầu mối; line OEM / hãng / model / SKU / license / bảo hành. PR con: tiêu chí tách, `CHILD_INHERITED` (khoá ở PR con, lan xuống khi sửa PR gốc), tiến độ PR gốc tự tính (`rollupParentProgress`).
+- Submenu `M03_INCOMPLETE` (`/prs?pending=any`), `M03_PARTIAL` (`/prs?partial=true`), `M03_TTNS` (`/ttns`) đã AVAILABLE.
+- Test thật: backend 369/369, Flutter 76/76. **Chưa chạy E2E trình duyệt.** Migration kế tiếp còn trống: 056. Việc kế tiếp: MN-4 (RFx / Savings).
+
 ## Cập nhật 01/12: Tái cấu trúc Menu, Phase MN-2 (nhánh `feature/menu-mn2-budget`, PR #11)
 
 - MN-2a: Ngân sách gốc (`/budgets`, quyền `budget.manage`), gói gắn ngân sách gốc có trần phân bổ, chi tiết hạng mục gói (migration 053).

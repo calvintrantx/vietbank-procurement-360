@@ -199,6 +199,18 @@ Số tiền ngân sách gốc là chuỗi số nguyên VND. Khả dụng = ngân
 
 Lỗi trần ngân sách khi duyệt gói / điều chỉnh gói: `422 BUDGET_EXCEEDED` (kèm `allocatable_vnd`, `allocated_vnd`, `over_vnd`), `422 BUDGET_NOT_APPROVED`.
 
+### Sổ TTNS và trường PR mở rộng (`/ttns`, Phase MN-3)
+
+| Method | Path | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/ttns?q&status&department_id&linkable&page&page_size` | `pr.read` | Phạm vi: `pr.read` all, cán bộ mua sắm (`pr.transition`), người lập, cùng đơn vị (department), hoặc thấy được PR gắn TTNS. `approved_amount_vnd` = null nếu không có `pr.view_financial` trong phạm vi |
+| GET | `/ttns/:id` | `pr.read` | Chi tiết + PR gắn (PR ngoài phạm vi chỉ đếm) + `figures` {`linked_root_total_vnd`, `remaining_vnd`} (chỉ khi xem được tài chính); ngoài phạm vi 404 |
+| POST | `/ttns` | `pr.create` | `{ttns_no, title, department_id?, budget_id?, approved_amount_vnd?, created_date?, submitted_date?, unit_approved_date?, approved_date?, budget_approver_id?, status? (DRAFT/SUBMITTED/APPROVED), notes?}`; `409 TTNS_NO_EXISTS`, `403 DEPARTMENT_NOT_ALLOWED` |
+| PATCH | `/ttns/:id` | `pr.update` trong phạm vi | Bắt buộc `version`; đổi trạng thái theo máy trạng thái (`409 INVALID_TRANSITION`); APPROVED cần số tiền + ngày (`422 TTNS_APPROVAL_INCOMPLETE`), sau duyệt khoá số tiền / đơn vị (`409 TTNS_APPROVED_LOCKED`); huỷ khi còn PR mở `409 TTNS_HAS_OPEN_PRS`; hạ số tiền dưới phần đã dùng `422 TTNS_AMOUNT_EXCEEDED` |
+| DELETE | `/ttns/:id` | `pr.update` | Chỉ TTNS Nháp chưa gắn PR |
+
+PR (`/prs`): trường mới `ttns_id`, `pr_no`, `budget_id`, `beneficiary_department_id`, `technical_owner_id`, `contact_name`, `contact_email`, `contact_phone`; PATCH thêm `split_criteria`, `split_note` (chỉ PR con, `400 NOT_A_CHILD`). Chi tiết PR trả thêm `ttns_no`, `ttns_status`, `budget_code`, `inherited_fields`. Lỗi: `422 TTNS_AMOUNT_EXCEEDED`, `400 INVALID_TTNS`, `422 TTNS_CLOSED`, `409 TTNS_REF_FROM_TTNS`, `409 PR_NO_EXISTS`, `409 CHILD_FIELD_INHERITED`, `409 PROGRESS_FROM_CHILDREN`, `403 SOD_TTNS_BUDGET_APPROVER` (cả ở `/prs/:id/intake-decisions` và bàn giao `/assignments`). Danh sách: `ttns_id`, `pending` = docs / assignment / any, `partial=true`. `POST /prs/:id/children` thêm `split_criteria`, `split_note`, `pr_no`, `contact_*`. Dòng hàng (`/prs/:id/lines`) thêm `oem`, `brand`, `model`, `sku`, `license_term`, `warranty_term`, `support_term`, `delivery_requirement`, `acceptance_requirement`, `remarks` (dòng PR con: `409 CHILD_ITEM_FROM_PARENT`).
+
 ### Excel Template & Import kế hoạch năm (`/plan-imports`, Phase MN-2b)
 
 | Method | Path | Quyền | Mô tả |
