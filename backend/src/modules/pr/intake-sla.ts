@@ -9,6 +9,7 @@ import { getSetting } from '../../core/codes.js';
 import { addBusinessDays, computeSla, DEFAULT_WORKING_DAYS, type WorkCalendar } from '../sla/calendar.js';
 import { loadPr, transitionPr, type AuditCtx, type PrRow } from './service.js';
 import { notifyIntakeDecision, notifyPrReceived } from '../notifications/hooks.js';
+import { assertNotTtnsBudgetApprover } from '../ttns/service.js';
 
 export const ITEM_STATUSES = ['MISSING', 'SUBMITTED', 'UNDER_REVIEW', 'ACCEPTED', 'NEED_REVISION', 'WAIVED', 'NOT_APPLICABLE'] as const;
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
@@ -133,6 +134,7 @@ export async function decideIntake(c: DbClient, p: Principal, prId: string,
   if (pr.status !== 'SUBMITTED') throw conflict('INTAKE_NOT_PENDING', `Intake decisions are only possible while the PR is SUBMITTED (now ${pr.status})`);
   if (!pr.can_transition) throw forbidden('Only procurement staff can decide on intake');
   if (pr.version !== body.version) throw conflict('VERSION_CONFLICT', 'The record was modified by someone else. Reload and try again.', { currentVersion: pr.version });
+  if (body.decision === 'ACCEPT' || body.decision === 'ACCEPT_WITH_CONDITIONS') await assertNotTtnsBudgetApprover(c, prId, p.id, 'INTAKE');
   const comment = body.comment?.trim() || null;
   const conditions = body.conditions?.trim() || null;
   const cl = await checklistOf(c, prId);

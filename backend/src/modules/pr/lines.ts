@@ -12,7 +12,7 @@ import type { DbClient } from '../../db/pool.js';
 import { badRequest, conflict, forbidden, notFound, unprocessable } from '../../core/errors.js';
 import { planScopeCond, prAccessCond, SqlParams, type Principal } from '../../core/rbac/policy.js';
 import { writeAudit } from '../../core/audit.js';
-import { createPr, loadPr, type AuditCtx, type PrRow } from './service.js';
+import { createPr, loadPr, rollupParentProgress, type AuditCtx, type PrRow } from './service.js';
 import { loadChain } from '../finance/loader.js';
 import { figuresToJson } from '../finance/engine.js';
 import { notifyPrSplit } from '../notifications/hooks.js';
@@ -50,6 +50,8 @@ export async function listLines(c: DbClient, prId: string) {
      SELECT li.id, li.line_no, li.source_line_id, sl.line_no AS source_line_no, li.item_name, li.specification, li.uom, li.quantity,
             li.est_unit_price, li.est_amount, li.est_amount_vnd, li.category_id, c.name_vi AS category_name,
             li.catalog_item_id, ci.code AS catalog_item_code,
+            li.oem, li.brand, li.model, li.sku, li.license_term, li.warranty_term, li.support_term,
+            li.delivery_requirement, li.acceptance_requirement, li.remarks,
             u.split AS qty_split_to_children, u.in_ttms AS qty_in_ttms, (li.quantity - u.split - u.in_ttms) AS qty_available
        FROM pr_line_items li JOIN u ON u.id = li.id
        LEFT JOIN pr_line_items sl ON sl.id = li.source_line_id LEFT JOIN categories c ON c.id = li.category_id
@@ -61,6 +63,22 @@ export async function listLines(c: DbClient, prId: string) {
 export interface LineInput {
   item_name: string; specification?: string | null; uom?: string; quantity: string; est_unit_price?: string; category_id?: string | null;
   catalog_item_id?: string | null;
+  oem?: string | null; brand?: string | null; model?: string | null; sku?: string | null; license_term?: string | null;
+  warranty_term?: string | null; support_term?: string | null; delivery_requirement?: string | null; acceptance_requirement?: string | null;
+  remarks?: string | null;
+}
+
+/** Thông tin hàng hoá mở rộng (REQ-MN-012 G). Dòng PR con lấy theo dòng PR gốc. */
+export const LINE_EXTRA = ['oem', 'brand', 'model', 'sku', 'license_term', 'warranty_term', 'support_term', 'delivery_requirement',
+  'acceptance_requirement', 'remarks'] as const;
+
+async function setLineExtra(c: DbClient, lineId: string, input: Partial<LineInput>, cascadeToChildren: boolean) {
+  const keys = LINE_EXTRA.filter((k) => input[k] !== undefined);
+  if (!keys.length) return;
+  const params: unknown[] = [lineId];
+  const sets = keys.map((k) => { params.push(input[k] ?? null); return `${k} = $${params.length}`; });
+  await c.query(`UPDATE pr_line_items SET ${sets.join(', ')} WHERE id = $1`, params);
+  if (cascadeToChildren) await c.query(`UPDATE pr_line_items SET ${sets.join(', ')} WHERE source_line_id = $1`, params);
 }
 
 async function assertCategory(c: DbClient, id: string | null | undefined) {
@@ -86,6 +104,7 @@ export async function addLine(c: DbClient, p: Principal, prId: string, input: Li
      RETURNING id`,
     [prId, no.rows[0].n, input.item_name, input.specification ?? null, input.uom ?? 'unit', input.quantity, input.est_unit_price ?? '0',
      fx, input.category_id ?? pr.category_id ?? null, p.id, input.catalog_item_id ?? null]);
+  await setLineExtra(c, r.rows[0].id, input, false);
   await writeAudit(c, { ...ctx, action: 'pr.line_added', entity: 'pr', entityId: prId, after: { line_id: r.rows[0].id, ...input } });
   return r.rows[0].id as string;
 }
@@ -104,6 +123,7 @@ export async function updateLine(c: DbClient, p: Principal, prId: string, lineId
     if (line.source_line_id) await assertChildQty(c, line.source_line_id, input.quantity, lineId);
   }
   if (line.source_line_id && input.est_unit_price !== undefined) throw conflict('CHILD_PRICE_FROM_PARENT', 'Child line price follows the parent line');
+  if (line.source_line_id && LINE_EXTRA.some((k) => input[k] !== undefined)) throw conflict('CHILD_ITEM_FROM_PARENT', 'Child line item details follow the parent line');
   if (input.catalog_item_id !== undefined) {
     if (line.source_line_id) throw conflict('CHILD_ITEM_FROM_PARENT', 'Child line catalogue item follows the parent line');
     if (input.catalog_item_id) {
@@ -124,6 +144,7 @@ export async function updateLine(c: DbClient, p: Principal, prId: string, lineId
      input.quantity ?? null, input.est_unit_price ?? null, input.category_id !== undefined, input.category_id ?? null]);
   await c.query(`UPDATE pr_line_items SET est_amount = ROUND(quantity * est_unit_price, 2),
                    est_amount_vnd = ROUND(ROUND(quantity * est_unit_price, 2) * $2::numeric, 0) WHERE id = $1`, [lineId, fx]);
+  await setLineExtra(c, lineId, input, true);
   await writeAudit(c, { ...ctx, action: 'pr.line_updated', entity: 'pr', entityId: prId, before: { line_id: lineId, quantity: line.quantity, est_unit_price: line.est_unit_price, item_name: line.item_name }, after: { line_id: lineId, ...input } });
 }
 
@@ -159,6 +180,8 @@ async function assertChildQty(c: DbClient, sourceLineId: string, newQty: string,
 export interface SplitInput {
   title: string; budget_amount: string; pic_id?: string | null; backup_pic_id?: string | null; deadline?: string | null;
   purchase_type?: string | null; priority?: string; lines: { source_line_id: string; quantity: string }[];
+  split_criteria?: string; split_note?: string | null; pr_no?: string | null;
+  contact_name?: string | null; contact_email?: string | null; contact_phone?: string | null;
 }
 
 /** Tách Parent PR thành Child PR. */
@@ -194,18 +217,27 @@ export async function splitChild(c: DbClient, p: Principal, parentId: string, in
     backup_pic_id: input.backup_pic_id ?? null, purchase_type: input.purchase_type ?? parent.purchase_type, package_type: parent.package_type ?? null,
     ttns_ref: parent.ttns_ref, business_owner_id: parent.business_owner_id, team_lead_id: parent.team_lead_id,
     required_delivery_date: parent.required_delivery_date,
+    ttns_id: parent.ttns_id, budget_id: parent.budget_id, beneficiary_department_id: parent.beneficiary_department_id,
+    technical_owner_id: parent.technical_owner_id, pr_no: input.pr_no ?? null,
+    contact_name: input.contact_name ?? parent.contact_name, contact_email: input.contact_email ?? parent.contact_email,
+    contact_phone: input.contact_phone ?? parent.contact_phone,
+    split_criteria: input.split_criteria ?? 'LINE', split_note: input.split_note ?? null,
   }, ctx, { parentId });
   let no = 0;
   for (const l of input.lines) {
     const s = src.rows.find((x) => x.id === l.source_line_id)!;
     no++;
     await c.query(
-      `INSERT INTO pr_line_items (pr_id, line_no, source_line_id, item_name, specification, uom, quantity, est_unit_price, est_amount, est_amount_vnd, category_id, created_by, catalog_item_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7::numeric,$8::numeric, ROUND($7::numeric * $8::numeric, 2), ROUND(ROUND($7::numeric * $8::numeric, 2) * $9::numeric, 0), $10, $11, $12)`,
-      [child.id, no, s.id, s.item_name, s.specification, s.uom, l.quantity, s.est_unit_price, fin.fx_rate_to_vnd, s.category_id, p.id, s.catalog_item_id ?? null]);
+      `INSERT INTO pr_line_items (pr_id, line_no, source_line_id, item_name, specification, uom, quantity, est_unit_price, est_amount, est_amount_vnd, category_id, created_by, catalog_item_id,
+          oem, brand, model, sku, license_term, warranty_term, support_term, delivery_requirement, acceptance_requirement, remarks)
+       VALUES ($1,$2,$3,$4,$5,$6,$7::numeric,$8::numeric, ROUND($7::numeric * $8::numeric, 2), ROUND(ROUND($7::numeric * $8::numeric, 2) * $9::numeric, 0), $10, $11, $12,
+          $13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
+      [child.id, no, s.id, s.item_name, s.specification, s.uom, l.quantity, s.est_unit_price, fin.fx_rate_to_vnd, s.category_id, p.id, s.catalog_item_id ?? null,
+       s.oem, s.brand, s.model, s.sku, s.license_term, s.warranty_term, s.support_term, s.delivery_requirement, s.acceptance_requirement, s.remarks]);
   }
   await writeAudit(c, { ...ctx, action: 'pr.split', entity: 'pr', entityId: parentId, after: { child_id: child.id, child_code: child.code, budget_amount: input.budget_amount, lines: input.lines } });
   await notifyPrSplit(c, p, parentId, child.id);
+  await rollupParentProgress(c, parentId, ctx);
   return child.id as string;
 }
 

@@ -41,6 +41,10 @@ class _PrListScreenState extends State<PrListScreen> {
   bool _active = false;
   /// Lọc theo cấp PR (từ submenu): 'root' = PR chính / độc lập, 'child' = PR con.
   String? _level;
+  /// Submenu Phase MN-3: 'docs' | 'assignment' | 'any' (chưa đủ hồ sơ / chờ phân công), PR hoàn thành một phần, lọc theo TTNS.
+  String? _pending;
+  bool _partial = false;
+  String? _ttnsId;
   int _page = 1;
   final int _pageSize = 20;
   List<Map<String, dynamic>>? _items;
@@ -70,6 +74,9 @@ class _PrListScreenState extends State<PrListScreen> {
     _mine = q['mine'] == 'true';
     _active = q['active'] == 'true';
     _level = q['children_only'] == 'true' ? 'child' : (q['root_only'] == 'true' ? 'root' : null);
+    _pending = const ['docs', 'assignment', 'any'].contains(q['pending']) ? q['pending'] : null;
+    _partial = q['partial'] == 'true';
+    _ttnsId = q['ttns_id'];
     _priority = null;
     _page = 1;
   }
@@ -97,6 +104,9 @@ class _PrListScreenState extends State<PrListScreen> {
           if (_active) 'active': 'true',
           if (_level == 'root') 'root_only': 'true',
           if (_level == 'child') 'children_only': 'true',
+          if (_pending != null) 'pending': _pending,
+          if (_partial) 'partial': 'true',
+          if (_ttnsId != null) 'ttns_id': _ttnsId,
           'page': _page,
           'page_size': _pageSize,
           'sort': 'deadline',
@@ -165,6 +175,7 @@ class _PrListScreenState extends State<PrListScreen> {
                 child: DropdownButtonFormField<String?>(
                   key: ValueKey('prio-$_priority'),
                   initialValue: _priority,
+                  isExpanded: true,
                   decoration: InputDecoration(labelText: context.tr('pr.priority')),
                   items: [
                     DropdownMenuItem(value: null, child: Text(context.tr('common.all'))),
@@ -195,6 +206,25 @@ class _PrListScreenState extends State<PrListScreen> {
                   _load();
                 },
               ),
+              if (_pending != null || _partial || _ttnsId != null)
+                InputChip(
+                  key: const Key('pr-submenu-filter'),
+                  deleteIcon: const Icon(Icons.close, size: 18),
+                  label: Text(_partial
+                      ? context.tr('pr.filter_partial')
+                      : _pending != null
+                          ? context.tr('pr.filter_pending_$_pending')
+                          : context.tr('pr.filter_ttns')),
+                  onDeleted: () {
+                    setState(() {
+                      _pending = null;
+                      _partial = false;
+                      _ttnsId = null;
+                    });
+                    _page = 1;
+                    _load();
+                  },
+                ),
               FilterChip(
                 label: Text(context.tr('pr.filter_mine')),
                 selected: _mine,

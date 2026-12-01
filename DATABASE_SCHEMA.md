@@ -24,6 +24,7 @@ ERD đầy đủ: `docs/02-erd.md`. Quy tắc: tiền `numeric`; xoá mềm bằ
 | 009_package_types | loại gói mua sắm, cột `package_type` trên PR |
 | 010–014 | cấu hình Approval Matrix, thẩm định NCC, RFQ, bảo mật tài liệu, giao hàng / nghiệm thu |
 | 050_navigation_org_structure | `nav_menus` (menu động), `org_unit_types`, `org_unit_history`; `departments` thêm `effective_from/to`, `version`, khoá ngoại `unit_type` |
+| 055_ttns_pr_upgrade | `ttns_records` (sổ TTNS, trần số tiền, người duyệt ngân sách); `purchase_requests` thêm `ttns_id`, `pr_no` (duy nhất), `budget_id`, `beneficiary_department_id`, `technical_owner_id`, `contact_*`, `split_criteria`, `split_note`; `pr_line_items` thêm OEM / hãng / model / SKU / license / bảo hành / hỗ trợ / yêu cầu giao hàng, nghiệm thu / ghi chú; chuyển `ttns_ref` cũ thành TTNS; mở submenu `M03_INCOMPLETE`, `M03_PARTIAL`, thêm `M03_TTNS` (`/ttns`) |
 | 054_plan_import | `import_mapping_profiles`, `import_batches` (file nguồn bytea + SHA-256, mapping thực tế, tổng hợp, đối chiếu), `import_rows` (giá trị gốc / chuẩn hoá, ô nguồn, lỗi, hành động, bản ghi đã tạo); mở menu `M02_TEMPLATE` (`/plan-import`) |
 | 053_budget_master_lines | `budgets` (ngân sách gốc), `budget_revisions`, `plan_items.budget_id`, `plan_item_lines` (chi tiết hạng mục gói); quyền `budget.manage`; submenu `M02_BUDGET_MASTER` |
 | 051_nav_ai_admin | mở menu 15 AI Copilot – Quản trị (`/ai-admin`), quyền kết hợp `ai.admin\|ai.monitor\|ai.kb_manage` |

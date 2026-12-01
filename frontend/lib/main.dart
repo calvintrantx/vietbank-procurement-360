@@ -9,6 +9,7 @@ import 'core/config.dart';
 import 'core/theme.dart';
 import 'screens/budget_screens.dart';
 import 'screens/plan_import_screen.dart';
+import 'screens/ttns_screen.dart';
 import 'screens/ai_admin_screen.dart';
 import 'screens/assignment_screens.dart';
 import 'screens/analytics_screens.dart';
@@ -139,6 +140,7 @@ class _VbpAppState extends State<VbpApp> {
             GoRoute(path: '/org-structure', builder: (_, _) => const OrgStructureScreen()),
             GoRoute(path: '/budgets', builder: (_, _) => const BudgetsScreen()),
             GoRoute(path: '/plan-import', builder: (_, _) => const PlanImportScreen()),
+            GoRoute(path: '/ttns', builder: (_, s) => TtnsScreen(key: ValueKey(s.uri.toString()), openId: s.uri.queryParameters['id'])),
             GoRoute(path: '/ai-admin', builder: (_, _) => const AiAdminScreen()),
           ],
         ),

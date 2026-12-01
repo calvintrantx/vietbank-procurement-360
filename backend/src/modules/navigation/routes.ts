@@ -21,7 +21,7 @@ export const NAV_ICONS = [
   'insights', 'admin_panel_settings', 'info', 'event_note', 'account_tree', 'apartment', 'work', 'category', 'list_alt', 'upload_file',
   'stacked_line_chart', 'move_to_inbox', 'subdirectory_arrow_right', 'autorenew', 'check_circle', 'warning', 'pause_circle',
   'pending_actions', 'incomplete_circle', 'travel_explore', 'article', 'price_check', 'savings', 'event_repeat', 'payments', 'contacts',
-  'history', 'person', 'summarize', 'manage_accounts', 'menu', 'security', 'circle', 'star', 'bookmark', 'calendar_month', 'gavel',
+  'history', 'person', 'summarize', 'manage_accounts', 'menu', 'security', 'circle', 'star', 'bookmark', 'calendar_month', 'gavel', 'menu_book',
 ] as const;
 
 /** Số menu cấp 1 bắt buộc đứng đầu (Tổng quan … Nhà cung cấp). */
