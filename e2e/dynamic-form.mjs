@@ -12,6 +12,9 @@ const PASSWORD = process.env.DEMO_PASSWORD ?? 'Demo@Vbp360!2026';
 const EDITOR = process.env.EDITOR_USER ?? 'manager';
 const OUT = process.env.SHOT_DIR ?? 'docs/screenshots';
 const results = [];
+// giá trị mới mỗi lần chạy: nếu trùng dữ liệu cũ, form không gửi PUT (đúng thiết kế: không đổi thì không lưu)
+const CC = `CC-E2E-${Date.now().toString().slice(-5)}`;
+const QTY = 10 + (Date.now() % 80);
 const check = (name, ok, extra = '') => { results.push({ name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? ' - ' + extra : ''}`); };
 
 async function login(user) {
@@ -97,22 +100,22 @@ await page.waitForTimeout(1200);
 const dialogOpen = await has('Hệ thống tự tính khi lưu', 5000);
 check('Edit dialog opens; formula field marked as system-calculated', dialogOpen);
 if (dialogOpen) {
-  await typeInto(page.getByRole('textbox', { name: /Trung tâm chi phí E2E/ }), 'CC-E2E-01');
-  await typeInto(page.getByRole('textbox', { name: /Số lượng E2E/ }), '21');
+  await typeInto(page.getByRole('textbox', { name: /Trung tâm chi phí E2E/ }), CC);
+  await typeInto(page.getByRole('textbox', { name: /Số lượng E2E/ }), String(QTY));
   await page.screenshot({ path: `${OUT}/dynamic-form-edit.png` });
   const put = page.waitForResponse((r) => r.url().includes(`/custom-data/pr/${pr.id}`) && r.request().method() === 'PUT', { timeout: 15000 }).catch(() => null);
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   const resp = await put;
   check('Save sends PUT and server accepts', resp?.status() === 200, `status ${resp?.status()}`);
   await page.waitForTimeout(2000);
-  check('Panel shows the saved value', await has('CC-E2E-01'));
-  check('Panel shows the server-computed formula (21 * 2 = 42)', await has('42'));
+  check('Panel shows the saved value', await has(CC));
+  check(`Panel shows the server-computed formula (${QTY} * 2 = ${QTY * 2})`, await has(String(QTY * 2)));
 }
 
 // 3. Đối chiếu qua API: dữ liệu đã lưu, công thức do server tính, version tăng.
 const after = await editor('GET', `/config/custom-data/pr/${pr.id}`);
-check('API: value stored', after.body?.data?.e2e_cost_center === 'CC-E2E-01');
-check('API: formula computed by server', String(after.body?.data?.e2e_total) === '42', `got ${after.body?.data?.e2e_total}`);
+check('API: value stored', after.body?.data?.e2e_cost_center === CC);
+check('API: formula computed by server', String(after.body?.data?.e2e_total) === String(QTY * 2), `got ${after.body?.data?.e2e_total}`);
 check('API: version incremented', after.body?.version === (pr.cd.version ?? 0) + 1, `${pr.cd.version} -> ${after.body?.version}`);
 check('No page errors', errors.length === 0, errors.join(' | '));
 
