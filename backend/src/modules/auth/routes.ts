@@ -3,7 +3,7 @@ import { Type } from 'typebox';
 import { auditCtx, me } from '../../app.js';
 import { writeAudit } from '../../core/audit.js';
 import { decrypt, encrypt, generateTotpSecret, sha256Hex, verifyTotp } from '../../core/crypto.js';
-import { AppError, badRequest, unauthorized } from '../../core/errors.js';
+import { AppError, badRequest, forbidden, unauthorized } from '../../core/errors.js';
 import { checkPasswordPolicy, hashPassword, verifyPassword } from '../../core/password.js';
 import { loadPrincipal, type Principal } from '../../core/rbac/policy.js';
 import { withTx } from '../../db/pool.js';
@@ -16,7 +16,8 @@ const DUMMY_HASH = 'scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$' + Buffer.alloc(6
 export function userView(p: Principal, extra: { mfaEnabled?: boolean; preferredLanguage?: string; title?: string | null } = {}) {
   return {
     id: p.id, username: p.username, fullName: p.fullName, email: p.email, teamId: p.teamId, departmentId: p.departmentId,
-    roles: p.roles, permissions: p.perms, mustChangePassword: p.mustChangePassword, ...extra,
+    roles: p.roles, permissions: p.perms, mustChangePassword: p.mustChangePassword,
+    mfaEnrollmentRequired: p.roles.includes('SUPER_ADMIN') && !p.mfaEnabled, ...extra,
   };
 }
 
@@ -207,6 +208,7 @@ const routes: FastifyPluginAsync = async (app) => {
   }, async (req, reply) => {
     const p = me(req);
     const key = encKey();
+    if (p.roles.includes('SUPER_ADMIN')) throw forbidden('MFA is mandatory for super administrators and cannot be turned off', 'MFA_MANDATORY');
     const u = (await db.query('SELECT password_hash, mfa_secret, mfa_enabled FROM users WHERE id = $1', [p.id])).rows[0];
     if (!u.mfa_enabled) throw badRequest('MFA_NOT_ENABLED', 'MFA is not enabled');
     if (!(await verifyPassword(req.body.password, u.password_hash))) throw new AppError(401, 'INVALID_CREDENTIALS', 'Current password is incorrect');

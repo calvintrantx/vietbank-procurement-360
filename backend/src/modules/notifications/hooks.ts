@@ -134,3 +134,12 @@ export async function notifyPlan(c: DbClient, p: Principal, planId: string, acti
 export async function notifySecurity(c: DbClient, title: string, account: string, detail: string, dedupe: string) {
   return emit(c, { event: 'SECURITY_ALERT', vars: { title, code: account, reason: detail }, dedupe });
 }
+
+/** D-22: mỗi lần SUPER_ADMIN truy cập hồ sơ mật kiểu break-glass đều báo cho Auditor (người nhận cấu hình ở quy tắc BREAK_GLASS_ACCESS). */
+export async function notifyBreakGlass(c: DbClient, p: Principal, access: { id: string; entityLabel: string; code: string; reason: string; expiresAt: string }) {
+  return emit(c, {
+    event: 'BREAK_GLASS_ACCESS', actorId: p.id, confidential: true,
+    vars: { code: access.code, title: access.entityLabel, actor_name: p.fullName, reason: access.reason, deadline: access.expiresAt },
+    dedupe: access.id,
+  });
+}
