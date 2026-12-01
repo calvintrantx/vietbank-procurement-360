@@ -173,6 +173,7 @@ export async function seedReferenceV2(c: C): Promise<void> {
     ['committee.members_mode', 'parallel', 'parallel: 3 thành viên duyệt song song; sequential: lần lượt'],
     ['ttms.require_final_document', true, 'Bắt buộc có bản TTMS PDF đã duyệt / bản ký trước khi phê duyệt cuối'],
     ['payment.require_acceptance', true, 'Bắt buộc có biên bản nghiệm thu đã chấp nhận cho mốc trước khi yêu cầu thanh toán đợt (PARTIAL / FINAL / RETENTION)'],
+    ['break_glass.minutes', 30, 'Thời hạn (phút) của mỗi lần SUPER_ADMIN truy cập hồ sơ mật kiểu break-glass (D-22)'],
     ['intake.require_acceptance', true, 'Bắt buộc có quyết định Chấp nhận / Chấp nhận có điều kiện trước khi PR rời bước Đã nộp'],
     ['calendar.working_days', [1, 2, 3, 4, 5], 'Ngày làm việc trong tuần (0 = Chủ nhật ... 6 = Thứ bảy) dùng tính SLA'],
     ['plan.unit_review_required', true, 'Kế hoạch do đơn vị lập phải được Trưởng đơn vị xác nhận trước khi gửi Phòng Mua sắm'],

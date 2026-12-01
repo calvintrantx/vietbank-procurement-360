@@ -85,10 +85,11 @@ describe('RBAC catalog & policy', () => {
     expect(admin.permissions['pr.read_confidential']).toBeUndefined();
     expect(admin.permissions['pr.view_financial']).toBeUndefined();
   });
-  it('Director and Super Admin hold every permission at ALL scope; Super Admin cannot be combined with Auditor', () => {
+  it('Director holds every permission at ALL scope; Super Admin too except pr.read_confidential (break-glass only, D-22); Super Admin cannot be combined with Auditor', () => {
     for (const code of ['DIRECTOR', 'SUPER_ADMIN']) {
       const r = ROLES.find((x) => x.code === code)!;
-      expect(Object.keys(r.permissions).sort(), code).toEqual(PERMISSIONS.map((p) => p.code).sort());
+      const expected = PERMISSIONS.map((p) => p.code).filter((c) => code === 'DIRECTOR' || c !== 'pr.read_confidential');
+      expect(Object.keys(r.permissions).sort(), code).toEqual(expected.sort());
       expect(new Set(Object.values(r.permissions)), code).toEqual(new Set(['all']));
     }
     expect(findSodConflicts(['SUPER_ADMIN', 'AUDITOR'])).toEqual([['SUPER_ADMIN', 'AUDITOR']]);

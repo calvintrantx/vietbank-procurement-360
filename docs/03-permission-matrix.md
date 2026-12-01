@@ -43,7 +43,7 @@
 | `pr.approve` | Phê duyệt / từ chối PR theo Approval Matrix | ALL | ALL | ALL | — | — | — | — | — | — | ALL | ALL | ALL | — | — | — | — | — | — | — | — |
 | `pr.cancel` | Huỷ PR | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `pr.view_financial` | Xem trường tài chính (ngân sách, giá trị) | ALL | ALL | ALL | TEAM | OWN | — | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | OWN | — | DEPT | — | — | GRANT |
-| `pr.read_confidential` | Xem hồ sơ mật | ALL | ALL | ALL | — | — | — | — | — | — | ALL | ALL | ALL | — | ALL | — | — | — | — | — | — |
+| `pr.read_confidential` | Xem hồ sơ mật | — | ALL | ALL | — | — | — | — | — | — | ALL | ALL | ALL | — | ALL | — | — | — | — | — | — |
 | `task.read` | Xem task | ALL | ALL | ALL | TEAM | OWN | OWN | ALL | OWN | — | — | — | — | — | ALL | — | GRANT | — | — | — | — |
 | `task.create` | Tạo task/subtask | ALL | ALL | ALL | TEAM | OWN | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `task.update` | Cập nhật tiến độ, trạng thái, ngày hoàn thành | ALL | ALL | ALL | TEAM | OWN | OWN | OWN | OWN | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -256,7 +256,7 @@
 
 | Mã | Tên (VI) | Tên (EN) | Trách nhiệm | Số quyền |
 |---|---|---|---|:-:|
-| SUPER_ADMIN | Siêu quản trị | Super Administrator | Toàn quyền: xem, thêm, sửa, xoá, điều chỉnh mọi dữ liệu và cấu hình. Mọi thao tác đều được ghi audit; nên giao cho rất ít người và bật MFA | 72 |
+| SUPER_ADMIN | Siêu quản trị | Super Administrator | Toàn quyền trừ xem hồ sơ mật: hồ sơ mật chỉ truy cập kiểu break-glass (nhập lý do, có thời hạn, ghi audit, báo Auditor). Bắt buộc MFA (D-22). Mọi thao tác đều được ghi audit; nên giao cho rất ít người | 71 |
 | DIRECTOR | Giám đốc Mua sắm | Procurement Director | Quản trị tổng thể, báo cáo, phê duyệt | 72 |
 | MANAGER | Trưởng phòng Mua sắm | Procurement Manager | Quản lý nhân sự, giao việc, KPI/SLA | 58 |
 | TEAM_LEAD | Trưởng nhóm | Team Lead | Điều phối, kiểm tra tiến độ, review TTMS | 36 |
@@ -279,12 +279,13 @@
 
 ## 5. Quy tắc bảo mật bổ sung
 
-**Siêu quản trị (SUPER_ADMIN) và Giám đốc:** có toàn bộ quyền ở phạm vi ALL (theo yêu cầu của Calvin, 27/11/2026). Mọi thay đổi vẫn ghi audit không sửa được; maker-checker vẫn chặn tự duyệt; SUPER_ADMIN không được gán cùng AUDITOR. Nên giao cho rất ít người, bắt buộc MFA. Khi nâng cấp hệ thống đang chạy, vai trò đã có giữ cấu hình hiện tại: cần cấp quyền thủ công hoặc qua màn hình phân quyền.
+**Siêu quản trị (SUPER_ADMIN) và Giám đốc:** có toàn bộ quyền ở phạm vi ALL (theo yêu cầu của Calvin, 27/11/2026). Mọi thay đổi vẫn ghi audit không sửa được; maker-checker vẫn chặn tự duyệt; SUPER_ADMIN không được gán cùng AUDITOR. Nên giao cho rất ít người. **Điều chỉnh theo D-22 (01/12/2026):** SUPER_ADMIN bắt buộc MFA (chưa bật thì chỉ được đăng ký MFA, không tự tắt được) và **không có `pr.read_confidential` mặc nhiên**: hồ sơ mật chỉ truy cập kiểu break-glass (`POST /break-glass`, nhập lý do ≥ 20 ký tự, hiệu lực có hạn theo `break_glass.minutes`, ghi audit `break_glass.access`, báo Auditor qua sự kiện `BREAK_GLASS_ACCESS`). Khi nâng cấp hệ thống đang chạy, vai trò đã có giữ cấu hình hiện tại: cần cấp quyền thủ công hoặc qua màn hình phân quyền.
 
 **Hồ sơ mật** (`is_confidential = true`). Chỉ những người sau thấy được:
 - Người tham gia trực tiếp (người tạo, người đề nghị, PIC, Backup PIC);
 - Người được cấp quyền tường minh trên hồ sơ đó;
-- Người có `pr.read_confidential` trong phạm vi.
+- Người có `pr.read_confidential` trong phạm vi;
+- SUPER_ADMIN đang trong thời hạn break-glass của đúng hồ sơ đó (PR, TTMS, hợp đồng).
 
 Chỉ người có `pr.read_confidential` mới được cấp quyền xem hồ sơ mật cho người khác (`CONFIDENTIAL_SHARE_NOT_ALLOWED`). Task gắn với PR mật cũng bị ẩn theo.
 

@@ -13,11 +13,13 @@ export interface Principal {
   roles: string[];
   perms: Record<string, Scope>;
   mustChangePassword: boolean;
+  /** Đã bật MFA (TOTP). Dùng để bắt buộc MFA với SUPER_ADMIN. */
+  mfaEnabled: boolean;
 }
 
 export async function loadPrincipal(db: DbClient, userId: string): Promise<Principal | null> {
   const u = await db.query(
-    `SELECT id, username, full_name, email, team_id, department_id, must_change_password
+    `SELECT id, username, full_name, email, team_id, department_id, must_change_password, mfa_enabled
        FROM users WHERE id = $1 AND deleted_at IS NULL AND status = 'active'`,
     [userId],
   );
@@ -33,7 +35,7 @@ export async function loadPrincipal(db: DbClient, userId: string): Promise<Princ
 }
 
 export function buildPrincipal(
-  user: { id: string; username: string; full_name: string; email: string; team_id: string | null; department_id: string | null; must_change_password?: boolean },
+  user: { id: string; username: string; full_name: string; email: string; team_id: string | null; department_id: string | null; must_change_password?: boolean; mfa_enabled?: boolean },
   rows: { role: string; permission_code: string | null; scope: Scope | null }[],
 ): Principal {
   const roles = new Set<string>();
@@ -47,7 +49,7 @@ export function buildPrincipal(
   return {
     id: user.id, username: user.username, fullName: user.full_name, email: user.email,
     teamId: user.team_id, departmentId: user.department_id, roles: [...roles].sort(), perms,
-    mustChangePassword: !!user.must_change_password,
+    mustChangePassword: !!user.must_change_password, mfaEnabled: !!user.mfa_enabled,
   };
 }
 
@@ -65,6 +67,10 @@ export class SqlParams {
     return `$${this.values.length}`;
   }
 }
+
+/** Break-glass (D-22): SUPER_ADMIN đã nhập lý do và còn trong thời hạn truy cập hồ sơ mật này. */
+export const breakGlassCond = (entity: 'pr' | 'ttms' | 'contract', alias: string, me: string) =>
+  `EXISTS (SELECT 1 FROM break_glass_access bg WHERE bg.entity = '${entity}' AND bg.entity_id = ${alias}.id AND bg.user_id = ${me} AND bg.expires_at > now())`;
 
 const grantedCond = (entity: 'pr' | 'task', alias: string, me: string) =>
   `EXISTS (SELECT 1 FROM record_grants g WHERE g.entity = '${entity}' AND g.entity_id = ${alias}.id AND g.user_id = ${me}
@@ -97,7 +103,7 @@ export function prScopeCond(p: Principal, perm: string, a: string, params: SqlPa
 export function prConfidentialCond(p: Principal, a: string, params: SqlParams): string {
   const me = params.add(p.id);
   // Cấp quyền theo hồ sơ (record_grants) là quyết định tường minh của người có thẩm quyền -> được xem.
-  return `(NOT ${a}.is_confidential OR ${prOwnCond(a, me)} OR ${grantedCond('pr', a, me)} OR ${prScopeCond(p, 'pr.read_confidential', a, params)})`;
+  return `(NOT ${a}.is_confidential OR ${prOwnCond(a, me)} OR ${grantedCond('pr', a, me)} OR ${breakGlassCond('pr', a, me)} OR ${prScopeCond(p, 'pr.read_confidential', a, params)})`;
 }
 
 /** Điều kiện đầy đủ để thực hiện `perm` trên PR: phải thấy được PR (pr.read + mật) VÀ có quyền perm trong phạm vi. */
@@ -180,7 +186,7 @@ export function ttmsScopeCond(p: Principal, perm: string, t: string, params: Sql
 /** TTMS mật: chỉ người lập, người duyệt, hoặc có pr.read_confidential toàn bộ. */
 export function ttmsAccessCond(p: Principal, perm: string, t: string, params: SqlParams): string {
   const read = ttmsScopeCond(p, 'ttms.read', t, params);
-  const conf = scopeOf(p, 'pr.read_confidential') === 'all' ? 'TRUE' : `(NOT ${t}.is_confidential OR ${ttmsOwnCond(t, params.add(p.id))})`;
+  const conf = scopeOf(p, 'pr.read_confidential') === 'all' ? 'TRUE' : `(NOT ${t}.is_confidential OR ${ttmsOwnCond(t, params.add(p.id))} OR ${breakGlassCond('ttms', t, params.add(p.id))})`;
   if (perm === 'ttms.read') return `(${read} AND ${conf})`;
   return `(${read} AND ${conf} AND ${ttmsScopeCond(p, perm, t, params)})`;
 }
@@ -215,6 +221,6 @@ export function contractScopeCond(p: Principal, perm: string, ct: string, params
 export function contractReadCond(p: Principal, ct: string, params: SqlParams): string {
   const me = params.add(p.id);
   const byRole = contractScopeCond(p, 'contract.read', ct, params);
-  const conf = scopeOf(p, 'pr.read_confidential') === 'all' ? 'TRUE' : `(NOT ${ct}.is_confidential OR ${contractOwnCond(ct, me)})`;
+  const conf = scopeOf(p, 'pr.read_confidential') === 'all' ? 'TRUE' : `(NOT ${ct}.is_confidential OR ${contractOwnCond(ct, me)} OR ${breakGlassCond('contract', ct, me)})`;
   return `((${byRole} AND ${conf}) OR ${contractGrantCond(ct, me)})`;
 }

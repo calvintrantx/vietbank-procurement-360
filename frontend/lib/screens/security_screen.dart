@@ -69,6 +69,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
     if (!mounted) return;
     setState(() { _enabled = true; _setup = null; _otp.clear(); });
     showSnack(context, context.tr('mfa.enabled_ok'));
+    await context.read<AppState>().reloadAfterMfa();
   });
 
   Future<void> _disable() => _run(() async {
@@ -123,7 +124,8 @@ class _SecurityScreenState extends State<SecurityScreen> {
                     TextButton(onPressed: _busy ? null : () => setState(() => _setup = null), child: Text(context.tr('common.cancel'))),
                   ]),
                 ],
-                if (enabled) ...[
+                if (enabled && (context.read<AppState>().user?.isSuperAdmin ?? false)) Text(context.tr('mfa.mandatory_note')),
+                if (enabled && !(context.read<AppState>().user?.isSuperAdmin ?? false)) ...[
                   Text(context.tr('mfa.disable_hint')),
                   const SizedBox(height: 8),
                   TextField(key: const Key('mfa-password'), controller: _password, obscureText: true, decoration: InputDecoration(labelText: context.tr('pwd.current'))),

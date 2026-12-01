@@ -13,6 +13,9 @@ class CurrentUser {
   List<String> get roles => (json['roles'] as List).cast<String>();
   Map<String, dynamic> get permissions => (json['permissions'] as Map).cast<String, dynamic>();
   bool get mustChangePassword => json['mustChangePassword'] == true;
+  /// SUPER_ADMIN chưa bật MFA (D-22): chỉ được vào trang Bảo mật tài khoản để đăng ký.
+  bool get mfaEnrollmentRequired => json['mfaEnrollmentRequired'] == true;
+  bool get isSuperAdmin => roles.contains('SUPER_ADMIN');
 
   bool can(String perm) => permissions.containsKey(perm);
   String? scope(String perm) => permissions[perm] as String?;
@@ -61,6 +64,21 @@ class AppState extends ChangeNotifier {
     user = CurrentUser((data['user'] as Map).cast<String, dynamic>());
     final lang = user!.json['preferredLanguage'] as String?;
     if (lang == 'en' || lang == 'vi') locale = Locale(lang!);
+    try {
+      if (user!.can('master.read')) master = (await api.get('/master/all') as Map).cast<String, dynamic>();
+    } catch (e) {
+      debugPrint('master data load failed: $e');
+    }
+    await loadNavigation(notify: false);
+    notifyListeners();
+  }
+
+  /// Sau khi bật MFA: tải lại hồ sơ người dùng, dữ liệu chủ và menu (các API này bị chặn cho tới khi SUPER_ADMIN bật MFA).
+  Future<void> reloadAfterMfa() async {
+    final cur = user;
+    if (cur == null || !cur.mfaEnrollmentRequired) return;
+    final me = await api.get('/auth/me') as Map;
+    user = CurrentUser({...cur.json, ...me.cast<String, dynamic>()});
     try {
       if (user!.can('master.read')) master = (await api.get('/master/all') as Map).cast<String, dynamic>();
     } catch (e) {

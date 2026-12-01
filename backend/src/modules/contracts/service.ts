@@ -7,7 +7,7 @@
 import type { DbClient } from '../../db/pool.js';
 import { badRequest, conflict, forbidden, notFound, unprocessable } from '../../core/errors.js';
 import {
-  contractReadCond, contractScopeCond, scopeOf, SqlParams, ttmsAccessCond, type Principal,
+  breakGlassCond, contractReadCond, contractScopeCond, scopeOf, SqlParams, ttmsAccessCond, type Principal,
 } from '../../core/rbac/policy.js';
 import { writeAudit } from '../../core/audit.js';
 import { getSetting, nextSeqCode } from '../../core/codes.js';
@@ -44,7 +44,7 @@ export function contractAccessColumns(p: Principal, params: SqlParams): string {
   const level = `(SELECT MIN(g.access_level) FROM contract_access_grants g
       WHERE g.user_id = ${me} AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > now()) AND g.can_view
         AND ((g.contract_id = ct.id AND g.access_level IN (1,2)) OR (g.contract_id = ct.parent_contract_id AND g.access_level = 3 AND ct.id = ANY(g.appendix_ids))))`;
-  const conf = scopeOf(p, 'pr.read_confidential') === 'all' ? 'TRUE' : `(NOT ct.is_confidential OR ct.created_by = ${me} OR ct.owner_id = ${me})`;
+  const conf = scopeOf(p, 'pr.read_confidential') === 'all' ? 'TRUE' : `(NOT ct.is_confidential OR ct.created_by = ${me} OR ct.owner_id = ${me} OR ${breakGlassCond('contract', 'ct', me)})`;
   const roleRead = `(${contractScopeCond(p, 'contract.read', 'ct', params)} AND ${conf})`;
   return `${roleRead} AS role_read,
     ${level} AS grant_level,

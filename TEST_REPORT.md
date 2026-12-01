@@ -61,3 +61,8 @@ Ngày chạy: 27/11/2026, môi trường Linux, PostgreSQL 16 cục bộ (không
 - Coverage backend (main cf6faf5): lines 84,76%, statements 79,18%, branches 70,05%, functions 89,77%.
 - `npm audit --omit=dev`: 0 lỗ hổng.
 - **Không chạy lại**: Flutter (không có SDK trong môi trường rà soát), E2E Playwright, Docker E2E, bộ cài Windows/Android. 35 acceptance test Menu (AT-MN-01…35) chưa chạy.
+
+## D-22 / REQ-SE-007 (01/12/2026, Linux, Node 22, PostgreSQL 16 cục bộ)
+- Backend: `tsc` sạch; `npm test` 335/335 (33 file) đạt, gồm file mới `test/api/break-glass.test.ts` (10 test: không có SUPER_ADMIN demo; chưa bật MFA bị chặn mọi route trừ đăng ký MFA; không tự tắt MFA; SUPER_ADMIN không đọc được hồ sơ mật (404); lý do ngắn / hồ sơ không mật / không tồn tại bị từ chối; vai trò khác bị 403; cấp quyền → đọc được + audit kèm lý do + Auditor nhận cảnh báo, người khác không; Auditor xem nhật ký; áp dụng cho TTMS và hợp đồng; hết hạn thì mất quyền).
+- Flutter: `flutter analyze` sạch; 62/62 test đạt, gồm test mới (SUPER_ADMIN đăng ký MFA, được thả khỏi màn hình bắt buộc, không còn nút tắt MFA).
+- **Không chạy**: E2E Playwright / Docker, thử trên trình duyệt thật luồng đăng ký MFA của SUPER_ADMIN, màn hình break-glass (chưa có UI).
