@@ -6,18 +6,18 @@
 | Chỉ số | Giá trị |
 |---|---|
 | Yêu cầu (tổng / hiện hành) | 251 / 250 |
-| Implemented (Dev) | 93 (37.2%) |
-| Partially Implemented | 96 |
+| Implemented (Dev) | 94 (37.6%) |
+| Partially Implemented | 95 |
 | Integrated | 103 (41.2%) |
-| Có test chạy đạt (Testing + Verified) | 139 (55.6%) |
+| Có test chạy đạt (Testing + Verified) | 142 (56.8%) |
 | Verified | 16 (6.4%) |
 | Completed (DoD) | 0 |
 | Blocked | 43 |
 | Not Started | 29 |
 | Defect mở (High+) | 6 (1) |
-| Test case Passed / Not Run / Blocked | 134 / 191 / 43 |
+| Test case Passed / Not Run / Blocked | 137 / 191 / 43 |
 | Release checklist Must đạt | 2/26 |
-| Effort còn lại (ngày công) | 807–1667 |
+| Effort còn lại (ngày công) | 805–1664 |
 
 ## Module Status Summary
 
@@ -28,7 +28,7 @@
 | M03 | Organization & Users | 1 | 0 | 1 | 1 | 1 | 0 | 1 | 0 | 0% |
 | M04 | Master Data & Configuration | 7 | 1 | 6 | 1 | 5 | 1 | 6 | 0 | 14% |
 | M05 | Budget & Procurement Planning | 7 | 2 | 5 | 2 | 6 | 0 | 7 | 0 | 0% |
-| M06 | PR/TTNS & Intake | 10 | 6 | 3 | 6 | 6 | 1 | 9 | 0 | 10% |
+| M06 | PR/TTNS & Intake | 10 | 7 | 2 | 6 | 9 | 1 | 9 | 0 | 10% |
 | M07 | SLA Engine & Milestones | 5 | 4 | 1 | 4 | 5 | 0 | 5 | 0 | 0% |
 | M08 | Assignment, Workload & Capacity | 3 | 2 | 1 | 2 | 3 | 0 | 3 | 0 | 0% |
 | M09 | Vendor Management | 8 | 2 | 5 | 3 | 3 | 0 | 8 | 0 | 0% |
