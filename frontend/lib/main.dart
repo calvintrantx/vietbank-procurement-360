@@ -76,6 +76,8 @@ class _VbpAppState extends State<VbpApp> {
         if (user == null) return loc == '/login' ? null : '/login';
         // Tài khoản bắt buộc đổi mật khẩu: chỉ được ở màn hình đổi mật khẩu.
         if (user.mustChangePassword) return loc == '/change-password' ? null : '/change-password';
+        // SUPER_ADMIN bắt buộc MFA (D-22): chưa bật thì chỉ được ở trang Bảo mật tài khoản.
+        if (user.mfaEnrollmentRequired) return loc == '/security' ? null : '/security';
         if (loc == '/login' || loc == '/splash' || loc == '/') return _home(user);
         return null;
       },

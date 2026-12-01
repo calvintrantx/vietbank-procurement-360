@@ -17,6 +17,7 @@ import masterRoutes from './modules/master/routes.js';
 import prRoutes from './modules/pr/routes.js';
 import taskRoutes from './modules/tasks/routes.js';
 import dashboardRoutes from './modules/dashboard/routes.js';
+import breakGlassRoutes from './modules/breakglass/routes.js';
 import auditRoutes from './modules/audit/routes.js';
 import planRoutes from './modules/plans/routes.js';
 import catalogueRoutes from './modules/catalogue/routes.js';
@@ -52,6 +53,8 @@ export const APP_VERSION = '0.2.0';
 
 /** Route vẫn dùng được khi tài khoản bắt buộc đổi mật khẩu. */
 const PASSWORD_CHANGE_ALLOWED = new Set(['/api/v1/auth/me', '/api/v1/auth/change-password']);
+/** Route vẫn dùng được khi SUPER_ADMIN chưa bật MFA (D-22): chỉ để đăng ký MFA. */
+const MFA_ENROLL_ALLOWED = new Set(['/api/v1/auth/me', '/api/v1/auth/change-password', '/api/v1/auth/mfa/setup', '/api/v1/auth/mfa/enable']);
 
 /** Ngữ cảnh audit từ request. */
 export function auditCtx(req: FastifyRequest) {
@@ -119,6 +122,10 @@ export async function buildApp(config: AppConfig, db: pg.Pool): Promise<FastifyI
     if (principal.mustChangePassword && !PASSWORD_CHANGE_ALLOWED.has(req.routeOptions.url ?? '')) {
       throw new AppError(403, 'PASSWORD_CHANGE_REQUIRED', 'You must change your password before using the system');
     }
+    // D-22: SUPER_ADMIN bắt buộc MFA. Chưa bật MFA thì chỉ được đăng ký MFA, không dùng được chức năng nào khác.
+    if (principal.roles.includes('SUPER_ADMIN') && !principal.mfaEnabled && !MFA_ENROLL_ALLOWED.has(req.routeOptions.url ?? '')) {
+      throw new AppError(403, 'MFA_ENROLLMENT_REQUIRED', 'Multi-factor authentication is mandatory for super administrators; enable it before using the system');
+    }
     req.principal = principal;
   });
 
@@ -163,6 +170,7 @@ export async function buildApp(config: AppConfig, db: pg.Pool): Promise<FastifyI
     await api.register(taskRoutes, { prefix: '/tasks' });
     await api.register(dashboardRoutes, { prefix: '/dashboard' });
     await api.register(auditRoutes, { prefix: '/audit-logs' });
+    await api.register(breakGlassRoutes, { prefix: '/break-glass' });
     await api.register(planRoutes, { prefix: '/plans' });
     await api.register(catalogueRoutes, { prefix: '/catalogue' });
     await api.register(assignmentRoutes, { prefix: '/assignments' });

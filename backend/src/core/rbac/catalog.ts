@@ -295,8 +295,8 @@ const ALL_PERMISSIONS: Record<string, Scope> = Object.fromEntries(PERMISSIONS.ma
 ROLES.find((r) => r.code === 'DIRECTOR')!.permissions = { ...ALL_PERMISSIONS };
 ROLES.unshift({
   code: 'SUPER_ADMIN', name_vi: 'Siêu quản trị', name_en: 'Super Administrator',
-  description: 'Toàn quyền: xem, thêm, sửa, xoá, điều chỉnh mọi dữ liệu và cấu hình. Mọi thao tác đều được ghi audit; nên giao cho rất ít người và bật MFA',
-  permissions: { ...ALL_PERMISSIONS },
+  description: 'Toàn quyền trừ xem hồ sơ mật: hồ sơ mật chỉ truy cập kiểu break-glass (nhập lý do, có thời hạn, ghi audit, báo Auditor). Bắt buộc MFA (D-22). Mọi thao tác đều được ghi audit; nên giao cho rất ít người',
+  permissions: Object.fromEntries(Object.entries(ALL_PERMISSIONS).filter(([code]) => code !== 'pr.read_confidential')),
 });
 
 /** 15 vai trò mặc định theo yêu cầu nghiệp vụ (mục 11). */

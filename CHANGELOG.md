@@ -24,6 +24,20 @@
 - Giao diện: màn hình **Ngân sách gốc** (danh sách theo năm, số liệu khả dụng, tạo / sửa / duyệt / đóng / điều chỉnh / duyệt điều chỉnh), ô chọn ngân sách gốc và mục **Chi tiết hạng mục** trong hộp thoại gói kế hoạch.
 - Test: 7 test API mới (backend **315/315**), 3 widget test mới (Flutter **62/62**).
 
+### Bố cục form, nhóm trường, kéo-thả, xem trước theo vai trò (01/12, nhánh `feature/studio-form-layout`)
+- Bộ Custom Field có thêm **nhóm trường** (`groups`: mã, nhãn vi/en, thu gọn mặc định) và **độ rộng** từng trường (`width`: cả hàng / nửa hàng). Server kiểm tra: mã nhóm hợp lệ, không trùng, có nhãn; trường chỉ gán vào nhóm đã khai báo. Bộ trường cũ chưa khai báo nhóm vẫn hợp lệ.
+- Khối Thông tin bổ sung (PR/Task) và hộp thoại nhập hiển thị theo nhóm; trường nửa hàng đứng cạnh nhau trên màn hình rộng, tự xuống hàng trên màn hình hẹp; nhóm thu gọn mở khi bấm.
+- Trình soạn bộ trường: khai báo nhóm (mỗi dòng `ma_nhom=Tên nhóm`), chọn nhóm và độ rộng cho từng trường, **kéo-thả** để đổi thứ tự (vẫn giữ nút lên / xuống). Bộ trường cũ có `group` nhưng chưa khai báo được tự gợi ý nhóm.
+- **Xem trước form theo vai trò** trong Studio (API mới `GET /config/form-preview/roles`, `POST /config/form-preview`, quyền `config.read`): chọn vai trò, xem trường nào hiện / sửa được / bị ẩn, tính theo quyền hiện hành của vai trò trong DB, gồm cả quyền đọc / cập nhật hồ sơ PR, Task và phạm vi. Không đọc dữ liệu nghiệp vụ.
+- Test: backend **328/328** (thêm 2 unit test, 1 API test), Flutter **67/67** (thêm 6 test), E2E mới `e2e/form-layout.mjs` **19/19**, E2E `e2e/dynamic-form.mjs` chạy lại **15/15**. Vị trí nửa hàng chỉ kiểm bằng widget test và ảnh chụp (không đo được qua semantics của Flutter Web).
+
+### D-22 / REQ-SE-007: SUPER_ADMIN bắt buộc MFA + break-glass (01/12)
+- **MFA bắt buộc**: tài khoản có vai trò SUPER_ADMIN chưa bật MFA chỉ gọi được `/auth/me`, `/auth/change-password`, `/auth/mfa/setup`, `/auth/mfa/enable` (mọi route khác trả 403 `MFA_ENROLLMENT_REQUIRED`); không tự tắt MFA (`403 MFA_MANDATORY`). Flutter tự chuyển tới trang Bảo mật tài khoản, bật xong thì tải lại menu. Máy chủ thiếu `DATA_ENCRYPTION_KEY` thì không bật được MFA (SUPER_ADMIN bị khoá ngoài, có chủ đích: fail-closed).
+- **Break-glass**: SUPER_ADMIN không còn mặc nhiên có `pr.read_confidential` (bỏ khỏi catalog; migration 016 xoá khỏi CSDL đã triển khai). Muốn xem hồ sơ mật (PR, TTMS, hợp đồng) gọi `POST /break-glass` với lý do ≥ 20 ký tự; quyền chỉ cho đúng hồ sơ đó, hết hạn sau `break_glass.minutes` (mặc định 30, giới hạn 5–240). Mỗi lần: dòng `break_glass_access`, audit `break_glass.access` (kèm lý do) trong cùng transaction, và sự kiện `BREAK_GLASS_ACCESS` gửi Auditor (quy tắc thông báo mặc định, cấu hình được). `GET /break-glass` (quyền `audit.read`) xem nhật ký.
+- **Không có tài khoản demo SUPER_ADMIN** trong seed (test kiểm tra).
+- Phạm vi chưa làm: chưa có màn hình Flutter để SUPER_ADMIN nhập lý do break-glass (hiện chỉ qua API); phụ lục hợp đồng chưa kế thừa break-glass của hợp đồng cha; chưa cảnh báo mỗi lần đọc trong thời hạn (mới cảnh báo mỗi lần cấp quyền).
+- Kết quả: backend 335/335 (33 file), `tsc` sạch; Flutter `analyze` sạch, 62/62 (chạy cục bộ).
+
 ### AI Copilot vòng 2 (28/11, nhánh `feature/ai-copilot-2`)
 - Adapter **AWS Bedrock** (Converse API, khoá API Bedrock) và **Google Vertex AI** (JSON service account trong `AI_*`, ký JWT lấy token, cache). Migration 031 mở rộng loại provider. Chỉ test hợp đồng cục bộ.
 - **Giai đoạn 5, khung đánh giá**: migration 032 (`ai_eval_cases`, `ai_eval_runs`, `ai_eval_results`), chạy nền qua Gateway với quyền người chạy, chấm theo nguồn KB / từ khoá / cụm từ cấm, câu số liệu Bỏ qua khi chưa có LLM, chỉ người chạy thấy câu trả lời. Bộ 16 câu khởi tạo (origin STARTER). Tab **Đánh giá** trong Quản trị AI.

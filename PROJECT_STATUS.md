@@ -12,7 +12,8 @@
 | #6 | Ký APK/AAB bằng keystore (biến `VBP_KEYSTORE_*`), giải mã keystore từ GitHub Secrets trong `release.yml` | Xem PR #6 |
 
 - Backend trên nhánh đã gộp đủ: **308/308 test đạt** (PostgreSQL 16 cục bộ). Flutter chỉ chạy qua CI GitHub (`flutter analyze`, `flutter test`, `flutter build web`): xanh trên từng PR. E2E trình duyệt chưa chạy lại sau khi gộp.
-- Migration trên main: 001–014 (Core), 030 (AI), 040 (Studio), 050–052 (Menu). Core mới dùng 015–029; Menu tiếp từ 053.
+- D-22 (01/12): SUPER_ADMIN bắt buộc MFA + break-glass hồ sơ mật (migration 016, `POST /break-glass`), backend 335/335, Flutter 62/62 chạy cục bộ; **chưa có màn hình nhập lý do break-glass**, chưa chạy E2E trình duyệt.
+- Migration trên main: 001–016 (Core; 015 đề xuất cấu hình kiểm soát, 016 break-glass), 030 (AI), 040 (Studio), 050–052 (Menu). Core mới dùng 015–029; Menu tiếp từ 053.
 - Quyết định giữ nguyên: TTMS và PO là một (D-01); ADR-001 giữ Modular Monolith (D-16).
 
 ## PMO 28/11/2026 (Master Requirements Reconciliation)
@@ -62,6 +63,7 @@
 | Expression Engine an toàn (không eval), Custom Field 16 loại, Automation WHEN-IF-THEN qua outbox, Workflow định nghĩa + mô phỏng | Đã triển khai + đã kiểm thử (backend); Workflow **chưa điều khiển hồ sơ thật** |
 | Giao diện Studio (Phase B) | Đã làm: danh sách, tạo, vòng đời phiên bản, giám sát Automation, Formula tester. Flutter 35/35, E2E 20/20 (1 lần 19/20, xem báo cáo). Trình soạn trực quan (form / canvas) chưa làm, hiện sửa JSON |
 | Form động trong PR/Task (R-053 một phần, nhánh `feature/studio-dynamic-form`) | Đã làm: khối Thông tin bổ sung trong chi tiết PR / Task (xem + nhập 11 loại trường, khoá lạc quan, lỗi theo trường), trình soạn bộ trường dạng bảng trong Studio. Flutter 59/59 (sau khi gộp main), E2E `e2e/dynamic-form.mjs` 15/15. Chưa làm: bố cục kéo-thả, nhóm trường, xem trước theo vai trò; nhập ATTACHMENT / LOOKUP / DYNAMIC_TABLE |
+| Bố cục form, nhóm trường, kéo-thả, xem trước theo vai trò (phần còn lại của R-053, nhánh `feature/studio-form-layout`) | Đã làm + đã kiểm thử: backend 328/328, Flutter 67/67, E2E `e2e/form-layout.mjs` 19/19. Chưa làm: nhập ATTACHMENT / LOOKUP / DYNAMIC_TABLE trên giao diện; chưa kiểm trên mobile |
 | Kiểm thử | **261/261 test backend đạt** (25 file, 31 test mới), `tsc` sạch. Chi tiết: `docs/test-reports/admin-studio-phase-a.md` |
 | Ma trận phân quyền | Sinh lại: 66 quyền, 20 vai trò (thêm BUSINESS_ADMIN), 25 cặp SoD |
 
