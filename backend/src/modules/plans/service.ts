@@ -8,6 +8,7 @@ import { loadChain } from '../finance/loader.js';
 import { figuresToJson, type Figures } from '../finance/engine.js';
 import type { AuditCtx } from '../pr/service.js';
 import { notifyPlan } from '../notifications/hooks.js';
+import { assertBudgetCeiling, assertBudgetLinkable } from '../budgets/service.js';
 
 export const PLAN_STATUSES = ['DRAFT', 'UNIT_REVIEW', 'SUBMITTED', 'APPROVED', 'DEFERRED', 'CANCELLED', 'CARRIED_FORWARD', 'CLOSED'] as const;
 export const CHANGE_TYPES = ['REVISE', 'ADDITIONAL_BUDGET', 'DEFER', 'CANCEL', 'CARRY_FORWARD'] as const;
@@ -26,7 +27,8 @@ export const PLAN_SELECT = `
   pi.catalog_item_id, ci.code AS catalog_item_code, ci.uom AS catalog_uom, pi.unit_price, pi.justification,
   pi.cost_center_id, cc.name_vi AS cost_center_name, pi.asset_class, pi.purchase_mode,
   pi.last_return_reason, pi.returned_at, rb.full_name AS returned_by_name,
-  pi.unit_confirmed_by, ub.full_name AS unit_confirmed_by_name, pi.unit_confirmed_at, pi.submitted_at`;
+  pi.unit_confirmed_by, ub.full_name AS unit_confirmed_by_name, pi.unit_confirmed_at, pi.submitted_at,
+  pi.budget_id, bg.code AS budget_master_code, bg.name AS budget_master_name`;
 
 export const PLAN_JOINS = `
   FROM plan_items pi
@@ -39,7 +41,8 @@ export const PLAN_JOINS = `
   LEFT JOIN catalog_items ci ON ci.id = pi.catalog_item_id
   LEFT JOIN departments cc ON cc.id = pi.cost_center_id
   LEFT JOIN users rb ON rb.id = pi.returned_by
-  LEFT JOIN users ub ON ub.id = pi.unit_confirmed_by`;
+  LEFT JOIN users ub ON ub.id = pi.unit_confirmed_by
+  LEFT JOIN budgets bg ON bg.id = pi.budget_id`;
 
 export interface PlanInput {
   budget_code?: string | null; fiscal_year?: number; name?: string; description?: string | null; project_id?: string | null;
@@ -49,7 +52,7 @@ export interface PlanInput {
   planned_completion_date?: string | null; planned_contract_date?: string | null; planned_delivery_date?: string | null;
   priority?: string; pic_id?: string | null; notes?: string | null; custom_fields?: Record<string, unknown>;
   catalog_item_id?: string | null; justification?: string | null; cost_center_id?: string | null;
-  asset_class?: string | null; purchase_mode?: string | null;
+  asset_class?: string | null; purchase_mode?: string | null; budget_id?: string | null;
 }
 
 export const ASSET_CLASSES = ['FIXED_ASSET', 'TOOLS_EQUIPMENT', 'MAJOR_REPAIR', 'SERVICE', 'SOFTWARE', 'OTHER'] as const;
@@ -74,7 +77,7 @@ export async function resolveCatalogueItem(c: DbClient, year: number, department
 }
 
 /** Số lượng đăng ký phải là số nguyên dương khi đăng ký theo hàng hoá chuẩn. */
-function catalogueQty(q: string | null | undefined): bigint {
+export function catalogueQty(q: string | null | undefined): bigint {
   if (!q || !/^[0-9]+(\.0+)?$/.test(q) || BigInt(q.split('.')[0]) < 1n) throw badRequest('INVALID_QUANTITY', 'Quantity must be a whole number >= 1 for catalogue items');
   return BigInt(q.split('.')[0]);
 }
@@ -141,7 +144,7 @@ export function withFigures(rows: Record<string, any>[], chain: Awaited<ReturnTy
   });
 }
 
-async function assertDepartmentAllowed(p: Principal, perm: string, departmentId: string) {
+export async function assertDepartmentAllowed(p: Principal, perm: string, departmentId: string) {
   const scope = scopeOf(p, perm);
   if (scope === 'all') return;
   if (p.departmentId !== departmentId) throw forbidden('You can only create plan items for your own department', 'DEPARTMENT_NOT_ALLOWED');
@@ -176,6 +179,7 @@ export async function createPlan(c: DbClient, p: Principal, input0: PlanInput & 
     const cc = await c.query('SELECT 1 FROM departments WHERE id = $1 AND is_active', [input.cost_center_id]);
     if (!cc.rowCount) throw badRequest('INVALID_COST_CENTER', 'Unknown cost center');
   }
+  if (input.budget_id) await assertBudgetLinkable(c, p, input.budget_id, input.fiscal_year);
   const fx = await fxRateOf(c, currency);
   const code = opts.code ?? await nextSeqCode(c, 'plan', 'PL', input.fiscal_year);
   const r = await c.query(
@@ -183,9 +187,9 @@ export async function createPlan(c: DbClient, p: Principal, input0: PlanInput & 
         expense_type, plan_type, planned_quantity, currency, fx_rate_to_vnd, vat_rate, proposed_amount,
         planned_submit_month, planned_pr_receive_date, planned_completion_date, planned_contract_date, planned_delivery_date,
         priority, pic_id, status, carried_from_id, notes, custom_fields, created_by, updated_by,
-        catalog_item_id, unit_price, justification, cost_center_id, asset_class, purchase_mode)
+        catalog_item_id, unit_price, justification, cost_center_id, asset_class, purchase_mode, budget_id)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::numeric,$15,$16::numeric,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27::jsonb,$28,$28,
-             $29,$30::numeric,$31,$32,$33,$34)
+             $29,$30::numeric,$31,$32,$33,$34,$35)
      RETURNING id`,
     [code, input.budget_code ?? null, input.fiscal_year, input.name, input.description ?? null, input.project_id ?? null, departmentId,
      input.category_id ?? null, input.purchase_type ?? null, input.expense_type, input.plan_type ?? 'PLANNED', input.planned_quantity ?? null,
@@ -194,7 +198,7 @@ export async function createPlan(c: DbClient, p: Principal, input0: PlanInput & 
      input.planned_delivery_date ?? null, input.priority ?? 'normal', input.pic_id ?? null, opts.status ?? 'DRAFT',
      opts.carriedFrom ?? null, input.notes ?? null, JSON.stringify(input.custom_fields ?? {}), p.id,
      input.catalog_item_id ?? null, unitPrice, input.justification?.trim() || null, input.cost_center_id ?? null,
-     input.asset_class ?? null, input.purchase_mode ?? null]);
+     input.asset_class ?? null, input.purchase_mode ?? null, input.budget_id ?? null]);
   const id = r.rows[0].id;
   await writeAudit(c, { ...ctx, action: 'plan.created', entity: 'plan', entityId: id, after: { code, ...input } });
   return id as string;
@@ -203,7 +207,7 @@ export async function createPlan(c: DbClient, p: Principal, input0: PlanInput & 
 const EDITABLE = ['budget_code', 'fiscal_year', 'name', 'description', 'project_id', 'department_id', 'category_id', 'purchase_type',
   'expense_type', 'plan_type', 'planned_quantity', 'vat_rate', 'planned_submit_month', 'planned_pr_receive_date',
   'planned_completion_date', 'planned_contract_date', 'planned_delivery_date', 'priority', 'pic_id', 'notes',
-  'justification', 'cost_center_id', 'asset_class', 'purchase_mode'] as const;
+  'justification', 'cost_center_id', 'asset_class', 'purchase_mode', 'budget_id'] as const;
 /** Trường kế hoạch được sửa trực tiếp kể cả khi đã duyệt (không ảnh hưởng ngân sách). */
 const FREE_AFTER_APPROVAL = new Set(['description', 'notes', 'pic_id', 'priority', 'budget_code', 'project_id', 'justification']);
 
@@ -231,12 +235,16 @@ export async function updatePlan(c: DbClient, p: Principal, id: string, input0: 
   const moneyChange = (input.proposed_amount !== undefined && Number(input.proposed_amount) !== Number(plan.proposed_amount))
     || (input.currency !== undefined && input.currency !== plan.currency);
   if (!draft) {
-    const blocked = Object.keys(changes).filter((k) => !FREE_AFTER_APPROVAL.has(k) && k !== 'custom_fields');
+    // Gói đã duyệt từ trước khi có ngân sách gốc được gắn lần đầu (kiểm tra trần ngay); đổi sang ngân sách khác thì không.
+    const firstLink = 'budget_id' in changes && !plan.budget_id && changes.budget_id !== null;
+    const blocked = Object.keys(changes).filter((k) => !FREE_AFTER_APPROVAL.has(k) && k !== 'custom_fields' && !(k === 'budget_id' && firstLink));
     if (blocked.length || moneyChange) {
       throw conflict('PLAN_LOCKED', 'Approved plan items can only change budget/schedule through an approved revision', blocked);
     }
   }
   if (changes.department_id) await assertDepartmentAllowed(p, 'plan.update', changes.department_id as string);
+  const linkBudget = (changes.budget_id ?? (('fiscal_year' in changes) ? plan.budget_id : null)) as string | null;
+  if (linkBudget) await assertBudgetLinkable(c, p, linkBudget, Number(changes.fiscal_year ?? plan.fiscal_year));
   if (!Object.keys(changes).length && !moneyChange) return;
   const vals: unknown[] = [id];
   const sets: string[] = [];
@@ -250,6 +258,7 @@ export async function updatePlan(c: DbClient, p: Principal, id: string, input0: 
   vals.push(p.id);
   sets.push(`updated_by = $${vals.length}`, 'updated_at = now()', 'version = version + 1');
   await c.query(`UPDATE plan_items SET ${sets.join(', ')} WHERE id = $1`, vals);
+  if ('budget_id' in changes && ['APPROVED', 'CLOSED'].includes(plan.status)) await assertBudgetCeiling(c, id);
   await writeAudit(c, { ...ctx, action: 'plan.updated', entity: 'plan', entityId: id, before: pick(plan, Object.keys(changes)), after: { ...changes, ...(moneyChange ? { proposed_amount: input.proposed_amount, currency: input.currency } : {}) } });
 }
 
@@ -338,6 +347,7 @@ export async function planAction(c: DbClient, p: Principal, id: string, body: { 
   vals.push(p.id);
   await c.query(`UPDATE plan_items SET status = ${toP}, updated_by = $${vals.length}, updated_at = now(), version = version + 1
                  ${extra.length ? ', ' + extra.join(', ') : ''} WHERE id = $1`, vals);
+  if (body.action === 'approve' || body.action === 'reopen') await assertBudgetCeiling(c, id);
   await writeAudit(c, { ...ctx, action: `plan.${body.action}`, entity: 'plan', entityId: id, before: { status: from }, after: { status: to, approved_amount: body.approved_amount, comment: body.comment } });
   await notifyPlan(c, p, id, body.action, body.comment);
 }
@@ -458,6 +468,7 @@ export async function decideRevision(c: DbClient, p: Principal, id: string, revi
       break;
     }
   }
+  if (r.change_type === 'REVISE' || r.change_type === 'ADDITIONAL_BUDGET') await assertBudgetCeiling(c, id);
   await c.query(`UPDATE plan_item_revisions SET status = 'APPROVED', decided_by = $2, decided_at = now(), decision_note = $3 WHERE id = $1`, [revisionId, p.id, body.note ?? null]);
   await writeAudit(c, { ...ctx, action: 'plan.revision_approved', entity: 'plan', entityId: id, before: r.old_values, after: { revision_id: revisionId, change_type: r.change_type, ...nv, new_plan_id: newPlanId } });
 }
@@ -492,7 +503,7 @@ export async function planDetail(c: DbClient, p: Principal, id: string) {
   const params = new SqlParams();
   const idP = params.add(id);
   const readable = prAccessCond(p, 'pr.read', 'pr', params);
-  const [schedule, revisions, links] = await Promise.all([
+  const [schedule, revisions, links, lines] = await Promise.all([
     c.query('SELECT period, amount_vnd FROM plan_payment_schedule WHERE plan_item_id = $1 ORDER BY period', [id]),
     c.query(`SELECT r.id, r.revision_no, r.change_type, r.old_values, r.new_values, r.reason, r.status, r.requested_at, r.decided_at, r.decision_note,
                     rq.full_name AS requested_by_name, r.requested_by, dc.full_name AS decided_by_name
@@ -501,11 +512,18 @@ export async function planDetail(c: DbClient, p: Principal, id: string) {
     c.query(`SELECT l.pr_id, l.allocated_amount_vnd, ${readable} AS readable, pr.code, pr.title, pr.status
                FROM pr_plan_links l JOIN purchase_requests pr ON pr.id = l.pr_id
               WHERE l.plan_item_id = ${idP} AND pr.deleted_at IS NULL ORDER BY pr.code`, params.values),
+    c.query(`SELECT id, line_no, description, brand, model, sku, specification, uom, quantity, unit_price, discount_pct, vat_rate, line_total, notes, version
+               FROM plan_item_lines WHERE plan_item_id = $1 AND deleted_at IS NULL ORDER BY line_no`, [id]),
   ]);
+  const linesTotal = lines.rows.reduce((acc, l) => acc + toCents(l.line_total), 0n);
   const qty = plan.catalog_item_id ? (await planQuantities(c, [id])).get(id) ?? null : null;
   return {
     ...withFig,
     quantities: qty,
+    // Chi tiết hạng mục: ước tính theo nguyên tệ của gói, không cộng vào ngân sách gói (tránh tính trùng).
+    lines: lines.rows,
+    lines_total: fromCents(linesTotal),
+    lines_exceed_budget: lines.rowCount ? linesTotal > toCents(String(plan.status === 'APPROVED' || plan.status === 'CLOSED' ? plan.approved_amount : plan.proposed_amount)) : false,
     schedule: schedule.rows,
     revisions: revisions.rows,
     // PR ngoài phạm vi: chỉ hiện số tiền phân bổ (thuộc kế hoạch), ẩn mã/tên PR.
