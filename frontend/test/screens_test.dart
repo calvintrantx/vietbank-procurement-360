@@ -707,6 +707,26 @@ void main() {
     expect(find.textContaining('6.000 / 10.000'), findsNothing);
   });
 
+  testWidgets('Security screen: Super Admin must enroll MFA, then the app is released; MFA cannot be turned off', (tester) async {
+    var enabled = false;
+    final f = Fake({
+      'GET /auth/me': (_, _) => {'mfaEnabled': enabled, 'mfaEnrollmentRequired': !enabled},
+      'POST /auth/mfa/setup': (_, _) => {'secret': 'JBSWY3DPEHPK3PXP', 'otpauthUrl': 'otpauth://totp/VB:x?secret=JBSWY3DPEHPK3PXP&issuer=VB'},
+      'POST /auth/mfa/enable': (_, _) { enabled = true; return {}; },
+    });
+    final st = stateFor(f, []);
+    st.user = CurrentUser({...st.user!.json, 'roles': ['SUPER_ADMIN'], 'mfaEnrollmentRequired': true});
+    await pumpScreen(tester, st, const SecurityScreen());
+    await tester.tap(find.byKey(const Key('mfa-start')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('mfa-otp')), '123456');
+    await tester.tap(find.byKey(const Key('mfa-enable')));
+    await tester.pumpAndSettle();
+    expect(st.user!.mfaEnrollmentRequired, isFalse);
+    expect(find.byKey(const Key('mfa-disable')), findsNothing);
+    expect(find.textContaining('không thể tắt'), findsOneWidget);
+  });
+
   testWidgets('Security screen: setup shows QR and key, enabling sends the 6-digit code; when on, disabling needs password and code', (tester) async {
     var enabled = false;
     final f = Fake({
