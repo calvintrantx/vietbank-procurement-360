@@ -2,6 +2,12 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## PMO 01/12/2026: chốt câu hỏi mở theo ủy quyền của Calvin
+
+- DECISION_LOG D-22…D-30 cho Q-02, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-15; D-29 tạm dùng giả lập cho UAT (Q-01, Q-11).
+- Không còn câu hỏi chờ quyết định; phần còn lại là dữ liệu/hành động của Vietbank (BLK-001…009 vẫn mở).
+- Việc mã phát sinh: D-22 (MFA bắt buộc cho SUPER_ADMIN, break-glass có lý do, cảnh báo Auditor) giao thread Core.
+
 ## [Chưa phát hành] - v0.2 (đang làm)
 
 ### AI Copilot vòng 2 (28/11, nhánh `feature/ai-copilot-2`)
