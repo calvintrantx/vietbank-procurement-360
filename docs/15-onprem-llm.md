@@ -2,7 +2,23 @@
 
 Tài liệu cho Admin kỹ thuật và Khối CNTT/ATTT. Mục tiêu: AI Copilot (chatbot và Agentic AI có xác nhận) chạy bằng mô hình mở đặt trong hạ tầng Vietbank, **dữ liệu không rời mạng nội bộ**.
 
+> **Quyết định (05/12/2026, DECISION_LOG D-23):** LLM mã nguồn mở nội bộ là provider mặc định cho dữ liệu nội bộ; Microsoft Copilot là kênh bổ sung theo `docs/16`.
+
 > Trạng thái kiểm thử (01/12/2026): adapter `openai_compatible` đã kiểm thử hợp đồng với máy chủ giả lập theo định dạng OpenAI (gồm tool calling, tham số dạng object, bỏ khối `<think>`). **Chưa chạy với Ollama / vLLM và model thật**, vì môi trường phát triển không có GPU và bị chặn tải model. File `deploy/docker-compose.llm.yml` mới được kiểm tra cú pháp (`docker compose config`), chưa khởi động thật. Cần chạy thử trên máy chủ Vietbank trước khi Go-live.
+
+## 0. Đã chạy và chưa chạy với model thật
+
+| Hạng mục | Trạng thái | Bằng chứng |
+|---|---|---|
+| Gọi LLM nội bộ qua chuẩn OpenAI (`/v1/chat/completions`), tool calling, tham số tool dạng object | Đã test với **máy chủ giả lập** | `backend/test/unit/ai-providers.test.ts`, `backend/test/api/ai*.test.ts` |
+| Bỏ khối `<think>` của model suy luận | Đã test với **phản hồi giả lập** | Như trên |
+| Quy tắc an toàn (RBAC theo người hỏi, giữ lại dữ liệu vượt mức, đề xuất cần xác nhận) | Đã test với máy chủ giả lập | `backend/test/api/ai.test.ts`, `ai-actions.test.ts` |
+| File `deploy/docker-compose.llm.yml` | Chỉ kiểm cú pháp (`docker compose config`) | `docs/test-reports/ai-copilot.md` |
+| Ollama / vLLM chạy thật với model thật (chất lượng tiếng Việt, tool calling thật, độ trễ, tải đồng thời) | **Chưa chạy** | Môi trường phát triển không có Docker daemon, GPU; bị chặn tải model (thử lại 05/12: vẫn chặn) |
+| Bộ Đánh giá trên model thật | **Chưa chạy** | Cần máy chủ Vietbank |
+| Kênh Microsoft 365 Copilot | **Chưa code** (thiết kế `docs/16`) | Cần tenant M365, Entra ID, DMZ |
+
+Việc nghiệm thu với model thật làm trên máy chủ Vietbank: dựng theo mục 3 hoặc 4, khai báo provider (mục 5), chạy tab Đánh giá, ghi kết quả vào `docs/test-reports/ai-copilot.md`.
 
 ## 1. Vì sao không cần sửa code
 

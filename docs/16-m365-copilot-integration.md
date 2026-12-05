@@ -1,6 +1,6 @@
 # 16. Thiết kế: kết nối Microsoft 365 Copilot với VIETBANK PROCUREMENT 360
 
-Trạng thái: **bản thiết kế chờ duyệt, chưa có code.** Viết ngày 01/12/2026. Các điểm về sản phẩm Microsoft (tên tính năng, định dạng manifest, yêu cầu license) lấy theo hiểu biết chung về nền tảng mở rộng Microsoft 365 Copilot. **Cần đối chiếu tài liệu Microsoft hiện hành và tenant thật của Vietbank khi triển khai.**
+Trạng thái: **hướng đã chốt** (Calvin, 05/12/2026, DECISION_LOG D-23: tạm dùng Microsoft Copilot cùng LLM mã nguồn mở nội bộ). **Chưa có code.** Viết ngày 01/12/2026. Các điểm về sản phẩm Microsoft (tên tính năng, định dạng manifest, yêu cầu license) lấy theo hiểu biết chung về nền tảng mở rộng Microsoft 365 Copilot. **Cần đối chiếu tài liệu Microsoft hiện hành và tenant thật của Vietbank khi triển khai.**
 
 ## 1. Tóm tắt khuyến nghị
 
@@ -73,6 +73,6 @@ Nguyên tắc giữ nguyên từ AI Copilot hiện tại:
 
 ## 7. Cần anh / Vietbank chốt
 
-1. Có đi theo cách B (Copilot trong Teams đọc dữ liệu app) không, hay chỉ cần cách A (đã có)?
+1. ~~Có đi theo cách B không?~~ Đã chốt dùng Microsoft Copilot (D-23). Còn cần xác nhận: cách B (Copilot trong Teams đọc dữ liệu app) hay chỉ cách A (Azure OpenAI làm model trong app, đã có).
 2. Đồng ý giai đoạn đầu chỉ đọc, không trả số tiền?
 3. Có làm trước C1 (SSO Entra ID) ngay không? Phần này có ích cả khi không dùng Copilot và code được mà chưa cần tenant thật.

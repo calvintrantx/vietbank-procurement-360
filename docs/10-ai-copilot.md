@@ -33,7 +33,9 @@ Không ghi giá vì giá thay đổi và phụ thuộc hợp đồng; cột "C�
 | Local / on-premise (vLLM, Ollama, TGI) | Có (`openai_compatible`, hosting `on_premise`); gói Docker tuỳ chọn `deploy/docker-compose.llm.yml`, hướng dẫn `docs/15-onprem-llm.md`; tự bỏ khối `<think>` của model suy luận | Dữ liệu không rời Vietbank, cho phép mức CONFIDENTIAL | Cần GPU, vận hành, chất lượng mô hình mở thấp hơn | Phần cứng, giấy phép mô hình, đội vận hành |
 | Private cloud (mô hình chạy trong VPC thuê riêng) | Có (`private_cloud`) | Cân bằng chất lượng / kiểm soát | Chi phí cố định; hợp đồng | Như on-prem + nhà cung cấp cloud |
 
-**Khuyến nghị:** giai đoạn đầu dùng **on-premise / private cloud cho dữ liệu CONFIDENTIAL**, hoặc **Azure OpenAI chỉ với mức INTERNAL** (KB, hướng dẫn, số liệu không có tiền). Không bao giờ cho phép RESTRICTED với provider bên ngoài (hệ thống chặn cứng).
+**Quyết định (Calvin, 05/12/2026, DECISION_LOG D-23):** nhà cung cấp AI tạm thời là **LLM mã nguồn mở tự host nội bộ** (provider mặc định cho dữ liệu nội bộ, `docs/15-onprem-llm.md`) và **Microsoft Copilot** (kênh M365 Copilot chỉ đọc theo quyền người hỏi, `docs/16-m365-copilot-integration.md`). AI vẫn tắt mặc định.
+
+**Khuyến nghị ban đầu (trước D-23):** giai đoạn đầu dùng **on-premise / private cloud cho dữ liệu CONFIDENTIAL**, hoặc **Azure OpenAI chỉ với mức INTERNAL** (KB, hướng dẫn, số liệu không có tiền). Không bao giờ cho phép RESTRICTED với provider bên ngoài (hệ thống chặn cứng).
 
 ## 3. Kiến trúc
 
