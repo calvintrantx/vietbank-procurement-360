@@ -4,8 +4,8 @@
 
 ## PMO 05/12/2026: chốt thêm D-31…D-35 theo ủy quyền của Calvin
 
-- D-31 bắt buộc lý do khi không chọn Vendor khuyến nghị; D-32 công thức Cost Avoidance mặc định (cấu hình được, chờ Khối Tài chính); D-33 Menu tiếp tục MN-4b…MN-8 kèm E2E trình duyệt; D-34 hoãn HTTPS qua Cloudflare, ưu tiên on-prem/LAN (ATTT duyệt); D-35 AI giữ retrieval-only.
-- Còn chờ Calvin/Vietbank làm: Android keystore (BLK-003), cài thử bộ cài LAN trên máy khác (RSK-012), phê duyệt AI provider (BLK-008).
+- D-31 bắt buộc lý do khi không chọn Vendor khuyến nghị; D-32 công thức Cost Avoidance mặc định (cấu hình được, chờ Khối Tài chính); D-33 Menu tiếp tục MN-4b…MN-8 kèm E2E trình duyệt; D-34 hoãn HTTPS qua Cloudflare, ưu tiên on-prem/LAN (ATTT duyệt); D-35 AI provider tạm thời: LLM mã nguồn mở on-prem (mặc định) + Microsoft Copilot qua Teams, chờ GPU/license M365.
+- Còn chờ Calvin/Vietbank làm: cài thử bộ cài LAN trên máy khác (RSK-012), hạ tầng AI (GPU, license M365, BLK-008). Keystore Android (BLK-003) do thread riêng xử lý.
 - Việc mã phát sinh: D-31, D-32 giao thread Menu (MN-4b / Financial & Savings).
 
 ## PMO 01/12/2026: chốt câu hỏi mở theo ủy quyền của Calvin

@@ -16,12 +16,12 @@
 | DEF-009 | Defect | High | Lỗi triển khai Docker: thiếu thư mục tài liệu, nginx 2 MB (đã sửa) | Closed | Core | Đã sửa 28/11 và kiểm tra lại bằng Docker | No |
 | BLK-001 | Blocker | Critical | Chưa có máy chủ / hạ tầng thật (UAT, Prod, DR) | Open | Calvin / CNTT Vietbank | Cấp VM/máy chủ on-prem, tên miền nội bộ, chứng chỉ TLS. D-34: HTTPS qua Cloudflare tạm hoãn, ưu tiên on-prem/LAN, ATTT phê duyệt | Yes |
 | BLK-002 | Blocker | High | Chưa có chứng thư ký mã Windows | Open | Calvin | Mua/cấp chứng thư code signing (OV/EV) | Yes |
-| BLK-003 | Blocker | High | Chưa có Android keystore phát hành | Open | Calvin | Tạo keystore do Vietbank giữ, nạp vào GitHub Secrets (D-25; việc Vietbank/Calvin phải làm) | Yes |
+| BLK-003 | Blocker | High | Chưa có Android keystore phát hành | Open | Thread keystore Android | Tạo keystore do Vietbank giữ, nạp vào GitHub Secrets (D-25). Đang xử lý ở thread "Tạo keystore Android và ký APK thật" | Yes |
 | BLK-004 | Blocker | High | Chưa có macOS/Xcode và Apple Developer Account | Open | Calvin | Đăng ký Apple Developer (tổ chức) + runner macOS | Yes |
 | BLK-005 | Blocker | High | Chưa có SMTP/hộp thư muasam@, hoidongquanlymuasam@ | Open | Calvin / CNTT | Cấp hộp thư + SMTP relay nội bộ / Graph API | Yes |
 | BLK-006 | Blocker | High | Hạn mức phê duyệt thật chưa cấp | Open | Calvin | Cung cấp quy chế thẩm quyền phê duyệt | Yes |
 | BLK-007 | Blocker | Medium | Chưa có logo chính thức / Brand Guidelines | Closed | Calvin | Gửi file logo SVG/PNG + mã màu/font | Yes |
-| BLK-008 | Blocker | Medium | Chưa có AI provider được phê duyệt và API key | Open | Calvin / ATTT / Pháp chế | Chọn on-prem LLM hoặc dịch vụ được duyệt. D-35: giữ retrieval-only tới khi duyệt | No |
+| BLK-008 | Blocker | Medium | Chưa có AI provider được phê duyệt và API key | Open | Thread AI / CNTT | Chọn on-prem LLM hoặc dịch vụ được duyệt. D-35: đã chốt LLM mã nguồn mở on-prem + Microsoft Copilot; còn chờ hạ tầng (GPU, license M365) | No |
 | BLK-009 | Blocker | Medium | Chưa có thông tin hệ thống đích ERP/HRM/AD/Finance | Open | Calvin / CNTT | Cung cấp API/tài liệu hệ thống đích | No |
 | RSK-001 | Risk | High | Luồng ghi trên trình duyệt phần lớn chưa kiểm thử | Open | Core / QA | Bộ E2E Playwright cho luồng ghi chính trước Release Candidate | Yes |
 | RSK-002 | Risk | High | Phạm vi Low-code/Microservices rất lớn so với nguồn lực | Open | Calvin / PMO | Sắp thứ tự theo Critical Path (lõi trước), không viết lại toàn bộ; quyết định Q-04 | No |
