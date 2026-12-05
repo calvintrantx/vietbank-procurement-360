@@ -73,7 +73,7 @@ describe('computeSavings', () => {
   });
 
   it('dictionary documents every computed figure', () => {
-    expect(FINANCIAL_DICTIONARY.map((d) => d.key)).toEqual(['tco', 'commercial_score', 'weighted_score', 'initial_quote', 'final_price', 'negotiated_savings', 'cost_avoidance', 'budget_variance']);
+    expect(FINANCIAL_DICTIONARY.map((d) => d.key)).toEqual(['tco', 'commercial_score', 'weighted_score', 'initial_quote', 'final_price', 'negotiated_savings', 'cost_avoidance', 'benchmark', 'budget_variance']);
     expect(FINANCIAL_DICTIONARY.every((d) => d.formula && d.source && d.unit)).toBe(true);
   });
 });

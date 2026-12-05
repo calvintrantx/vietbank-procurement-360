@@ -194,6 +194,25 @@ class _VendorDetailDialogState extends State<VendorDetailDialog> {
     }));
   }
 
+  /// Duyệt / tạm ngưng ngành hàng của NCC (REQ-MN-018): điều kiện mời vào RFx của ngành hàng đó và các ngành con.
+  Future<void> _setCategory([Map? current]) async {
+    final cats = context.read<AppState>().masterList('categories');
+    final v = await showFormDialog(context, title: context.tr('vendor.cat_set'), note: context.tr('vendor.cat_note'), fields: [
+      FieldSpec('category_id', context.tr('vendor.category'), type: FieldType.select, required: true, initial: current?['category_id'] as String?,
+          options: masterOptions(cats, context.lang)),
+      FieldSpec('status', context.tr('pr.status'), type: FieldType.select, required: true, initial: (current?['status'] as String?) ?? 'APPROVED',
+          options: [for (final s in const ['APPROVED', 'SUSPENDED']) (s, context.tr('vendor.cat.$s'))]),
+      FieldSpec('valid_until', context.tr('vendor.valid_until'), type: FieldType.date, initial: current?['valid_until'] as String?),
+      FieldSpec('note', context.tr('common.note'), type: FieldType.multiline, maxLength: 1000),
+    ]);
+    if (v == null) return;
+    await _do(() async => widget.api.put('/vendors/${widget.id}/categories/${v['category_id']}', {
+      'status': v['status'],
+      if (v['valid_until'] != null) 'valid_until': v['valid_until'],
+      if (v['note'] != null) 'note': v['note'],
+    }));
+  }
+
   Future<void> _changeStatus() async {
     final v = await showFormDialog(context, title: context.tr('vendor.change_status'), note: context.tr('vendor.status_note'), fields: [
       FieldSpec('status', context.tr('pr.status'), type: FieldType.select, required: true, initial: _v!['status'] as String, options: [for (final s in _statuses) (s, context.label(s))]),
@@ -223,6 +242,26 @@ class _VendorDetailDialogState extends State<VendorDetailDialog> {
                       const SizedBox(width: 8),
                       if (widget.manage) TextButton(key: const Key('vendor-status'), onPressed: _changeStatus, child: Text(context.tr('vendor.change_status'))),
                     ]),
+                    const Divider(),
+                    Row(children: [
+                      Expanded(child: Text(context.tr('vendor.categories'), style: const TextStyle(fontWeight: FontWeight.w700))),
+                      if (widget.manage) TextButton.icon(key: const Key('vendor-cat-add'), onPressed: _setCategory, icon: const Icon(Icons.add, size: 18), label: Text(context.tr('vendor.cat_set'))),
+                    ]),
+                    if (((v['categories'] as List?) ?? const []).isEmpty) Text(context.tr('vendor.cat_empty')),
+                    for (final c in ((v['categories'] as List?) ?? const []).cast<Map>())
+                      ListTile(
+                        key: Key('vendor-cat-${c['category_code']}'),
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(c['is_effective'] == true ? Icons.verified_outlined : Icons.block, size: 20),
+                        title: Text('${c['category_code']} · ${c['category_name']}'),
+                        subtitle: Text([
+                          context.tr(c['is_effective'] == true ? 'vendor.cat.effective' : 'vendor.cat.${c['status']}'),
+                          if (c['valid_until'] != null) '${context.tr('vendor.valid_until')}: ${formatDate(c['valid_until'] as String)}',
+                          c['note'], c['approved_by_name'],
+                        ].whereType<String>().join(' · ')),
+                        onTap: widget.manage ? () => _setCategory(c) : null,
+                      ),
                     const Divider(),
                     Row(children: [
                       Expanded(child: Text(context.tr('vendor.dd'), style: const TextStyle(fontWeight: FontWeight.w700))),

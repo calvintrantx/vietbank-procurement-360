@@ -48,11 +48,36 @@ export async function activeFieldSet(c: DbClient, entity: string): Promise<{ ver
   return v ? { version: v, payload: v.payload as FieldSetPayload } : null;
 }
 
+/** Chính sách tài chính / mẫu văn bản: không đổi loại chính sách hoặc phạm vi mẫu giữa các phiên bản. */
+function assertSameScope(kind: string, entity: string | null, payload: unknown) {
+  const pl = payload as any;
+  if (kind === 'FINANCE_POLICY' && pl?.policy !== entity) throw badRequest('ENTITY_MISMATCH', 'Không được đổi loại chính sách');
+  if (kind === 'DOCUMENT_TEMPLATE' && pl?.scope !== entity) throw badRequest('ENTITY_MISMATCH', 'Không được đổi phạm vi của mẫu');
+}
+
+/** Payload đang hiệu lực (PUBLISHED) của một cấu hình theo loại + đối tượng (hoặc mã). */
+export async function activePayload(c: DbClient, kind: ConfigKind, by: { entity?: string; code?: string }): Promise<{ code: string; version_no: number; payload: unknown } | null> {
+  const it = await c.query(
+    `SELECT id, code FROM config_items WHERE kind = $1 AND is_active AND ${by.code ? 'code = $2' : 'entity = $2'} ORDER BY code LIMIT 1`, [kind, by.code ?? by.entity]);
+  if (!it.rowCount) return null;
+  const v = await activeVersion(c, it.rows[0].id);
+  return v ? { code: it.rows[0].code, version_no: v.version_no, payload: v.payload } : null;
+}
+
 export async function createItem(c: DbClient, p: Principal, a: AuditCtx, input: { kind: ConfigKind; code: string; name: string; description?: string; payload: unknown; change_note?: string }) {
   if (!CONFIG_KINDS.includes(input.kind)) throw badRequest('INVALID_KIND', 'Loại cấu hình không hỗ trợ');
-  const entity = input.kind === 'CUSTOM_FIELD_SET' ? String((input.payload as any)?.entity ?? '') : input.kind === 'WORKFLOW' ? String((input.payload as any)?.applies_to?.entity ?? '') : null;
+  const pl = input.payload as any;
+  const entity = input.kind === 'CUSTOM_FIELD_SET' ? String(pl?.entity ?? '')
+    : input.kind === 'WORKFLOW' ? String(pl?.applies_to?.entity ?? '')
+    : input.kind === 'FINANCE_POLICY' ? String(pl?.policy ?? '')
+    : input.kind === 'DOCUMENT_TEMPLATE' ? String(pl?.scope ?? '') : null;
   const dup = await c.query('SELECT 1 FROM config_items WHERE kind = $1 AND code = $2', [input.kind, input.code]);
   if (dup.rowCount) throw conflict('CONFIG_CODE_EXISTS', 'Mã cấu hình đã tồn tại');
+  if (input.kind === 'FINANCE_POLICY') {
+    // Một chính sách cho mỗi loại (vd. COST_AVOIDANCE): thay đổi bằng phiên bản mới để giữ lịch sử và vòng duyệt.
+    const e = await c.query(`SELECT code FROM config_items WHERE kind = 'FINANCE_POLICY' AND entity = $1`, [entity]);
+    if (e.rowCount) throw conflict('POLICY_EXISTS', `Đã có chính sách ${entity} (${e.rows[0].code}); hãy tạo phiên bản mới`);
+  }
   if (input.kind === 'CUSTOM_FIELD_SET') {
     const e = await c.query(`SELECT code FROM config_items WHERE kind = 'CUSTOM_FIELD_SET' AND entity = $1`, [entity]);
     if (e.rowCount) throw conflict('FIELDSET_EXISTS', `Đối tượng đã có bộ trường (${e.rows[0].code}); hãy tạo phiên bản mới`);
@@ -82,6 +107,7 @@ export async function createDraft(c: DbClient, p: Principal, a: AuditCtx, itemId
     payload = src.payload;
   }
   if (item.kind === 'CUSTOM_FIELD_SET' && (payload as any)?.entity !== item.entity) throw badRequest('ENTITY_MISMATCH', 'Không được đổi đối tượng của bộ trường');
+  assertSameScope(item.kind, item.entity, payload);
   const no = (await c.query('SELECT COALESCE(MAX(version_no),0)+1 AS n FROM config_versions WHERE item_id = $1', [itemId])).rows[0].n as number;
   const validation = validatePayload(item.kind, payload);
   const v = (await c.query(
@@ -97,6 +123,7 @@ export async function updateDraft(c: DbClient, p: Principal, a: AuditCtx, versio
   if (v.status !== 'DRAFT') throw conflict('NOT_DRAFT', 'Chỉ sửa được phiên bản ở trạng thái DRAFT');
   if (v.created_by !== p.id && !p.roles.includes('SUPER_ADMIN')) throw forbidden('Chỉ người soạn mới sửa được bản nháp', 'NOT_DRAFT_OWNER');
   if (v.kind === 'CUSTOM_FIELD_SET' && (input.payload as any)?.entity !== v.entity) throw badRequest('ENTITY_MISMATCH', 'Không được đổi đối tượng của bộ trường');
+  assertSameScope(v.kind, v.entity, input.payload);
   const validation = validatePayload(v.kind, input.payload);
   await c.query(`UPDATE config_versions SET payload = $2::jsonb, payload_hash = $3, change_note = COALESCE($4, change_note), validation = $5::jsonb, test_result = NULL, updated_at = now() WHERE id = $1`,
     [versionId, JSON.stringify(input.payload), hashPayload(input.payload), input.change_note ?? null, JSON.stringify(validation)]);

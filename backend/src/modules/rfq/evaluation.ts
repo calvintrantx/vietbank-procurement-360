@@ -77,28 +77,52 @@ export function evaluateQuotes(quotes: QuoteForEval[], method: 'LOWEST_PRICE' | 
   return { complete, recommended_vendor_id: complete ? out[0].vendor_id : null, rows: out };
 }
 
+export type CostAvoidanceBasis = 'AVERAGE_INITIAL' | 'SECOND_LOWEST_INITIAL' | 'SECOND_HIGHEST_INITIAL' | 'BENCHMARK';
+
 export interface SavingsInput {
   awarded_initial_total: string;          // phiên bản đầu tiên của NCC trúng
   awarded_final_total: string;            // phiên bản hiện hành của NCC trúng (giá chốt)
   initial_totals: string[];               // phiên bản đầu tiên của mọi NCC đã báo giá (gồm NCC trúng)
   budget_vnd: string | null;              // ngân sách PR (VND), chỉ để tính chênh lệch ngân sách, KHÔNG phải tiết giảm
   currency: string;
+  /** Cách tính mốc cho chi phí tránh được (chính sách FINANCE_POLICY / COST_AVOIDANCE). Mặc định bình quân. */
+  basis?: CostAvoidanceBasis;
+  benchmark?: string | null;              // giá benchmark của RFx (cùng tiền tệ)
+  benchmark_fallback?: 'AVERAGE_INITIAL' | 'NONE';
+  finance_confirmed?: boolean;
 }
 
 /**
  * Savings chuẩn hoá theo Financial Calculation Dictionary:
  * - negotiated_savings = báo giá ban đầu của NCC trúng − giá chốt (≥ 0). Cùng phạm vi vì hạng mục / số lượng RFx cố định.
- * - cost_avoidance     = bình quân báo giá ban đầu của các NCC − giá chốt (≥ 0): lợi ích từ cạnh tranh, báo cáo tách riêng.
+ * - cost_avoidance     = mốc − giá chốt (≥ 0), mốc theo chính sách: bình quân báo giá ban đầu (mặc định), báo giá ban đầu thấp thứ hai,
+ *                        cao thứ hai, hoặc giá benchmark. Không đủ dữ liệu cho mốc thì không tính (0, basis_used = NONE). Báo cáo tách riêng.
  * - budget_variance    = ngân sách PR − giá chốt (chỉ khi cùng VND). Không phải tiết giảm: ngân sách chưa dùng không được coi là savings.
  */
 export function computeSavings(i: SavingsInput) {
   const initial = toCents(i.awarded_initial_total);
   const final = toCents(i.awarded_final_total);
-  const n = BigInt(i.initial_totals.length || 1);
-  const avg = i.initial_totals.reduce((a, s) => a + toCents(s), 0n) / n;
+  const totals = i.initial_totals.map(toCents);
+  const n = BigInt(totals.length || 1);
+  const avg = totals.reduce((a, b) => a + b, 0n) / n;
+  const asc = [...totals].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const basis: CostAvoidanceBasis = i.basis ?? 'AVERAGE_INITIAL';
+  let used: CostAvoidanceBasis | 'NONE' = basis;
+  let baseline: bigint | null;
+  switch (basis) {
+    case 'AVERAGE_INITIAL': baseline = totals.length ? avg : null; break;
+    case 'SECOND_LOWEST_INITIAL': baseline = asc.length >= 2 ? asc[1] : null; break;
+    case 'SECOND_HIGHEST_INITIAL': baseline = asc.length >= 2 ? asc[asc.length - 2] : null; break;
+    case 'BENCHMARK':
+      if (i.benchmark) baseline = toCents(i.benchmark);
+      else if ((i.benchmark_fallback ?? 'AVERAGE_INITIAL') === 'AVERAGE_INITIAL' && totals.length) { baseline = avg; used = 'AVERAGE_INITIAL'; }
+      else baseline = null;
+      break;
+  }
+  if (baseline === null) used = 'NONE';
   const neg = initial - final;
-  const avoid = avg - final;
-  const pct = (part: bigint, base: bigint) => (base > 0n && part > 0n ? scoreStr(divRound(part * 10000n, base)) : '0.00');
+  const avoid = baseline === null ? 0n : baseline - final;
+  const pct = (part: bigint, base: bigint | null) => (base !== null && base > 0n && part > 0n ? scoreStr(divRound(part * 10000n, base)) : '0.00');
   return {
     currency: i.currency,
     initial_quote: fromCents(initial),
@@ -107,7 +131,11 @@ export function computeSavings(i: SavingsInput) {
     negotiated_savings: fromCents(neg > 0n ? neg : 0n),
     negotiated_savings_pct: pct(neg, initial),
     cost_avoidance: fromCents(avoid > 0n ? avoid : 0n),
-    cost_avoidance_pct: pct(avoid, avg),
+    cost_avoidance_pct: pct(avoid, baseline),
+    cost_avoidance_basis: basis,
+    cost_avoidance_basis_used: used,
+    cost_avoidance_baseline: baseline === null ? null : fromCents(baseline),
+    cost_avoidance_finance_confirmed: i.finance_confirmed ?? false,
     budget_variance: i.budget_vnd !== null && i.currency === 'VND' ? fromCents(toCents(i.budget_vnd) - final) : null,
   };
 }
@@ -120,6 +148,7 @@ export const FINANCIAL_DICTIONARY = [
   { key: 'initial_quote', name_vi: 'Báo giá ban đầu', name_en: 'Initial quote', formula: 'total_amount của phiên bản 1 (INITIAL)', source: 'rfq_quotes revision = 1', unit: 'tiền tệ RFx' },
   { key: 'final_price', name_vi: 'Giá chốt', name_en: 'Final price', formula: 'total_amount phiên bản hiện hành của NCC trúng', source: 'rfq_quotes is_current', unit: 'tiền tệ RFx' },
   { key: 'negotiated_savings', name_vi: 'Tiết giảm do đàm phán', name_en: 'Negotiated savings', formula: 'max(0, báo giá ban đầu NCC trúng − giá chốt)', source: 'rfq_quotes', unit: 'tiền tệ RFx', note: 'Cùng phạm vi (hạng mục, số lượng RFx cố định); giảm phạm vi không được tính.' },
-  { key: 'cost_avoidance', name_vi: 'Chi phí tránh được (cạnh tranh)', name_en: 'Cost avoidance', formula: 'max(0, bình quân báo giá ban đầu các NCC − giá chốt)', source: 'rfq_quotes revision = 1', unit: 'tiền tệ RFx', note: 'Báo cáo tách riêng, không cộng vào Negotiated savings.' },
+  { key: 'cost_avoidance', name_vi: 'Chi phí tránh được (cạnh tranh)', name_en: 'Cost avoidance', formula: 'max(0, mốc − giá chốt); mốc theo chính sách FINANCE_POLICY / COST_AVOIDANCE: bình quân báo giá ban đầu các NCC (mặc định) | báo giá ban đầu thấp thứ hai | cao thứ hai | giá benchmark của RFx', source: 'rfq_quotes revision = 1, rfqs.benchmark_amount, config FINANCE_POLICY', unit: 'tiền tệ RFx', note: 'Báo cáo tách riêng, không cộng vào Negotiated savings. Cách tính cần Khối Tài chính xác nhận (cờ finance_confirmed của chính sách).' },
+  { key: 'benchmark', name_vi: 'Giá benchmark', name_en: 'Benchmark price', formula: 'Giá tham chiếu người lập RFx nhập kèm nguồn; tham khảo thêm đơn giá trúng gần nhất cùng SKU / mô tả', source: 'rfqs.benchmark_amount, rfq_quote_lines của RFx đã chọn NCC', unit: 'tiền tệ RFx', note: 'Không gửi cho NCC.' },
   { key: 'budget_variance', name_vi: 'Chênh lệch so với ngân sách', name_en: 'Budget variance', formula: 'ngân sách PR (VND) − giá chốt', source: 'purchase_requests.budget_amount_vnd', unit: 'VND', note: 'KHÔNG phải tiết giảm: ngân sách chưa dùng không được coi là savings.' },
 ] as const;

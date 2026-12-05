@@ -8,7 +8,7 @@ import { loadPr, maskPr } from './service.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** Tìm thư mục font: src/modules/pr → ../../../assets/fonts (cả khi chạy từ src lẫn dist). */
-function fontDir(): string {
+export function fontDir(): string {
   for (const rel of ['../../../assets/fonts', '../../../../assets/fonts', '../../assets/fonts']) {
     const d = join(here, rel);
     if (existsSync(join(d, 'BeVietnamPro-Regular.ttf'))) return d;

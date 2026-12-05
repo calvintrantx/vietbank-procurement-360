@@ -13,6 +13,13 @@
 
 Cập nhật 28/11/2026 (lúc 07:30 UTC). Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.md, PROJECT_STATUS.md, DEVELOPMENT_BACKLOG.md, ISSUE_REGISTER.md, TEST_REPORT.md.
 
+## Cập nhật 05/12: Tái cấu trúc Menu, Phase MN-4b (nhánh `feature/menu-mn4b-sourcing`, PR xếp chồng trên MN-4a)
+
+- NCC đủ điều kiện: `backend/src/modules/rfq/eligibility.ts` (`vendorEligibility`, CTE ngành cha), bảng `vendor_categories`. **Khi triển khai: duyệt ngành hàng cho NCC trước**, nếu không mọi lời mời theo RFx có ngành hàng phải đi diện ngoại lệ.
+- Chính sách chi phí tránh được và mẫu văn bản là 2 kind Studio mới (`backend/src/modules/config/documents.ts`). Mặc định bình quân báo giá ban đầu, `finance_confirmed = false` cho tới khi Khối Tài chính xác nhận (D-32).
+- Route MN-4b nằm trong `backend/src/modules/rfq/routes-mn4b.ts` (đăng ký không prefix, phục vụ `/rfqs/...` và `/ttms/:id/document`); Excel: `quote-excel.ts`; PDF: `document-pdf.ts` (dùng `fontDir` từ `pr/approval-sheet.ts`).
+- Test thật: backend 393/393, Flutter 86/86. **Chưa chạy E2E trình duyệt.** Migration kế tiếp còn trống: 058. Việc kế tiếp: E2E trình duyệt MN-2 › MN-4 (D-33), rồi MN-5.
+
 ## Cập nhật 01/12 (đêm): Tái cấu trúc Menu, Phase MN-4a (nhánh `feature/menu-mn4-rfx`, PR xếp chồng trên MN-3)
 
 - RFx: loại RFI, RFx độc lập (pr_id NULL, phạm vi `rfqAccessCond` trong `backend/src/modules/rfq/access.ts`), liên kết PR sau. Phương pháp / trọng số khoá sau khi phát hành.

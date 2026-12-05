@@ -19,6 +19,7 @@ import 'screens/contract_screens.dart';
 import 'screens/kpi_screens.dart';
 import 'screens/package_screens.dart';
 import 'screens/rfq_screens.dart';
+import 'screens/benchmark_screen.dart';
 import 'screens/savings_screen.dart';
 import 'screens/vendor_screens.dart';
 import 'screens/plan_screens.dart';
@@ -128,13 +129,14 @@ class _VbpAppState extends State<VbpApp> {
             GoRoute(path: '/assignments', builder: (_, _) => const AssignmentsScreen()),
             GoRoute(path: '/rfqs', builder: (_, s) => RfqListScreen(key: ValueKey(s.uri.toString()), kind: s.uri.queryParameters['kind'])),
             GoRoute(path: '/savings', builder: (_, _) => const SavingsScreen()),
+            GoRoute(path: '/benchmark', builder: (_, _) => const BenchmarkScreen()),
             GoRoute(path: '/rfqs/:id', builder: (_, s) => RfqDetailScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
             GoRoute(path: '/vendors', builder: (_, _) => const VendorsScreen()),
             GoRoute(path: '/packages', builder: (_, _) => const PackageTypesScreen()),
             GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
             GoRoute(path: '/users', builder: (_, _) => const UsersScreen()),
             GoRoute(path: '/security', builder: (_, _) => const SecurityScreen()),
-            GoRoute(path: '/studio', builder: (_, _) => const StudioScreen()),
+            GoRoute(path: '/studio', builder: (_, s) => StudioScreen(key: ValueKey(s.uri.toString()), kind: s.uri.queryParameters['kind'])),
             GoRoute(path: '/studio/items/:id', builder: (_, s) => StudioItemScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
             GoRoute(path: '/studio/versions/:id', builder: (_, s) => StudioVersionScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
             GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),

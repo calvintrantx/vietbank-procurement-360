@@ -7,7 +7,8 @@ import { prAccessCond, requirePerm, scopeOf, SqlParams, type Principal } from '.
 import { Currency, DateStr, lit, NullableDate, NullableUuid, Pct, Qty, Money, Uuid, Version } from '../../core/schemas.js';
 import { withTx, type DbClient } from '../../db/pool.js';
 import { rfqAccessCond } from './access.js';
-import { computeSavings, evaluateQuotes, FINANCIAL_DICTIONARY } from './evaluation.js';
+import { computeSavings, evaluateQuotes, FINANCIAL_DICTIONARY, type CostAvoidanceBasis } from './evaluation.js';
+import { costAvoidancePolicy, vendorEligibility } from './eligibility.js';
 
 export const RFQ_STATUSES = ['DRAFT', 'ISSUED', 'CLOSED', 'AWARDED', 'CANCELLED'] as const;
 export const RFX_KINDS = ['RFI', 'RFQ', 'RFP'] as const;
@@ -23,7 +24,7 @@ async function nextRfqCode(c: DbClient, kind: string): Promise<string> {
 }
 
 /** Tải RFx trong phạm vi xem của người dùng (ngoài phạm vi: 404). */
-async function loadRfq(c: DbClient, p: Principal, id: string, forUpdate = false) {
+export async function loadRfq(c: DbClient, p: Principal, id: string, forUpdate = false) {
   const params = new SqlParams();
   const idP = params.add(id);
   const r = await c.query(
@@ -36,14 +37,16 @@ async function loadRfq(c: DbClient, p: Principal, id: string, forUpdate = false)
   return r.rows[0];
 }
 
-async function activeVendor(c: DbClient, vendorId: string) {
+export async function activeVendor(c: DbClient, vendorId: string) {
   const v = await c.query('SELECT id, code, name, status FROM vendors WHERE id = $1', [vendorId]);
   if (!v.rowCount) throw badRequest('INVALID_VENDOR', 'Vendor not found');
   if (v.rows[0].status !== 'ACTIVE') throw unprocessable('VENDOR_NOT_ACTIVE', `Vendor ${v.rows[0].code} is ${v.rows[0].status} and cannot be selected`);
   return v.rows[0];
 }
 
-const cents = (s: string) => { const [i, f = ''] = s.split('.'); return BigInt(i) * 100n + BigInt((f + '00').slice(0, 2)); };
+/** Giá benchmark: chuỗi rỗng / 0 coi như không có (cột chỉ nhận > 0). */
+const nonZero = (s: string | null | undefined) => (s && /[1-9]/.test(s) ? s : null);
+export const cents = (s: string) => { const [i, f = ''] = s.split('.'); return BigInt(i) * 100n + BigInt((f + '00').slice(0, 2)); };
 
 /**
  * Bảng so sánh: chỉ phiên bản báo giá hiện hành. Xếp hạng theo giá (total_amount) giữ như cũ để tương thích,
@@ -90,7 +93,8 @@ export async function comparison(c: DbClient, rfqId: string) {
 }
 
 /** Savings của RFx đã chọn NCC: báo giá ban đầu (phiên bản 1) và giá chốt (phiên bản hiện hành) của NCC trúng. */
-async function rfqSavings(c: DbClient, rfq: { id: string; awarded_vendor_id: string; currency: string; pr_id: string | null }) {
+async function rfqSavings(c: DbClient, rfq: { id: string; awarded_vendor_id: string; currency: string; pr_id: string | null; benchmark_amount?: string | null }, policy?: Awaited<ReturnType<typeof costAvoidancePolicy>>) {
+  const pol = policy ?? await costAvoidancePolicy(c);
   const q = (await c.query(
     `SELECT vendor_id, revision, is_current, total_amount FROM rfq_quotes WHERE rfq_id = $1 AND (revision = 1 OR is_current)`, [rfq.id])).rows;
   const winInitial = q.find((x) => x.vendor_id === rfq.awarded_vendor_id && x.revision === 1);
@@ -103,6 +107,10 @@ async function rfqSavings(c: DbClient, rfq: { id: string; awarded_vendor_id: str
     initial_totals: q.filter((x) => x.revision === 1).map((x) => String(x.total_amount)),
     budget_vnd: budget === null ? null : String(budget),
     currency: rfq.currency,
+    basis: pol.cost_avoidance_basis as CostAvoidanceBasis,
+    benchmark: rfq.benchmark_amount == null ? null : String(rfq.benchmark_amount),
+    benchmark_fallback: pol.benchmark_fallback,
+    finance_confirmed: pol.finance_confirmed,
   });
 }
 
@@ -131,14 +139,15 @@ const QuoteFields = {
   quote_ref: Type.Optional(Type.String({ maxLength: 100 })), quote_date: Type.Optional(DateStr),
   lines: Type.Array(Type.Object({ rfq_item_id: Uuid, unit_price: Money }), { minItems: 1, maxItems: 300 }),
 };
-interface QuoteInput {
+export interface QuoteInput {
   vat_rate?: string; delivery_days?: number; validity_days?: number; payment_terms?: string; notes?: string;
   other_costs?: string; other_costs_note?: string; quote_ref?: string; quote_date?: string;
   lines: { rfq_item_id: string; unit_price: string }[];
 }
 
 /** Ghi một phiên bản báo giá (tổng tính bằng numeric trong SQL). Trả id phiên bản mới. */
-async function insertQuote(c: DbClient, rfqId: string, vendorId: string, b: QuoteInput, userId: string, rev: { revision: number; kind: string; supersedes: string | null }) {
+export async function insertQuote(c: DbClient, rfqId: string, vendorId: string, b: QuoteInput, userId: string, rev: { revision: number; kind: string; supersedes: string | null },
+  source: { kind: 'MANUAL' | 'EXCEL'; file_name?: string; sha256?: string } = { kind: 'MANUAL' }) {
   const items = (await c.query('SELECT id FROM rfq_items WHERE rfq_id = $1', [rfqId])).rows;
   const ids = b.lines.map((l) => l.rfq_item_id);
   if (new Set(ids).size !== ids.length || ids.length !== items.length || items.some((i) => !ids.includes(i.id))) {
@@ -146,10 +155,11 @@ async function insertQuote(c: DbClient, rfqId: string, vendorId: string, b: Quot
   }
   const q = await c.query(
     `INSERT INTO rfq_quotes (rfq_id, vendor_id, vat_rate, amount_before_vat, vat_amount, total_amount, delivery_days, validity_days, payment_terms, notes, recorded_by,
-                             revision, revision_kind, is_current, other_costs, other_costs_note, quote_ref, quote_date, supersedes_id)
-     VALUES ($1,$2,$3::numeric,0,0,0,$4,$5,$6,$7,$8,$9,$10,true,$11::numeric,$12,$13,$14,$15) RETURNING id`,
+                             revision, revision_kind, is_current, other_costs, other_costs_note, quote_ref, quote_date, supersedes_id, source, source_file_name, source_file_sha256)
+     VALUES ($1,$2,$3::numeric,0,0,0,$4,$5,$6,$7,$8,$9,$10,true,$11::numeric,$12,$13,$14,$15,$16,$17,$18) RETURNING id`,
     [rfqId, vendorId, b.vat_rate ?? '0', b.delivery_days ?? null, b.validity_days ?? null, b.payment_terms ?? null, b.notes ?? null, userId,
-      rev.revision, rev.kind, b.other_costs ?? '0', b.other_costs_note ?? null, b.quote_ref ?? null, b.quote_date ?? null, rev.supersedes]);
+      rev.revision, rev.kind, b.other_costs ?? '0', b.other_costs_note ?? null, b.quote_ref ?? null, b.quote_date ?? null, rev.supersedes,
+      source.kind, source.file_name ?? null, source.sha256 ?? null]);
   const qid = q.rows[0].id as string;
   for (const l of b.lines) {
     await c.query(
@@ -159,6 +169,45 @@ async function insertQuote(c: DbClient, rfqId: string, vendorId: string, b: Quot
   await c.query(
     `UPDATE rfq_quotes SET amount_before_vat = s.sum, vat_amount = ROUND(s.sum * vat_rate / 100, 2), total_amount = s.sum + ROUND(s.sum * vat_rate / 100, 2)
        FROM (SELECT COALESCE(SUM(amount), 0) AS sum FROM rfq_quote_lines WHERE quote_id = $1) s WHERE id = $1`, [qid]);
+  return qid;
+}
+
+
+type Audit = ReturnType<typeof auditCtx>;
+
+/** Báo giá ban đầu (phiên bản 1) của NCC được mời, khi RFx đang phát hành. Dùng chung cho nhập tay và nhập file Excel. */
+export async function recordInitialQuote(c: DbClient, rfq: Record<string, any>, vendorId: string, b: QuoteInput, userId: string, a: Audit,
+  source: { kind: 'MANUAL' | 'EXCEL'; file_name?: string; sha256?: string } = { kind: 'MANUAL' }) {
+  if (rfq.status !== 'ISSUED') throw conflict('RFQ_NOT_ISSUED', 'Quotes can only be recorded while the RFQ is issued');
+  await activeVendor(c, vendorId);
+  const inv = await c.query('SELECT 1 FROM rfq_invitations WHERE rfq_id = $1 AND vendor_id = $2', [rfq.id, vendorId]);
+  if (!inv.rowCount) throw unprocessable('VENDOR_NOT_INVITED', 'Only invited vendors can quote');
+  const dup = await c.query('SELECT 1 FROM rfq_quotes WHERE rfq_id = $1 AND vendor_id = $2', [rfq.id, vendorId]);
+  if (dup.rowCount) throw conflict('QUOTE_EXISTS', 'This vendor already has a quote on this RFQ; record a revision instead');
+  const qid = await insertQuote(c, rfq.id, vendorId, b, userId, { revision: 1, kind: 'INITIAL', supersedes: null }, source);
+  await writeAudit(c, { ...a, action: 'rfq.quote_recorded', entity: 'rfq', entityId: rfq.id, after: { vendor_id: vendorId, quote_id: qid, revision: 1, source: source.kind, file_sha256: source.sha256 ?? null } });
+  return qid;
+}
+
+/** Phiên bản mới của báo giá hiện hành: REVISED khi đang phát hành, NEGOTIATED sau khi đóng (không cho RFI). */
+export async function recordRevision(c: DbClient, rfq: Record<string, any>, quoteId: string, kind: 'REVISED' | 'NEGOTIATED', b: QuoteInput, userId: string, a: Audit,
+  source: { kind: 'MANUAL' | 'EXCEL'; file_name?: string; sha256?: string } = { kind: 'MANUAL' }) {
+  const cur = await c.query('SELECT id, vendor_id, is_current, revision FROM rfq_quotes WHERE id = $1 AND rfq_id = $2', [quoteId, rfq.id]);
+  if (!cur.rowCount) throw notFound('Quote');
+  if (!cur.rows[0].is_current) throw conflict('QUOTE_NOT_CURRENT', 'Only the current quote revision can be revised');
+  if (kind === 'REVISED' && rfq.status !== 'ISSUED') throw conflict('RFQ_NOT_ISSUED', 'A revised quote can only be recorded while the RFx is issued');
+  if (kind === 'NEGOTIATED') {
+    if (rfq.kind === 'RFI') throw unprocessable('RFI_NO_NEGOTIATION', 'An RFI has no price negotiation');
+    if (rfq.status !== 'CLOSED') throw conflict('RFQ_NOT_CLOSED', 'A negotiated price can only be recorded after closing and before award');
+  }
+  const vendorId = cur.rows[0].vendor_id as string;
+  const max = (await c.query('SELECT max(revision)::int AS m FROM rfq_quotes WHERE rfq_id = $1 AND vendor_id = $2', [rfq.id, vendorId])).rows[0].m as number;
+  await c.query('UPDATE rfq_quotes SET is_current = false WHERE id = $1', [cur.rows[0].id]);
+  const qid = await insertQuote(c, rfq.id, vendorId, b, userId, { revision: max + 1, kind, supersedes: cur.rows[0].id }, source);
+  await writeAudit(c, {
+    ...a, action: 'rfq.quote_revised', entity: 'rfq', entityId: rfq.id,
+    before: { quote_id: cur.rows[0].id, revision: cur.rows[0].revision }, after: { vendor_id: vendorId, quote_id: qid, revision: max + 1, kind, source: source.kind, file_sha256: source.sha256 ?? null },
+  });
   return qid;
 }
 
@@ -219,7 +268,11 @@ const routes: FastifyPluginAsync = async (app) => {
   /** Financial Calculation Dictionary (REQ-MN-051): định nghĩa các chỉ số tiền dùng trong đánh giá và savings. */
   app.get('/financial-dictionary', { schema: { tags: ['rfq'] } }, async (req) => {
     requirePerm(me(req), 'rfq.read');
-    return { items: FINANCIAL_DICTIONARY };
+    const pol = await costAvoidancePolicy(db);
+    return {
+      items: FINANCIAL_DICTIONARY,
+      cost_avoidance_policy: { basis: pol.cost_avoidance_basis, benchmark_fallback: pol.benchmark_fallback, finance_confirmed: pol.finance_confirmed, source: pol.source, note: pol.note ?? null },
+    };
   });
 
   /**
@@ -237,13 +290,14 @@ const routes: FastifyPluginAsync = async (app) => {
     if (req.query.to) where.push(`r.awarded_at < ${params.add(req.query.to)}::date + 1`);
     if (req.query.kind) where.push(`r.kind = ${params.add(req.query.kind)}`);
     const rows = (await db.query(
-      `SELECT r.id, r.code, r.kind, r.title, r.currency, r.pr_id, pr.code AS pr_code, r.awarded_vendor_id, v.name AS awarded_vendor_name, r.awarded_at
+      `SELECT r.id, r.code, r.kind, r.title, r.currency, r.pr_id, r.benchmark_amount, pr.code AS pr_code, r.awarded_vendor_id, v.name AS awarded_vendor_name, r.awarded_at
          FROM rfqs r LEFT JOIN purchase_requests pr ON pr.id = r.pr_id LEFT JOIN vendors v ON v.id = r.awarded_vendor_id
         WHERE ${where.join(' AND ')} ORDER BY r.awarded_at DESC LIMIT 500`, params.values)).rows;
     const items = [];
+    const policy = await costAvoidancePolicy(db);
     const totals = new Map<string, { currency: string; count: number; initial: bigint; final: bigint; negotiated: bigint; avoidance: bigint }>();
     for (const r of rows) {
-      const s = await rfqSavings(db, r);
+      const s = await rfqSavings(db, r, policy);
       if (!s) continue;
       items.push({ ...r, savings: s });
       const t = totals.get(r.currency) ?? { currency: r.currency, count: 0, initial: 0n, final: 0n, negotiated: 0n, avoidance: 0n };
@@ -255,6 +309,7 @@ const routes: FastifyPluginAsync = async (app) => {
     const pct = (part: bigint, base: bigint) => (base > 0n ? money((part * 10000n * 2n + base) / (2n * base)) : '0.00');
     return {
       items,
+      cost_avoidance_policy: { basis: policy.cost_avoidance_basis, finance_confirmed: policy.finance_confirmed, source: policy.source },
       totals: [...totals.values()].map((t) => ({
         currency: t.currency, rfq_count: t.count, initial_quote: money(t.initial), final_price: money(t.final),
         negotiated_savings: money(t.negotiated), negotiated_savings_pct: pct(t.negotiated, t.initial), cost_avoidance: money(t.avoidance),
@@ -268,7 +323,7 @@ const routes: FastifyPluginAsync = async (app) => {
     const rfq = await loadRfq(db, p, req.params.id);
     const [items, inv, evals] = await Promise.all([
       db.query(`SELECT id, line_no, pr_line_id, description, uom, quantity, ${ITEM_EXTRA_KEYS.join(', ')} FROM rfq_items WHERE rfq_id = $1 ORDER BY line_no`, [rfq.id]),
-      db.query(`SELECT i.vendor_id, v.code AS vendor_code, v.name AS vendor_name, v.status AS vendor_status, i.invited_at,
+      db.query(`SELECT i.vendor_id, v.code AS vendor_code, v.name AS vendor_name, v.status AS vendor_status, i.invited_at, i.is_exception, i.exception_reason,
                        EXISTS (SELECT 1 FROM rfq_quotes q WHERE q.rfq_id = i.rfq_id AND q.vendor_id = i.vendor_id AND q.is_current) AS has_quote,
                        (SELECT q.id FROM rfq_quotes q WHERE q.rfq_id = i.rfq_id AND q.vendor_id = i.vendor_id AND q.is_current) AS current_quote_id,
                        (SELECT max(q.revision) FROM rfq_quotes q WHERE q.rfq_id = i.rfq_id AND q.vendor_id = i.vendor_id) AS revisions
@@ -292,7 +347,7 @@ const routes: FastifyPluginAsync = async (app) => {
         description: Type.Optional(Type.String({ maxLength: 5000 })), due_date: Type.Optional(DateStr), currency: Type.Optional(Currency),
         clarification_deadline: Type.Optional(DateStr), department_id: Type.Optional(Uuid), category_id: Type.Optional(Uuid),
         evaluation_method: Type.Optional(lit(EVALUATION_METHODS)), technical_weight: Type.Optional(Score), commercial_weight: Type.Optional(Score),
-        is_confidential: Type.Optional(Type.Boolean()),
+        is_confidential: Type.Optional(Type.Boolean()), benchmark_amount: Type.Optional(Money), benchmark_source: Type.Optional(Type.String({ maxLength: 500 })),
         items: Type.Optional(Type.Array(ItemBody, { minItems: 1, maxItems: 300 })), vendor_ids: Type.Optional(Type.Array(Uuid, { maxItems: 50 })),
       }),
     },
@@ -328,10 +383,10 @@ const routes: FastifyPluginAsync = async (app) => {
       const code = await nextRfqCode(c, kind);
       const r = await c.query(
         `INSERT INTO rfqs (code, pr_id, kind, title, description, currency, due_date, created_by, department_id, category_id, clarification_deadline,
-                           evaluation_method, technical_weight, commercial_weight, is_confidential, pr_linked_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::numeric,$14::numeric,$15, CASE WHEN $2::uuid IS NULL THEN NULL ELSE now() END) RETURNING id`,
+                           evaluation_method, technical_weight, commercial_weight, is_confidential, pr_linked_at, benchmark_amount, benchmark_source)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::numeric,$14::numeric,$15, CASE WHEN $2::uuid IS NULL THEN NULL ELSE now() END, $16::numeric, $17) RETURNING id`,
         [code, b.pr_id ?? null, kind, b.title, b.description ?? null, b.currency ?? 'VND', b.due_date ?? null, p.id, deptId, categoryId,
-          b.clarification_deadline ?? null, method, w.tw, w.cw, b.is_confidential ?? false]);
+          b.clarification_deadline ?? null, method, w.tw, w.cw, b.is_confidential ?? false, nonZero(b.benchmark_amount), b.benchmark_source ?? null]);
       const rfqId = r.rows[0].id as string;
       // Hạng mục: theo danh sách gửi lên, nếu không thì lấy toàn bộ dòng PR, nếu PR không có dòng thì 1 hạng mục "toàn gói".
       type Item = { pr_line_id: string | null; description: string; uom: string; quantity: string } & Partial<Record<(typeof ITEM_EXTRA_KEYS)[number], string | null>>;
@@ -362,7 +417,11 @@ const routes: FastifyPluginAsync = async (app) => {
           [rfqId, i + 1, it.pr_line_id, it.description, it.uom, it.quantity, ...ITEM_EXTRA_KEYS.map((k) => it[k] ?? null)]);
       }
       for (const vid of new Set(b.vendor_ids ?? [])) {
-        await activeVendor(c, vid);
+        const v = await activeVendor(c, vid);
+        // Mời kèm khi tạo chỉ dành cho NCC đủ điều kiện; mời ngoại lệ phải qua POST /:id/invitations kèm lý do.
+        if ((await vendorEligibility(c, vid, categoryId)).eligible === false) {
+          throw unprocessable('VENDOR_NOT_ELIGIBLE', `Vendor ${v.code} is not approved for this category; invite it separately with an exception reason`);
+        }
         await c.query('INSERT INTO rfq_invitations (rfq_id, vendor_id, invited_by) VALUES ($1,$2,$3)', [rfqId, vid, p.id]);
       }
       await writeAudit(c, {
@@ -384,6 +443,7 @@ const routes: FastifyPluginAsync = async (app) => {
         due_date: Type.Optional(NullableDate), clarification_deadline: Type.Optional(NullableDate), category_id: Type.Optional(NullableUuid),
         evaluation_method: Type.Optional(lit(EVALUATION_METHODS)), technical_weight: Type.Optional(Score), commercial_weight: Type.Optional(Score),
         is_confidential: Type.Optional(Type.Boolean()),
+        benchmark_amount: Type.Optional(Type.Union([Type.Null(), Money])), benchmark_source: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 500 })])),
       }),
     },
   }, async (req) => {
@@ -412,14 +472,18 @@ const routes: FastifyPluginAsync = async (app) => {
         title: b.title ?? rfq.title, description: b.description ?? rfq.description, due_date: iso(due), clarification_deadline: iso(clar),
         category_id: b.category_id === undefined ? rfq.category_id : b.category_id, evaluation_method: method, technical_weight: w.tw, commercial_weight: w.cw,
         is_confidential: b.is_confidential ?? rfq.is_confidential,
+        benchmark_amount: b.benchmark_amount === undefined ? (rfq.benchmark_amount === null ? null : String(rfq.benchmark_amount)) : nonZero(b.benchmark_amount),
+        benchmark_source: b.benchmark_source === undefined ? rfq.benchmark_source : b.benchmark_source,
       };
       await c.query(
         `UPDATE rfqs SET title = $2, description = $3, due_date = $4, clarification_deadline = $5, category_id = $6, evaluation_method = $7,
-                technical_weight = $8::numeric, commercial_weight = $9::numeric, is_confidential = $10, version = version + 1, updated_at = now() WHERE id = $1`,
-        [rfq.id, next.title, next.description, next.due_date, next.clarification_deadline, next.category_id, next.evaluation_method, next.technical_weight, next.commercial_weight, next.is_confidential]);
+                technical_weight = $8::numeric, commercial_weight = $9::numeric, is_confidential = $10, benchmark_amount = $11::numeric, benchmark_source = $12,
+                version = version + 1, updated_at = now() WHERE id = $1`,
+        [rfq.id, next.title, next.description, next.due_date, next.clarification_deadline, next.category_id, next.evaluation_method, next.technical_weight, next.commercial_weight, next.is_confidential,
+          next.benchmark_amount, next.benchmark_source]);
       await writeAudit(c, {
         ...auditCtx(req), action: 'rfq.updated', entity: 'rfq', entityId: rfq.id,
-        before: { title: rfq.title, due_date: iso(rfq.due_date), clarification_deadline: iso(rfq.clarification_deadline), evaluation_method: rfq.evaluation_method, technical_weight: rfq.technical_weight, commercial_weight: rfq.commercial_weight, is_confidential: rfq.is_confidential },
+        before: { title: rfq.title, due_date: iso(rfq.due_date), clarification_deadline: iso(rfq.clarification_deadline), evaluation_method: rfq.evaluation_method, technical_weight: rfq.technical_weight, commercial_weight: rfq.commercial_weight, is_confidential: rfq.is_confidential, benchmark_amount: rfq.benchmark_amount, benchmark_source: rfq.benchmark_source },
         after: next,
       });
       return { id: rfq.id, version: rfq.version + 1 };
@@ -446,18 +510,32 @@ const routes: FastifyPluginAsync = async (app) => {
   });
 
   app.post('/:id/invitations', {
-    schema: { tags: ['rfq'], params: Type.Object({ id: Uuid }), body: Type.Object({ vendor_id: Uuid }) },
+    schema: {
+      tags: ['rfq'], params: Type.Object({ id: Uuid }),
+      body: Type.Object({ vendor_id: Uuid, exception_reason: Type.Optional(Type.String({ maxLength: 2000 })) }),
+    },
   }, async (req, reply) => {
     const p = me(req);
     requirePerm(p, 'rfq.manage');
     await withTx(db, async (c) => {
       const rfq = await loadRfq(c, p, req.params.id, true);
       if (!['DRAFT', 'ISSUED'].includes(rfq.status)) throw conflict('RFQ_NOT_OPEN', 'Vendors can only be invited while the RFQ is draft or issued');
-      await activeVendor(c, req.body.vendor_id);
+      const v = await activeVendor(c, req.body.vendor_id);
       const dup = await c.query('SELECT 1 FROM rfq_invitations WHERE rfq_id = $1 AND vendor_id = $2', [rfq.id, req.body.vendor_id]);
       if (dup.rowCount) throw conflict('ALREADY_INVITED', 'Vendor is already invited');
-      await c.query('INSERT INTO rfq_invitations (rfq_id, vendor_id, invited_by) VALUES ($1,$2,$3)', [rfq.id, req.body.vendor_id, p.id]);
-      await writeAudit(c, { ...auditCtx(req), action: 'rfq.vendor_invited', entity: 'rfq', entityId: rfq.id, after: { vendor_id: req.body.vendor_id } });
+      // REQ-MN-018: chỉ mời NCC được duyệt ngành hàng của RFx; ngoại lệ phải ghi lý do (≥ 10 ký tự), được đánh dấu và audit.
+      const el = await vendorEligibility(c, req.body.vendor_id, rfq.category_id);
+      const reason = (req.body.exception_reason ?? '').trim();
+      const isException = el.eligible === false;
+      if (isException && reason.length < 10) {
+        throw unprocessable('VENDOR_NOT_ELIGIBLE', `Vendor ${v.code} is not approved for this category. Give an exception reason (at least 10 characters) to invite it anyway`);
+      }
+      await c.query('INSERT INTO rfq_invitations (rfq_id, vendor_id, invited_by, is_exception, exception_reason) VALUES ($1,$2,$3,$4,$5)',
+        [rfq.id, req.body.vendor_id, p.id, isException, isException ? reason : null]);
+      await writeAudit(c, {
+        ...auditCtx(req), action: isException ? 'rfq.vendor_invited_exception' : 'rfq.vendor_invited', entity: 'rfq', entityId: rfq.id,
+        after: { vendor_id: req.body.vendor_id, eligible: el.eligible, exception_reason: isException ? reason : null },
+      });
     });
     return reply.status(201).send({ ok: true });
   });
@@ -485,14 +563,7 @@ const routes: FastifyPluginAsync = async (app) => {
     const b = req.body;
     await withTx(db, async (c) => {
       const rfq = await loadRfq(c, p, req.params.id, true);
-      if (rfq.status !== 'ISSUED') throw conflict('RFQ_NOT_ISSUED', 'Quotes can only be recorded while the RFQ is issued');
-      await activeVendor(c, b.vendor_id);
-      const inv = await c.query('SELECT 1 FROM rfq_invitations WHERE rfq_id = $1 AND vendor_id = $2', [rfq.id, b.vendor_id]);
-      if (!inv.rowCount) throw unprocessable('VENDOR_NOT_INVITED', 'Only invited vendors can quote');
-      const dup = await c.query('SELECT 1 FROM rfq_quotes WHERE rfq_id = $1 AND vendor_id = $2', [rfq.id, b.vendor_id]);
-      if (dup.rowCount) throw conflict('QUOTE_EXISTS', 'This vendor already has a quote on this RFQ; record a revision instead');
-      const qid = await insertQuote(c, rfq.id, b.vendor_id, b, p.id, { revision: 1, kind: 'INITIAL', supersedes: null });
-      await writeAudit(c, { ...auditCtx(req), action: 'rfq.quote_recorded', entity: 'rfq', entityId: rfq.id, after: { vendor_id: b.vendor_id, quote_id: qid, revision: 1 } });
+      await recordInitialQuote(c, rfq, b.vendor_id, b, p.id, auditCtx(req));
     });
     return reply.status(201).send(await comparison(db, req.params.id));
   });
@@ -512,22 +583,7 @@ const routes: FastifyPluginAsync = async (app) => {
     const b = req.body;
     await withTx(db, async (c) => {
       const rfq = await loadRfq(c, p, req.params.id, true);
-      const cur = await c.query('SELECT id, vendor_id, is_current, revision FROM rfq_quotes WHERE id = $1 AND rfq_id = $2', [req.params.quoteId, rfq.id]);
-      if (!cur.rowCount) throw notFound('Quote');
-      if (!cur.rows[0].is_current) throw conflict('QUOTE_NOT_CURRENT', 'Only the current quote revision can be revised');
-      if (b.kind === 'REVISED' && rfq.status !== 'ISSUED') throw conflict('RFQ_NOT_ISSUED', 'A revised quote can only be recorded while the RFx is issued');
-      if (b.kind === 'NEGOTIATED') {
-        if (rfq.kind === 'RFI') throw unprocessable('RFI_NO_NEGOTIATION', 'An RFI has no price negotiation');
-        if (rfq.status !== 'CLOSED') throw conflict('RFQ_NOT_CLOSED', 'A negotiated price can only be recorded after closing and before award');
-      }
-      const vendorId = cur.rows[0].vendor_id as string;
-      const max = (await c.query('SELECT max(revision)::int AS m FROM rfq_quotes WHERE rfq_id = $1 AND vendor_id = $2', [rfq.id, vendorId])).rows[0].m as number;
-      await c.query('UPDATE rfq_quotes SET is_current = false WHERE id = $1', [cur.rows[0].id]);
-      const qid = await insertQuote(c, rfq.id, vendorId, b, p.id, { revision: max + 1, kind: b.kind, supersedes: cur.rows[0].id });
-      await writeAudit(c, {
-        ...auditCtx(req), action: 'rfq.quote_revised', entity: 'rfq', entityId: rfq.id,
-        before: { quote_id: cur.rows[0].id, revision: cur.rows[0].revision }, after: { vendor_id: vendorId, quote_id: qid, revision: max + 1, kind: b.kind },
-      });
+      await recordRevision(c, rfq, req.params.quoteId, b.kind, b, p.id, auditCtx(req));
     });
     return reply.status(201).send(await comparison(db, req.params.id));
   });

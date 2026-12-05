@@ -19,6 +19,7 @@ class SavingsScreen extends StatefulWidget {
 class _SavingsScreenState extends State<SavingsScreen> {
   Map<String, dynamic>? _data;
   List<Map>? _dict;
+  Map<String, dynamic>? _policy;
   Object? _error;
 
   ApiClient get _api => context.read<AppState>().api;
@@ -38,6 +39,7 @@ class _SavingsScreenState extends State<SavingsScreen> {
         setState(() {
           _data = r.cast<String, dynamic>();
           _dict = (d['items'] as List).cast<Map>();
+          _policy = (d['cost_avoidance_policy'] as Map?)?.cast<String, dynamic>();
         });
       }
     } catch (e) {
@@ -58,6 +60,15 @@ class _SavingsScreenState extends State<SavingsScreen> {
         Text(context.tr('savings.title'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text(context.tr('savings.hint')),
+        if (_policy != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              key: const Key('savings-policy'),
+              '${context.tr('savings.basis')}: ${context.tr('savings.basis.${_policy!['basis']}')} · ${context.tr('savings.policy_source')}: ${_policy!['source']}${_policy!['finance_confirmed'] == true ? '' : ' · ${context.tr('savings.pending_finance')}'}',
+              style: TextStyle(color: _policy!['finance_confirmed'] == true ? null : Colors.orange.shade800, fontWeight: FontWeight.w600),
+            ),
+          ),
         const SizedBox(height: 12),
         Wrap(spacing: 12, runSpacing: 12, children: [
           for (final t in totals)
