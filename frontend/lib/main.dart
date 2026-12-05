@@ -20,6 +20,7 @@ import 'screens/vendor_screens.dart';
 import 'screens/plan_screens.dart';
 import 'screens/ttms_screens.dart';
 import 'screens/login_screen.dart';
+import 'screens/sso_callback_screen.dart';
 import 'screens/notification_screens.dart';
 import 'screens/pr_detail_screen.dart';
 import 'screens/pr_form_screen.dart';
@@ -69,6 +70,8 @@ class _VbpAppState extends State<VbpApp> {
       refreshListenable: widget.state,
       redirect: (context, s) {
         final loc = s.matchedLocation;
+        // Quay về từ đăng nhập Microsoft: giữ nguyên #/sso?ticket=... (không đẩy qua splash làm mất vé).
+        if (loc == '/sso' && widget.state.user == null) return null;
         if (!_splashDone) return loc == '/splash' ? null : '/splash';
         final user = widget.state.user;
         if (user == null) return loc == '/login' ? null : '/login';
@@ -76,12 +79,13 @@ class _VbpAppState extends State<VbpApp> {
         if (user.mustChangePassword) return loc == '/change-password' ? null : '/change-password';
         // SUPER_ADMIN bắt buộc MFA (D-22): chưa bật thì chỉ được ở trang Bảo mật tài khoản.
         if (user.mfaEnrollmentRequired) return loc == '/security' ? null : '/security';
-        if (loc == '/login' || loc == '/splash' || loc == '/') return _home(user);
+        if (loc == '/login' || loc == '/splash' || loc == '/' || loc == '/sso') return _home(user);
         return null;
       },
       routes: [
         GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
         GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+        GoRoute(path: '/sso', builder: (_, s) => SsoCallbackScreen(ticket: s.uri.queryParameters['ticket'])),
         GoRoute(path: '/change-password', builder: (_, _) => const ChangePasswordScreen()),
         ShellRoute(
           builder: (context, state, child) => AppShell(location: state.uri.toString(), child: child),
