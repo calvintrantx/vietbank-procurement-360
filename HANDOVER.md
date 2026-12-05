@@ -87,7 +87,7 @@ cd backend && DATABASE_URL=postgres://vbp:devpass_local_only@localhost:5432/vbp_
 # Web: /opt/sdk/flutter/bin/flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=http://localhost:8099/api/v1
 #      python3 -m http.server 8098 trong frontend/build/web
 # E2E MN-2 › MN-4 (cần API + web ở trên, DB đã seed demo; mỗi lượt dùng mã riêng nên chạy lại được):
-cd backend && npx tsx ../e2e/planning-pr-mn23.mjs && npx tsx ../e2e/sourcing-mn4.mjs   # SHOT_DIR=... để đổi nơi lưu ảnh
+cd backend && npx tsx ../e2e/planning-pr-mn23.mjs && npx tsx ../e2e/sourcing-mn4.mjs && npx tsx ../e2e/packages-mn5a.mjs   # SHOT_DIR=... để đổi nơi lưu ảnh
 ```
 Flutter: `/opt/sdk/flutter/bin/flutter`. Dữ liệu demo: mật khẩu `Demo@Vbp360!2026` (chỉ dev/test).
 

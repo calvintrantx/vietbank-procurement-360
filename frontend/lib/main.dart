@@ -9,6 +9,7 @@ import 'core/config.dart';
 import 'core/theme.dart';
 import 'screens/budget_screens.dart';
 import 'screens/plan_import_screen.dart';
+import 'screens/procurement_package_screens.dart';
 import 'screens/ttns_screen.dart';
 import 'screens/ai_admin_screen.dart';
 import 'screens/assignment_screens.dart';
@@ -133,6 +134,14 @@ class _VbpAppState extends State<VbpApp> {
             GoRoute(path: '/rfqs/:id', builder: (_, s) => RfqDetailScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
             GoRoute(path: '/vendors', builder: (_, _) => const VendorsScreen()),
             GoRoute(path: '/packages', builder: (_, _) => const PackageTypesScreen()),
+            GoRoute(
+              path: '/procurement-packages',
+              builder: (_, s) => ProcurementPackagesScreen(key: ValueKey(s.uri.toString()), initialQuery: s.uri.queryParameters),
+            ),
+            GoRoute(
+              path: '/procurement-packages/:id',
+              builder: (_, s) => PackageDetailScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!),
+            ),
             GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
             GoRoute(path: '/users', builder: (_, _) => const UsersScreen()),
             GoRoute(path: '/security', builder: (_, _) => const SecurityScreen()),

@@ -30,6 +30,7 @@ import rfqRoutes from './modules/rfq/routes.js';
 import rfqMn4bRoutes from './modules/rfq/routes-mn4b.js';
 import ttmsRoutes from './modules/ttms/routes.js';
 import contractRoutes from './modules/contracts/routes.js';
+import packageRoutes from './modules/packages/routes.js';
 import deliveryRoutes from './modules/deliveries/routes.js';
 import documentRoutes, { sharedRoutes } from './modules/documents/routes.js';
 import navigationRoutes from './modules/navigation/routes.js';
@@ -184,6 +185,7 @@ export async function buildApp(config: AppConfig, db: pg.Pool): Promise<FastifyI
     await api.register(rfqMn4bRoutes);
     await api.register(ttmsRoutes, { prefix: '/ttms' });
     await api.register(contractRoutes, { prefix: '/contracts' });
+    await api.register(packageRoutes, { prefix: '/procurement-packages' });
     await api.register(deliveryRoutes, { prefix: '/deliveries' });
     await api.register(documentRoutes, { prefix: '/documents' });
     await api.register(sharedRoutes, { prefix: '/shared-documents' });

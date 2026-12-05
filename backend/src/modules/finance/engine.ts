@@ -149,3 +149,37 @@ export function computeChain(input: ChainInput): ChainResult {
 export const figuresToJson = (f: Partial<Figures & { allocated: Vnd }>) =>
   Object.fromEntries(Object.entries(f).map(([k, v]) => [`${toSnake(k)}_vnd`, String(v)]));
 const toSnake = (s: string) => s.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
+
+/** Các PR trong tập `ids` không có tổ tiên nào cũng thuộc tập (PR con có PR cha trong tập thì không cộng thêm). */
+export function topmostOf(prParent: Map<string, string | null>, ids: Iterable<string>): Set<string> {
+  const set = new Set(ids);
+  const out = new Set<string>();
+  for (const id of set) {
+    let cur = prParent.get(id) ?? null;
+    let covered = false;
+    for (let guard = 0; cur && guard < 10; guard++) {
+      if (set.has(cur)) { covered = true; break; }
+      cur = prParent.get(cur) ?? null;
+    }
+    if (!covered) out.add(id);
+  }
+  return out;
+}
+
+/**
+ * Số liệu của một tập PR (ví dụ các PR liên kết một gói mua sắm) không cộng trùng:
+ * chỉ lấy PR "cao nhất" trong tập, mỗi PR đó gồm số liệu riêng của nó và toàn bộ PR con / cháu.
+ */
+export function figuresForPrSet(prParent: Map<string, string | null>, byPrOwn: Map<string, Figures>, ids: Iterable<string>) {
+  const effective = topmostOf(prParent, ids);
+  const byPr = new Map<string, Figures>([...effective].map((id) => [id, zero()]));
+  const total = zero();
+  for (const [pr, f] of byPrOwn) {
+    let cur: string | null = pr;
+    for (let guard = 0; cur && guard < 11; guard++) {
+      if (effective.has(cur)) { add(byPr.get(cur)!, f); add(total, f); break; }
+      cur = prParent.get(cur) ?? null;
+    }
+  }
+  return { effective, byPr, total };
+}

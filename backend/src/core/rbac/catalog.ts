@@ -40,6 +40,8 @@ export const PERMISSIONS: PermissionDef[] = [
   { code: 'plan.update', module: 'plan', action: 'update', description: 'Sửa hạng mục kế hoạch, đề xuất điều chỉnh' },
   { code: 'plan.approve', module: 'plan', action: 'approve', description: 'Duyệt kế hoạch và điều chỉnh kế hoạch' },
   { code: 'budget.manage', module: 'plan', action: 'budget_manage', description: 'Lập, sửa và đề xuất điều chỉnh ngân sách gốc (Budget Master); duyệt dùng plan.approve' },
+  { code: 'package.read', module: 'package', action: 'read', description: 'Xem gói mua sắm (Menu 06) theo phạm vi; số liệu tài chính của gói theo pr.view_financial' },
+  { code: 'package.manage', module: 'package', action: 'manage', description: 'Tạo, sửa gói mua sắm và liên kết kế hoạch / PR (phạm vi own: gói mình là PIC / quản lý / người tạo)' },
   { code: 'plan.unit_confirm', module: 'plan', action: 'unit_confirm', description: 'Trưởng đơn vị xác nhận / trả lại kế hoạch của đơn vị trước khi gửi Phòng Mua sắm' },
   { code: 'catalogue.manage', module: 'catalogue', action: 'manage', description: 'Quản lý danh mục hàng hoá chuẩn và hạng mục mua sắm theo năm' },
   { code: 'catalogue.approve', module: 'catalogue', action: 'approve', description: 'Duyệt hạng mục mua sắm theo năm' },
@@ -283,6 +285,24 @@ export const ROLES: RoleDef[] = [
     },
   },
 ];
+
+// Gói mua sắm (Menu 06, MN-5a). ADMIN, LEGAL không có (gói mang số liệu tài chính tổng hợp).
+const PACKAGE_ROLE_GRANTS: Record<string, Record<string, Scope>> = {
+  MANAGER: { 'package.read': 'all', 'package.manage': 'all' },
+  PROC_ADMIN: { 'package.read': 'all', 'package.manage': 'all' },
+  TEAM_LEAD: { 'package.read': 'all', 'package.manage': 'own' },
+  PURCHASER: { 'package.read': 'own', 'package.manage': 'own' },
+  REPORT_ADMIN: { 'package.read': 'all' },
+  PAYMENT_ADMIN: { 'package.read': 'all' },
+  FINANCE: { 'package.read': 'all' },
+  AUDITOR: { 'package.read': 'all' },
+  UNIT_HEAD: { 'package.read': 'department' },
+  REQUESTOR: { 'package.read': 'department' },
+};
+for (const [role, grants] of Object.entries(PACKAGE_ROLE_GRANTS)) {
+  const r = ROLES.find((x) => x.code === role);
+  if (r) Object.assign(r.permissions, grants);
+}
 
 for (const [role, grants] of Object.entries(AI_ROLE_GRANTS)) {
   const r = ROLES.find((x) => x.code === role);

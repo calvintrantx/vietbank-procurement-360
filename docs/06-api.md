@@ -247,6 +247,20 @@ Lỗi trần ngân sách khi duyệt gói / điều chỉnh gói: `422 BUDGET_EX
 
 PR (`/prs`): trường mới `ttns_id`, `pr_no`, `budget_id`, `beneficiary_department_id`, `technical_owner_id`, `contact_name`, `contact_email`, `contact_phone`; PATCH thêm `split_criteria`, `split_note` (chỉ PR con, `400 NOT_A_CHILD`). Chi tiết PR trả thêm `ttns_no`, `ttns_status`, `budget_code`, `inherited_fields`. Lỗi: `422 TTNS_AMOUNT_EXCEEDED`, `400 INVALID_TTNS`, `422 TTNS_CLOSED`, `409 TTNS_REF_FROM_TTNS`, `409 PR_NO_EXISTS`, `409 CHILD_FIELD_INHERITED`, `409 PROGRESS_FROM_CHILDREN`, `403 SOD_TTNS_BUDGET_APPROVER` (cả ở `/prs/:id/intake-decisions` và bàn giao `/assignments`). Danh sách: `ttns_id`, `pending` = docs / assignment / any, `partial=true`. `POST /prs/:id/children` thêm `split_criteria`, `split_note`, `pr_no`, `contact_*`. Dòng hàng (`/prs/:id/lines`) thêm `oem`, `brand`, `model`, `sku`, `license_term`, `warranty_term`, `support_term`, `delivery_requirement`, `acceptance_requirement`, `remarks` (dòng PR con: `409 CHILD_ITEM_FROM_PARENT`).
 
+### Gói mua sắm (`/procurement-packages`, Phase MN-5a, Menu 06)
+
+Gói chỉ lưu thông tin quản lý và liên kết gói kế hoạch / PR; số liệu PR, TTMS/PO, hợp đồng, thanh toán tính lúc đọc từ finance engine. Phạm vi `package.read`: all; department = đơn vị yêu cầu / tham gia / thụ hưởng; team = PIC / người tạo cùng tổ; own = người tạo, PIC, quản lý mua sắm, chuyên viên tham gia. Ngoài phạm vi 404. `financials` / `contingency_vnd` = null khi `pr.view_financial` không bao phủ gói.
+
+| Method | Path | Quyền | Ghi chú |
+|---|---|---|---|
+| GET | `/procurement-packages?q&nature&status&stage(ACTIVE/AWAITING)&delayed&department_id&category_id&project_id&package_type&pic_id&fiscal_year&risk_level&in_plan&sort&page&page_size` | `package.read` | Mỗi dòng có `is_delayed`, `plan_count`, `pr_count`, `financials`; `sort` theo danh sách trắng (code, name, status, planned_completion, golive, created, progress) |
+| GET | `/procurement-packages/:id` | `package.read` | Chi tiết + `financials` {approved_budget, contingency, allocated, unallocated, in_approval, committed, ordered, paid, remaining (`_vnd`), plan_count, pr_count, pr_counted}, `plans`, `prs` (PR liên kết + PR con / cháu; `linked`, `counted`, `via_pr_id`), `lines`, `rfx`, `ttms`, `contracts`, `payments`, `vendors`, `history`; hồ sơ ngoài quyền chỉ đếm (`hidden`) |
+| POST | `/procurement-packages` | `package.manage` | `{name, nature?, package_type?, fiscal_year?, project_id?, project_board?, requesting_department_id?, …}`; mã `PKG-YYYY-NNNN`; phạm vi own thì người tạo mặc định là PIC; `422 PROJECT_REQUIRED`, `INVALID_DATES`, `COMPLETION_DATE_REQUIRED`; đặt dự phòng cần `pr.view_financial` |
+| PATCH | `/procurement-packages/:id` | `package.manage` trong phạm vi (own = người tạo / PIC / quản lý mua sắm) | Bắt buộc `version` (`409 VERSION_CONFLICT`); gói huỷ khoá (`409 PACKAGE_LOCKED`) |
+| DELETE | `/procurement-packages/:id?version` | `package.manage` | Chỉ gói PLANNING chưa liên kết (`422 PACKAGE_IN_USE`), xoá mềm |
+| PUT / DELETE | `/procurement-packages/:id/plans/:planId` | `package.manage` | Một gói kế hoạch thuộc tối đa một gói (`422 PLAN_IN_OTHER_PACKAGE`); gói kế hoạch đóng `422 PLAN_CLOSED` |
+| PUT / DELETE | `/procurement-packages/:id/prs/:prId` | `package.manage` + xem được PR | PR chính và PR con không được ở hai gói khác nhau (`422 PR_TREE_IN_OTHER_PACKAGE`, khoá theo cây PR); PR huỷ `422 PR_CANCELLED`; trong cùng gói PR con có PR chính không cộng thêm |
+
 ### Excel Template & Import kế hoạch năm (`/plan-imports`, Phase MN-2b)
 
 | Method | Path | Quyền | Mô tả |

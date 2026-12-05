@@ -27,7 +27,7 @@ Không mục nào được ghi "Verified" cho tới khi có UAT với Phòng Mua
 | 3 | M03_PR | YCMS – TTNS/PR | `/prs` | pr.read | Có; 8 submenu lọc thật | Submenu "PR chính", "PR con" (mới, lọc `root_only` / `children_only`) |
 | 4 | M04_RFX | Báo giá RFx – RFI/RFP/RFQ | `/rfqs` | rfq.read | Có RFQ/RFP; thiếu RFI, RFx độc lập | |
 | 5 | M05_TTMS | TTMS – PO | `/ttms` | ttms.read | Có | |
-| 6 | M06_PACKAGE | Gói mua sắm | (chưa có) | master.read | **PLANNED** (Phase MN-5): ẩn với người dùng cho tới khi có thực thể Gói | Hiện chỉ có "Loại gói" (`/packages`), chuyển vào submenu M06 và Quản trị |
+| 6 | M06_PACKAGE | Gói mua sắm | `/procurement-packages` | package.read \| master.read | **AVAILABLE** từ MN-5a (migration 058): 10 submenu lọc sẵn + Loại gói; Tổng quan gói / Package Dashboard PLANNED (MN-5b) | Đủ 8 menu bắt buộc hiển thị đúng thứ tự |
 | 7 | M07_CONTRACT | Hợp đồng & Thanh toán | `/contracts` | contract.read | Có | |
 | 8 | M08_VENDOR | Nhà cung cấp | `/vendors` | vendor.read | Có | |
 | 9 | M09_DELIVERY | Giao hàng & Nghiệm thu | `/contracts` | delivery.read | Có (panel trong chi tiết hợp đồng) | Chưa có màn hình danh sách riêng |
@@ -102,7 +102,7 @@ Cột: Menu | Submenu | Module | Feature | Data Field | Current Status | Require
 
 | REQ | Menu | Submenu | Module | Feature | Data Field (chính) | Current Status | Required Change | Dependency | Acceptance Criteria | Test Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| REQ-MN-029–034 | 06 | 12 submenu, 17 tab | packages | Gói mua sắm là đối tượng tổng hợp, liên kết hồ sơ nguồn, không nhập lại; Tree/Kanban/Gantt; kiểm soát tài chính | procurement_packages + bảng liên kết (plan, PR, TTMS, HĐ) | Not started (chỉ có package_types) | Thực thể mới; tổng hợp từ finance engine; liên kết nhiều-nhiều | REQ-MN-006, 013, 023, 036 | AT-MN-18, 19 | None |
+| REQ-MN-029–034 | 06 | 12 submenu, 17 tab | packages | Gói mua sắm là đối tượng tổng hợp, liên kết hồ sơ nguồn, không nhập lại; Tree/Kanban/Gantt; kiểm soát tài chính | procurement_packages + bảng liên kết (plan, PR, TTMS, HĐ) | **Partial (MN-5a)**: `procurement_packages` (~35 trường §31), liên kết gói kế hoạch / PR (mỗi kế hoạch / cây PR thuộc một gói), tài chính tự tổng hợp không cộng trùng PR chính / con và TTMS / HĐ / thanh toán, 10 submenu, danh sách + nhóm + Kanban, chi tiết 9 tab (Tổng quan, Ngân sách & kế hoạch, TTNS/PR, Hàng hoá, RFx, TTMS/PO, NCC, HĐ & thanh toán, Lịch sử) | Còn (MN-5b): tab Phê duyệt / Giao hàng / Mốc / Công việc / Rủi ro / Tài liệu, Tree / Gantt / Dashboard, Savings của gói | REQ-MN-006, 013, 023, 036 | AT-MN-18, 19 | None |
 | REQ-MN-035 | 07 | 24 submenu | contracts | Submenu HĐ + thanh toán | — | 1 AVAILABLE, 2 PLANNED | — | — | — | Passed (route check) |
 | REQ-MN-036 | 07 | Contract Register | contracts | Hợp đồng 7 nhóm trường, loại HĐ, tự động gia hạn | auto_renewal, renewal_term, notice_period, notice_deadline… | Partial: contracts (CONTRACT/APPENDIX/PO, ngày, giá trị, owner, trạng thái) | Thêm loại HĐ cấu hình được, auto-renewal, notice deadline, bảo lãnh, điều khoản | Thread Core (đang làm thanh toán/nghiệm thu) | AT-MN-20, 21 | Existing |
 | REQ-MN-037 | 07 | — | documents | Tài liệu HĐ, preview PDF đã ký, redaction | — | Partial: kho tài liệu, watermark PDF, quyền 3 cấp | Preview trong app, redaction giá | — | AT-MN-22 | Existing (documents) |
@@ -140,7 +140,7 @@ Cột: Menu | Submenu | Module | Feature | Data Field | Current Status | Require
 | AT-MN-10, 11 | RFx từ PR, RFx độc lập | MN-4a: Passed ở mức API (`rfq.test.ts`, `rfx-mn4.test.ts`) + widget test; chưa E2E trình duyệt | E2E trình duyệt |
 | AT-MN-12…14 | Chọn Vendor đủ điều kiện, nhiều phiên bản báo giá, so sánh | 12: Passed mức API (MN-4b, ngành hàng + ngoại lệ); 13: Passed mức API (MN-4a phiên bản, MN-4b nhập Excel); 14: Passed mức API (MN-4a) | E2E trình duyệt |
 | AT-MN-15…17 | Hợp nhất PR vào TTMS, 1 PR nhiều PO, phê duyệt TTMS | Existing (ttms-contract) | Kiểm lại ở MN-4 (TTMS = PO, không có PO riêng) |
-| AT-MN-18, 19 | Gói mua sắm dự án, truy xuất PR/PO từ gói | Not started | Phase MN-5 |
+| AT-MN-18, 19 | Gói mua sắm dự án, truy xuất PR/PO từ gói | **Có bằng chứng** (MN-5a): API `packages.test.ts` 5/5, widget 5/5, E2E `packages-mn5a.mjs` 34/34 (`docs/test-reports/menu-mn5a.md`) | Phase MN-5a |
 | AT-MN-20, 21 | Auto-renewal, Renewal Notice Deadline | Not started | Phase MN-5 |
 | AT-MN-22 | Preview HĐ PDF đã ký | Partial (tải về có watermark) | Phase MN-5 |
 | AT-MN-23…26 | Payment Schedule, thanh toán từng phần, Planned vs Actual, dòng tiền | Existing một phần | Phase MN-5 |
