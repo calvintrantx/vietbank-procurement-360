@@ -9,7 +9,7 @@
 - Adapter `openai_compatible`: bỏ khối suy nghĩ `<think>…</think>` (Qwen3, DeepSeek-R1...) khỏi câu trả lời, kể cả khối bị cắt dở; test hợp đồng mới.
 - Thiết kế (chưa code) kênh Microsoft 365 Copilot: Declarative Agent + API plugin chỉ đọc, SSO Entra ID, lọc mức dữ liệu theo kênh: `docs/16-m365-copilot-integration.md`.
 - Chưa chạy với Ollama / vLLM và model thật (không có GPU, môi trường chặn tải model).
-- 05/12: ghi quyết định D-23 (Calvin): AI tạm dùng LLM mã nguồn mở nội bộ (mặc định) + Microsoft Copilot. Cập nhật DECISION_LOG, Q-08, BLK-008, docs/10, 15, 16; thêm bảng đã chạy / chưa chạy với model thật trong docs/15.
+- 05/12: ghi quyết định D-35 (Calvin): AI tạm dùng LLM mã nguồn mở nội bộ (mặc định) + Microsoft Copilot. Cập nhật DECISION_LOG, Q-08, BLK-008, docs/10, 15, 16; thêm bảng đã chạy / chưa chạy với model thật trong docs/15.
 
 ### Bố cục form, nhóm trường, kéo-thả, xem trước theo vai trò (01/12, nhánh `feature/studio-form-layout`)
 - Bộ Custom Field có thêm **nhóm trường** (`groups`: mã, nhãn vi/en, thu gọn mặc định) và **độ rộng** từng trường (`width`: cả hàng / nửa hàng). Server kiểm tra: mã nhóm hợp lệ, không trùng, có nhãn; trường chỉ gán vào nhóm đã khai báo. Bộ trường cũ chưa khai báo nhóm vẫn hợp lệ.

@@ -23,7 +23,7 @@
 | D-19 | 28/11/2026 | Automation dùng Transactional Outbox; hành động APPROVE/PAY/COMMIT/SIGN/AWARD bị cấm (ADR-004) | Theo §6, §12 |
 | D-20 | 28/11/2026 | Custom Field lưu jsonb một dòng / bản ghi (`entity_custom_data`), kèm phiên bản cấu hình đã kiểm tra; trường có dữ liệu không xoá được, chỉ đánh dấu ngừng sử dụng | Giả định kỹ thuật |
 | D-21 | 28/11/2026 | Migration Admin Studio đánh số 040 để không đụng dải của Core (015+) và AI (030). Mã yêu cầu chiến lược R-045…R-079 (thống nhất với thread PMO) | Phối hợp giữa các thread |
-| D-23 | 05/12/2026 | Nhà cung cấp AI tạm thời: **LLM mã nguồn mở tự host nội bộ** (Ollama / vLLM, provider mặc định cho dữ liệu nội bộ, dữ liệu không rời Vietbank) và **Microsoft Copilot** (kênh M365 Copilot theo `docs/16`: Declarative Agent + API plugin chỉ đọc, SSO Entra ID, theo quyền người hỏi). AI vẫn tắt mặc định; RESTRICTED không bao giờ gửi ra provider bên ngoài. Trả lời Q-08 | Calvin |
+| D-35 | 05/12/2026 | Nhà cung cấp AI tạm thời: **LLM mã nguồn mở tự host nội bộ** (Ollama / vLLM, provider mặc định cho dữ liệu nội bộ, dữ liệu không rời Vietbank) và **Microsoft Copilot** (kênh M365 Copilot theo `docs/16`: Declarative Agent + API plugin chỉ đọc, SSO Entra ID, theo quyền người hỏi). AI vẫn tắt mặc định; RESTRICTED không bao giờ gửi ra provider bên ngoài. Trả lời Q-08 | Calvin |
 
 ## Câu hỏi chờ quyết định (Q-xx, chưa phải quyết định)
 
@@ -38,7 +38,7 @@ Nguồn: `pmo/data/decisions.csv`. Khi Calvin trả lời, thêm dòng D-nn ở 
 | Q-05 | Hạ tầng: cấu hình máy chủ/VM, tên miền nội bộ, chứng chỉ TLS, môi trường UAT/Prod/DR | On-prem VM Linux + Docker Compose cho UAT; HA/DR theo quy chuẩn CNTT | Chờ Calvin |
 | Q-06 | Mua chứng thư ký mã Windows, keystore Android, Apple Developer Account | Mua đứng tên Vietbank; UAT nội bộ tạm dùng bản chưa ký | Chờ Calvin |
 | Q-07 | Cấp hộp thư muasam@ / hoidongquanlymuasam@ và SMTP/Graph | SMTP relay nội bộ, chỉ gửi nội bộ | Chờ Calvin |
-| Q-08 | Chọn AI provider (on-prem LLM hay dịch vụ được duyệt) | Release 1 bật User Guide dạng truy xuất; chọn on-prem LLM cho Phase 6 | Đã quyết (D-23) |
+| Q-08 | Chọn AI provider (on-prem LLM hay dịch vụ được duyệt) | Release 1 bật User Guide dạng truy xuất; chọn on-prem LLM cho Phase 6 | Đã quyết (D-35) |
 | Q-09 | Duyệt ngưỡng NFR đề xuất (p95 API < 500 ms, 200 người dùng đồng thời, Availability 99,5%, RPO 15 phút, RTO 4 giờ) | Duyệt làm ngưỡng UAT, điều chỉnh theo quy mô thật | Chờ Calvin |
 | Q-10 | Logo chính thức + Brand Guidelines | Dùng chữ VB trắng trong khung vàng trên nền xanh; không cần logo chính thức | Đã quyết (DECISION_LOG D-13) |
 | Q-11 | Xác nhận chỉ tiêu KPI, trọng số, định nghĩa baseline savings | Phòng Mua sắm xác nhận trước UAT | Chờ Calvin |
