@@ -312,9 +312,13 @@ describe('API chỉ đọc cho Microsoft 365 Copilot', () => {
   it('lượt gọi Copilot không tính vào quota chat trong ứng dụng', async () => {
     const cur = (await ctx.api('admin', 'GET', '/api/v1/ai/admin/settings')).body.settings;
     await settings({ quotas: { ...cur.quotas, user_per_minute: 2 } });
+    // Người dùng mới chưa từng chat (tránh lượt chat của các file test khác trong cùng phút).
+    const qid = await mkUser('quota.sso', 'PURCHASER');
+    const qoid = randomUUID();
+    await ctx.pool.query('UPDATE users SET entra_oid = $2 WHERE id = $1', [qid, qoid]);
     try {
-      for (let i = 0; i < 3; i++) expect((await copilot(await apiToken(oids.buyer1), '/me')).status).toBe(200);
-      const r = await ctx.api('buyer1', 'POST', '/api/v1/ai/chat', { message: 'Làm sao để tạo PR?', lang: 'vi' });
+      for (let i = 0; i < 3; i++) expect((await copilot(await apiToken(qoid), '/me')).status).toBe(200);
+      const r = await ctx.api('quota.sso', 'POST', '/api/v1/ai/chat', { message: 'Làm sao để tạo PR?', lang: 'vi' });
       expect(r.status).toBe(200);
     } finally {
       await settings({ quotas: cur.quotas });
