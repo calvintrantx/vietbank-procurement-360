@@ -21,7 +21,7 @@
 | BLK-005 | Blocker | High | Chưa có SMTP/hộp thư muasam@, hoidongquanlymuasam@ | Open | Calvin / CNTT | Cấp hộp thư + SMTP relay nội bộ / Graph API | Yes |
 | BLK-006 | Blocker | High | Hạn mức phê duyệt thật chưa cấp | Open | Calvin | Cung cấp quy chế thẩm quyền phê duyệt | Yes |
 | BLK-007 | Blocker | Medium | Chưa có logo chính thức / Brand Guidelines | Closed | Calvin | Gửi file logo SVG/PNG + mã màu/font | Yes |
-| BLK-008 | Blocker | Medium | Chưa có AI provider được phê duyệt và API key | Open | Calvin / ATTT / Pháp chế | Chọn on-prem LLM hoặc dịch vụ được duyệt | No |
+| BLK-008 | Blocker | Medium | Chưa có AI provider được phê duyệt và API key | Open | Calvin / ATTT / Pháp chế | Dựng Ollama/vLLM theo docs/15, chạy thử với model thật; kết nối M365 Copilot theo docs/16 | No |
 | BLK-009 | Blocker | Medium | Chưa có thông tin hệ thống đích ERP/HRM/AD/Finance | Open | Calvin / CNTT | Cung cấp API/tài liệu hệ thống đích | No |
 | RSK-001 | Risk | High | Luồng ghi trên trình duyệt phần lớn chưa kiểm thử | Open | Core / QA | Bộ E2E Playwright cho luồng ghi chính trước Release Candidate | Yes |
 | RSK-002 | Risk | High | Phạm vi Low-code/Microservices rất lớn so với nguồn lực | Open | Calvin / PMO | Sắp thứ tự theo Critical Path (lõi trước), không viết lại toàn bộ; quyết định Q-04 | No |
