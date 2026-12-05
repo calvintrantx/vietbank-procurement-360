@@ -112,6 +112,22 @@ Phạm vi theo quyền xem PR của hồ sơ gốc (ngoài phạm vi: 404). Mọ
 | GET | `/savings?from&to&kind` | `rfq.read` | RFx đã chọn NCC trong phạm vi + tổng theo tiền tệ |
 | GET | `/financial-dictionary` | `rfq.read` | Financial Calculation Dictionary (định nghĩa, công thức, nguồn, đơn vị) |
 
+**Phase MN-4b** (NCC theo ngành hàng, chính sách chi phí tránh được, báo giá Excel, mẫu văn bản, Price Benchmark).
+
+| Method | Đường dẫn | Quyền | Mô tả |
+|---|---|---|---|
+| POST | `/` , PATCH `/:id` | `rfq.manage` | Thêm `benchmark_amount` (> 0), `benchmark_source` (nội bộ, không gửi NCC). `vendor_ids` không đủ điều kiện ngành hàng: `422 VENDOR_NOT_ELIGIBLE` |
+| POST | `/:id/invitations` | `rfq.manage` | Thêm `exception_reason`: bắt buộc (≥ 10 ký tự) khi NCC chưa được duyệt ngành hàng của RFx hoặc ngành cha (`422 VENDOR_NOT_ELIGIBLE`); lời mời được đánh dấu `is_exception`, audit `rfq.vendor_invited_exception`. RFx không có ngành hàng: không kiểm tra |
+| GET | `/:id/quote-template?lang` | `rfq.manage` | File .xlsx mẫu báo giá (mã mẫu + mã RFx, hạng mục); không có ngân sách / benchmark / giá NCC khác. RFI: `422 RFI_NO_QUOTE` |
+| POST | `/:id/quotes/import` | `rfq.manage` | multipart `file` (.xlsx, quét mã độc, tối đa 10 MB), `dry_run=true` (chỉ xem trước), `revision_kind` (REVISED / NEGOTIATED, tuỳ chọn). Lỗi theo ô: `422 QUOTE_FILE_INVALID` `details.issues[{cell, code, message}]`; `409 FILE_ALREADY_IMPORTED`; ghi qua cùng luật với nhập tay (INITIAL khi ISSUED; REVISED / NEGOTIATED theo trạng thái) |
+| GET | `/document-templates?scope` | `rfq.read` (RFX_INVITATION) / `ttms.read` (TTMS) | Mẫu văn bản đang hiệu lực |
+| GET | `/:id/invitation-document?vendor_id&template_code` | `rfq.manage` | PDF thư mời cho NCC đã mời (`422 VENDOR_NOT_INVITED`); mẫu sai phạm vi / không có: 404; audit `rfq.invitation_document_generated` |
+| GET | `/benchmark?q` hoặc `?sku` | `rfq.read` | Đơn giá trúng thầu lịch sử trong phạm vi RFx (tối đa 200 dòng) + thống kê theo tiền tệ / ĐVT; `q` ≥ 2 ký tự, ký tự `%` `_` được coi là chữ |
+| GET | `/:id/benchmark` | `rfq.read` | Theo hạng mục RFx: số lần trúng, min / bình quân / max / gần nhất (khớp SKU hoặc mô tả, cùng tiền tệ và ĐVT, loại trừ chính RFx), `estimated_total` khi đủ dữ liệu |
+| GET | `/:id/savings`, `/savings`, `/financial-dictionary` | `rfq.read` | Thêm `cost_avoidance_basis`, `cost_avoidance_basis_used`, `cost_avoidance_baseline`, `cost_avoidance_finance_confirmed`; `cost_avoidance_policy` (mốc, nguồn `DEFAULT` hoặc `MÃ vN`) |
+
+Ngoài `/rfqs`: `PUT /vendors/:id/categories/:categoryId` (`vendor.manage`; `{status APPROVED|SUSPENDED, valid_until?, note?}`; tạm ngưng cần `note`; NCC phải ACTIVE), `GET /vendors/:id` trả thêm `categories[]` (`is_effective`), `GET /ttms/:id/document?template_code` (`ttms.read`, PDF theo mẫu TTMS, audit `ttms.document_generated`). Administration Studio nhận thêm kind `FINANCE_POLICY` (một chính sách / loại: `409 POLICY_EXISTS`) và `DOCUMENT_TEMPLATE`.
+
 ### PR `/api/v1/prs`
 | Method | Đường dẫn | Quyền | Mô tả |
 |---|---|---|---|

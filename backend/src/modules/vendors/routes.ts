@@ -2,9 +2,9 @@ import type { FastifyPluginAsyncTypebox as FastifyPluginAsync } from '@fastify/t
 import { Type } from 'typebox';
 import { auditCtx, me } from '../../app.js';
 import { writeAudit } from '../../core/audit.js';
-import { conflict, notFound } from '../../core/errors.js';
+import { badRequest, conflict, notFound } from '../../core/errors.js';
 import { requirePerm, SqlParams } from '../../core/rbac/policy.js';
-import { lit, Paging, Uuid } from '../../core/schemas.js';
+import { DateStr, lit, Paging, Uuid } from '../../core/schemas.js';
 import { withTx } from '../../db/pool.js';
 
 export const VENDOR_TYPES = ['OEM', 'DISTRIBUTOR', 'SI', 'SERVICE', 'CONTRACTOR', 'OTHER'] as const;
@@ -54,15 +54,19 @@ const routes: FastifyPluginAsync = async (app) => {
     requirePerm(me(req), 'vendor.read');
     const v = await db.query('SELECT id, code, name, tax_code, vendor_type, status, contact_name, email, phone, created_at FROM vendors WHERE id = $1', [req.params.id]);
     if (!v.rowCount) throw notFound('Vendor');
-    const [dd, sc] = await Promise.all([
+    const [dd, sc, cats] = await Promise.all([
       db.query(`SELECT d.id, d.check_type, d.result, d.valid_until, d.notes, d.checked_at, u.full_name AS checked_by_name
                   FROM vendor_due_diligence d JOIN users u ON u.id = d.checked_by WHERE d.vendor_id = $1 ORDER BY d.checked_at DESC`, [req.params.id]),
       db.query(`SELECT s.id, s.period, s.quality, s.delivery, s.price, s.service, s.compliance, s.total_score, s.comment, s.evaluated_at, u.full_name AS evaluated_by_name
                   FROM vendor_scorecards s JOIN users u ON u.id = s.evaluated_by WHERE s.vendor_id = $1 ORDER BY s.period DESC`, [req.params.id]),
+      db.query(`SELECT vc.category_id, cat.code AS category_code, cat.name_vi AS category_name, vc.status, vc.valid_until, vc.note, vc.approved_at, u.full_name AS approved_by_name,
+                       (vc.status = 'APPROVED' AND (vc.valid_until IS NULL OR vc.valid_until >= CURRENT_DATE)) AS is_effective
+                  FROM vendor_categories vc JOIN categories cat ON cat.id = vc.category_id JOIN users u ON u.id = vc.approved_by
+                 WHERE vc.vendor_id = $1 ORDER BY cat.code`, [req.params.id]),
     ]);
     const scores = sc.rows.map((r) => Number(r.total_score));
     return {
-      ...v.rows[0], due_diligence: dd.rows, scorecards: sc.rows,
+      ...v.rows[0], due_diligence: dd.rows, scorecards: sc.rows, categories: cats.rows,
       average_score: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100 : null,
     };
   });
@@ -165,6 +169,40 @@ const routes: FastifyPluginAsync = async (app) => {
          b.contact_name !== undefined, b.contact_name ?? null, b.email !== undefined, b.email ?? null, b.phone !== undefined, b.phone ?? null,
          b.status ?? null]);
       await writeAudit(c, { ...auditCtx(req), action: 'vendor.updated', entity: 'vendor', entityId: req.params.id, before: cur.rows[0], after: { ...b } });
+      return r.rows[0];
+    });
+  });
+
+  /**
+   * Ngành hàng được duyệt của NCC (REQ-MN-018, Phase MN-4b): điều kiện mời NCC vào RFx theo ngành hàng (gồm ngành hàng con).
+   * Không xoá: tạm dừng bằng status = SUSPENDED để giữ lịch sử.
+   */
+  app.put('/:id/categories/:categoryId', {
+    schema: {
+      tags: ['vendor'], params: Type.Object({ id: Uuid, categoryId: Uuid }),
+      body: Type.Object({
+        status: lit(['APPROVED', 'SUSPENDED'] as const), valid_until: Type.Optional(Type.Union([Type.Null(), DateStr])),
+        note: Type.Optional(Type.String({ maxLength: 1000 })),
+      }),
+    },
+  }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'vendor.manage');
+    return withTx(db, async (c) => {
+      const v = await c.query('SELECT id, status FROM vendors WHERE id = $1 FOR UPDATE', [req.params.id]);
+      if (!v.rowCount) throw notFound('Vendor');
+      const cat = await c.query('SELECT id FROM categories WHERE id = $1', [req.params.categoryId]);
+      if (!cat.rowCount) throw badRequest('INVALID_CATEGORY', 'Category not found');
+      if (req.body.status === 'APPROVED' && v.rows[0].status !== 'ACTIVE') throw conflict('VENDOR_NOT_ACTIVE', 'Only an active vendor can be approved for a category');
+      if (req.body.status === 'SUSPENDED' && !(req.body.note ?? '').trim()) throw conflict('REASON_REQUIRED', 'A note is required to suspend a category approval');
+      const before = (await c.query('SELECT status, valid_until, note FROM vendor_categories WHERE vendor_id = $1 AND category_id = $2', [req.params.id, req.params.categoryId])).rows[0] ?? null;
+      const r = await c.query(
+        `INSERT INTO vendor_categories (vendor_id, category_id, status, valid_until, note, approved_by) VALUES ($1,$2,$3,$4,$5,$6)
+         ON CONFLICT (vendor_id, category_id) DO UPDATE SET status = EXCLUDED.status, valid_until = EXCLUDED.valid_until, note = EXCLUDED.note,
+                approved_by = EXCLUDED.approved_by, approved_at = CASE WHEN EXCLUDED.status = 'APPROVED' THEN now() ELSE vendor_categories.approved_at END, updated_at = now()
+         RETURNING vendor_id, category_id, status, valid_until, note`,
+        [req.params.id, req.params.categoryId, req.body.status, req.body.valid_until ?? null, req.body.note ?? null, p.id]);
+      await writeAudit(c, { ...auditCtx(req), action: 'vendor.category_set', entity: 'vendor', entityId: req.params.id, before, after: r.rows[0] });
       return r.rows[0];
     });
   });

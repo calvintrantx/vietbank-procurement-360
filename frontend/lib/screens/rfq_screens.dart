@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
 import '../core/app_state.dart';
+import '../core/file_saver.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
 import '../widgets/common.dart';
@@ -60,6 +64,8 @@ class _RfqListScreenState extends State<RfqListScreen> {
           options: [for (final m in const ['LOWEST_PRICE', 'WEIGHTED']) (m, context.tr('rfx.method.$m'))]),
       FieldSpec('technical_weight', context.tr('rfx.tw'), type: FieldType.number),
       FieldSpec('commercial_weight', context.tr('rfx.cw'), type: FieldType.number),
+      FieldSpec('benchmark_amount', context.tr('rfx.benchmark_amount'), type: FieldType.money),
+      FieldSpec('benchmark_source', context.tr('rfx.benchmark_source'), maxLength: 500),
       FieldSpec('is_confidential', context.tr('rfx.confidential'), type: FieldType.select, initial: 'false', options: [('false', context.tr('rfx.no')), ('true', context.tr('rfx.yes'))]),
       FieldSpec('item_description', context.tr('rfx.item_desc'), maxLength: 500),
       FieldSpec('item_quantity', context.tr('rfx.item_qty'), type: FieldType.number),
@@ -125,6 +131,9 @@ class RfqDetailScreen extends StatefulWidget {
   const RfqDetailScreen({super.key, required this.id});
   final String id;
 
+  /// Cho widget test: thay hộp chọn tệp.
+  static Future<({String name, Uint8List bytes})?> Function()? pickOverride;
+
   @override
   State<RfqDetailScreen> createState() => _RfqDetailScreenState();
 }
@@ -165,11 +174,15 @@ class _RfqDetailScreenState extends State<RfqDetailScreen> {
     final vendors = ((await _api.get('/vendors', query: {'status': 'ACTIVE', 'page_size': '100'}) as Map)['items'] as List).cast<Map>();
     final invited = {for (final i in (_r!['invitations'] as List).cast<Map>()) i['vendor_id']};
     if (!mounted) return;
-    final v = await showFormDialog(context, title: context.tr('rfq.invite'), fields: [
+    final v = await showFormDialog(context, title: context.tr('rfq.invite'), note: _r!['category_id'] != null ? context.tr('rfx.invite_note') : null, fields: [
       FieldSpec('vendor_id', context.tr('rfq.vendor'), type: FieldType.select, required: true, options: [for (final x in vendors) if (!invited.contains(x['id'])) ('${x['id']}', '${x['code']} · ${x['name']}')]),
+      FieldSpec('exception_reason', context.tr('rfx.exception_reason'), type: FieldType.multiline, maxLength: 2000),
     ]);
     if (v == null) return;
-    await _run(() => _api.post('/rfqs/${widget.id}/invitations', v));
+    await _run(() => _api.post('/rfqs/${widget.id}/invitations', {
+      'vendor_id': v['vendor_id'],
+      if ((v['exception_reason'] ?? '').trim().isNotEmpty) 'exception_reason': v['exception_reason']!.trim(),
+    }));
   }
 
   Future<void> _addQuote() async {
@@ -238,6 +251,148 @@ class _RfqDetailScreenState extends State<RfqDetailScreen> {
     ]);
     if (v == null) return;
     await _run(() => _api.post('/rfqs/${widget.id}/link-pr', {'pr_id': v['pr_id'], 'version': _r!['version']}), ok: 'rfx.linked');
+  }
+
+  Future<void> _quoteTemplate() async {
+    try {
+      final bytes = await _api.getBytes('/rfqs/${widget.id}/quote-template?lang=${context.lang}');
+      final path = await saveBytesFile('Quote_${_r!['code']}.xlsx', bytes, mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      if (mounted) showSnack(context, path ?? context.tr('common.saved'));
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+    }
+  }
+
+  /// Nhập báo giá NCC từ file Excel theo mẫu: kiểm tra + xem trước (không ghi), xác nhận rồi mới ghi.
+  Future<void> _importQuote() async {
+    ({String name, Uint8List bytes})? file;
+    if (RfqDetailScreen.pickOverride != null) {
+      file = await RfqDetailScreen.pickOverride!();
+    } else {
+      final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['xlsx']);
+      if (picked.isNotEmpty) file = (name: picked.first.name, bytes: await picked.first.readAsBytes());
+    }
+    if (file == null || !mounted) return;
+    final path = '/rfqs/${widget.id}/quotes/import';
+    try {
+      final pv = (await _api.upload(path, {'dry_run': 'true'}, file.name, file.bytes) as Map).cast<String, dynamic>();
+      if (!mounted) return;
+      final cur = _r!['currency'] as String;
+      final vendor = (pv['vendor'] as Map);
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(context.tr('rfx.import_preview')),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text('${vendor['code']} · ${vendor['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text('${context.tr('rfx.import_kind')}: ${context.tr('rfx.kind.${pv['kind']}')}'),
+                const SizedBox(height: 8),
+                for (final l in (pv['lines'] as List).cast<Map>())
+                  Text('${l['line_no']}. ${l['description']}: ${l['quantity']} x ${formatMoney('${l['unit_price']}', cur, context.lang)} = ${formatMoney('${l['amount']}', cur, context.lang)}'),
+                const Divider(),
+                Text('${context.tr('rfq.before_vat')}: ${formatMoney('${pv['amount_before_vat']}', cur, context.lang)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.tr('common.cancel'))),
+            FilledButton(key: const Key('rfx-import-confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(context.tr('rfx.import_confirm'))),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      await _run(() => _api.upload(path, const {}, file!.name, file.bytes), ok: 'rfq.quote_saved');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      final issues = (e.details is Map && (e.details as Map)['issues'] is List) ? ((e.details as Map)['issues'] as List).cast<Map>() : const <Map>[];
+      if (issues.isEmpty) {
+        showSnack(context, context.errorText(e), error: true);
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(context.tr('rfx.import_errors', {'n': issues.length})),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                for (final i in issues) Text('${(i['cell'] ?? '').toString().isEmpty ? '' : '${i['cell']}: '}${i['message']}', key: Key('rfx-import-issue-${i['code']}')),
+              ]),
+            ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.tr('common.close')))],
+        ),
+      );
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+    }
+  }
+
+  /// Thư mời báo giá (PDF) cho một NCC đã mời, theo mẫu đang hiệu lực hoặc mẫu chọn.
+  Future<void> _invitationPdf(Map inv) async {
+    String? code;
+    try {
+      final t = ((await _api.get('/rfqs/document-templates', query: {'scope': 'RFX_INVITATION'}) as Map)['items'] as List).cast<Map>();
+      if (t.isNotEmpty && mounted) {
+        final v = await showFormDialog(context, title: context.tr('rfx.invitation_pdf'), fields: [
+          FieldSpec('template_code', context.tr('rfx.template'), type: FieldType.select, initial: '',
+              options: [('', context.tr('rfx.template_default')), for (final x in t) ('${x['code']}', '${x['code']} · ${x['name']} (v${x['version_no']})')]),
+        ]);
+        if (v == null) return;
+        code = (v['template_code'] ?? '').isEmpty ? null : v['template_code'];
+      }
+      final bytes = await _api.getBytes('/rfqs/${widget.id}/invitation-document?vendor_id=${inv['vendor_id']}${code != null ? '&template_code=$code' : ''}');
+      final path = await saveBytesFile('Invitation_${_r!['code']}_${inv['vendor_code']}.pdf', bytes);
+      if (mounted) showSnack(context, path ?? context.tr('common.saved'));
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+    }
+  }
+
+  /// Benchmark theo từng hạng mục: đơn giá trúng thầu lịch sử cùng SKU / mô tả.
+  Future<void> _benchmark() async {
+    Map<String, dynamic> b;
+    try {
+      b = (await _api.get('/rfqs/${widget.id}/benchmark') as Map).cast<String, dynamic>();
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+      return;
+    }
+    if (!mounted) return;
+    final cur = b['currency'] as String;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(context.tr('bm.title')),
+        content: SizedBox(
+          width: 640,
+          child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              if (b['benchmark_amount'] != null) Text('${context.tr('rfx.benchmark_amount')}: ${formatMoney('${b['benchmark_amount']}', cur, context.lang)}${b['benchmark_source'] != null ? ' (${b['benchmark_source']})' : ''}'),
+              Text(context.tr('bm.coverage', {'a': (b['coverage'] as Map)['with_history'], 'b': (b['coverage'] as Map)['items']})),
+              if (b['estimated_total'] != null) Text('${context.tr('bm.estimated')}: ${formatMoney('${b['estimated_total']}', cur, context.lang)}', key: const Key('bm-estimated'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              const Divider(),
+              for (final it in (b['items'] as List).cast<Map>())
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${it['line_no']}. ${it['description']} (${it['quantity']} ${it['uom']})'),
+                  subtitle: Text((it['n'] as int) == 0
+                      ? context.tr('bm.no_history')
+                      : '${context.tr('bm.stats', {'n': it['n']})} · ${context.tr('bm.min')} ${formatMoney('${it['min_price']}', cur, context.lang)} · ${context.tr('bm.avg')} ${formatMoney('${it['avg_price']}', cur, context.lang)} · ${context.tr('bm.max')} ${formatMoney('${it['max_price']}', cur, context.lang)} · ${context.tr('bm.latest')} ${formatMoney('${it['latest_price']}', cur, context.lang)} (${it['latest_rfq_code']})'),
+                ),
+              const SizedBox(height: 8),
+              Text('${b['note']}', style: Theme.of(context).textTheme.bodySmall),
+            ]),
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.tr('common.close')))],
+      ),
+    );
   }
 
   Future<void> _award() async {
@@ -310,12 +465,17 @@ class _RfqDetailScreenState extends State<RfqDetailScreen> {
             if (r['clarification_deadline'] != null) '${context.tr('rfx.clarification_deadline')}: ${formatDate('${r['clarification_deadline']}')}',
             context.tr('rfx.method.${r['evaluation_method'] ?? 'LOWEST_PRICE'}'),
             if (r['is_confidential'] == true) context.tr('rfx.confidential'),
+            if (r['category_name'] != null) '${r['category_name']}',
+            if (r['benchmark_amount'] != null) '${context.tr('rfx.benchmark_amount')}: ${formatMoney('${r['benchmark_amount']}', '${r['currency']}', context.lang)}',
           ].join(' · ')),
         ),
         if (r['kind'] == 'RFI') Padding(padding: const EdgeInsets.fromLTRB(48, 0, 0, 12), child: Text(context.tr('rfx.rfi_note'))),
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (manage && ['DRAFT', 'ISSUED'].contains(status)) OutlinedButton.icon(key: const Key('rfq-invite'), onPressed: _invite, icon: const Icon(Icons.person_add_alt, size: 18), label: Text(context.tr('rfq.invite'))),
           if (manage && status == 'DRAFT') FilledButton(key: const Key('rfq-issue'), onPressed: () => _run(() => _api.post('/rfqs/${widget.id}/issue')), child: Text(context.tr('rfq.issue'))),
+          if (manage && r['kind'] != 'RFI' && status != 'CANCELLED') OutlinedButton.icon(key: const Key('rfx-quote-template'), onPressed: _quoteTemplate, icon: const Icon(Icons.download_outlined, size: 18), label: Text(context.tr('rfx.quote_template'))),
+          if (manage && r['kind'] != 'RFI' && ['ISSUED', 'CLOSED'].contains(status)) OutlinedButton.icon(key: const Key('rfx-import'), onPressed: _importQuote, icon: const Icon(Icons.upload_file_outlined, size: 18), label: Text(context.tr('rfx.import'))),
+          OutlinedButton.icon(key: const Key('rfx-benchmark'), onPressed: _benchmark, icon: const Icon(Icons.price_check_outlined, size: 18), label: Text(context.tr('bm.title'))),
           if (manage && status == 'ISSUED') OutlinedButton.icon(key: const Key('rfq-quote'), onPressed: _addQuote, icon: const Icon(Icons.request_quote_outlined, size: 18), label: Text(context.tr('rfq.quote_add'))),
           if (manage && status == 'ISSUED' && quotes.isNotEmpty) OutlinedButton(key: const Key('rfx-revise'), onPressed: () => _revise('REVISED'), child: Text(context.tr('rfx.revise'))),
           if (manage && status == 'CLOSED' && r['kind'] != 'RFI' && quotes.isNotEmpty) OutlinedButton(key: const Key('rfx-negotiate'), onPressed: () => _revise('NEGOTIATED'), child: Text(context.tr('rfx.negotiate'))),
@@ -333,7 +493,18 @@ class _RfqDetailScreenState extends State<RfqDetailScreen> {
               ? Text(context.tr('common.empty'))
               : Column(children: [
                   for (final i in (r['invitations'] as List).cast<Map>())
-                    ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('${i['vendor_code']} · ${i['vendor_name']}'), trailing: Icon(i['has_quote'] == true ? Icons.check_circle : Icons.hourglass_empty, size: 18)),
+                    ListTile(
+                      key: Key('rfx-inv-${i['vendor_code']}'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${i['vendor_code']} · ${i['vendor_name']}'),
+                      subtitle: i['is_exception'] == true ? Text('${context.tr('rfx.exception')}: ${i['exception_reason']}', style: TextStyle(color: Colors.orange.shade800)) : null,
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (manage && status != 'CANCELLED')
+                          IconButton(key: Key('rfx-inv-pdf-${i['vendor_code']}'), tooltip: context.tr('rfx.invitation_pdf'), onPressed: () => _invitationPdf(i), icon: const Icon(Icons.picture_as_pdf_outlined, size: 20)),
+                        Icon(i['has_quote'] == true ? Icons.check_circle : Icons.hourglass_empty, size: 18),
+                      ]),
+                    ),
                 ]),
         ),
         if (status == 'AWARDED')
@@ -421,6 +592,12 @@ class _RfqDetailScreenState extends State<RfqDetailScreen> {
                 for (final (k, f) in const [('savings.initial', 'initial_quote'), ('savings.final', 'final_price'), ('savings.negotiated', 'negotiated_savings'), ('savings.avoidance', 'cost_avoidance')])
                   Text('${context.tr(k)}: ${formatMoney('${savings[f]}', cur, lang)}${f == 'negotiated_savings' ? ' (${savings['negotiated_savings_pct']}%)' : f == 'cost_avoidance' ? ' (${savings['cost_avoidance_pct']}%)' : ''}'),
                 if (savings['budget_variance'] != null) Text('${context.tr('savings.budget_variance')}: ${formatMoney('${savings['budget_variance']}', 'VND', lang)}'),
+                if (savings['cost_avoidance_basis'] != null)
+                  Text(
+                    key: const Key('rfx-savings-basis'),
+                    '${context.tr('savings.basis')}: ${context.tr('savings.basis.${savings['cost_avoidance_basis_used']}')}${savings['cost_avoidance_baseline'] != null ? ' (${formatMoney('${savings['cost_avoidance_baseline']}', cur, lang)})' : ''}${savings['cost_avoidance_finance_confirmed'] == true ? '' : ' · ${context.tr('savings.pending_finance')}'}',
+                    style: TextStyle(color: savings['cost_avoidance_finance_confirmed'] == true ? null : Colors.orange.shade800),
+                  ),
               ]),
             ),
           ),
@@ -443,6 +620,8 @@ Map<String, dynamic> rfxCreateBody(Map<String, String> v) {
     if (weighted && v['technical_weight'] != null) 'technical_weight': v['technical_weight'],
     if (weighted && v['commercial_weight'] != null) 'commercial_weight': v['commercial_weight'],
     'is_confidential': v['is_confidential'] == 'true',
+    if (v['benchmark_amount'] != null && v['benchmark_amount']!.isNotEmpty) 'benchmark_amount': v['benchmark_amount'],
+    if (v['benchmark_source'] != null && v['benchmark_source']!.isNotEmpty) 'benchmark_source': v['benchmark_source'],
     if (standalone && v['item_description'] != null)
       'items': [
         {'description': v['item_description'], 'quantity': v['item_quantity'] ?? '1', 'uom': v['item_uom'] ?? 'gói'},

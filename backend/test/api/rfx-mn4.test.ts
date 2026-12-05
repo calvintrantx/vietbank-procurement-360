@@ -144,7 +144,7 @@ describe('MN-4a RFI and standalone RFx', () => {
     const vnd = report.totals.find((t: any) => t.currency === 'VND');
     expect(vnd.rfq_count).toBeGreaterThanOrEqual(1);
     expect((await ctx.api('buyer3', 'GET', `${R}/savings`)).body.items.map((x: any) => x.id)).not.toContain(id);
-    expect((await ctx.api('buyer1', 'GET', `${R}/financial-dictionary`)).body.items).toHaveLength(8);
+    expect((await ctx.api('buyer1', 'GET', `${R}/financial-dictionary`)).body.items).toHaveLength(9);
 
     const audit = (await ctx.pool.query(`SELECT action FROM audit_logs WHERE entity = 'rfq' AND entity_id = $1`, [id])).rows.map((r) => r.action);
     expect(audit).toEqual(expect.arrayContaining(['rfq.created', 'rfq.updated', 'rfq.quote_revised', 'rfq.evaluation_scored', 'rfq.awarded', 'rfq.pr_linked']));

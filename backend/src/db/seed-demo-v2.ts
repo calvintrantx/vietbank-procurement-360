@@ -100,6 +100,11 @@ export async function seedDemoV2(c: C, password: string): Promise<{ plans: numbe
       [`NCC-${String(i + 1).padStart(5, '0')}`, name, tax, type, key === 'black' ? 'BLACKLISTED' : 'ACTIVE', 'Đầu mối kinh doanh', `sales${i + 1}@vendor.demo.local`, U('proc.admin')]);
     vendorId.set(key, r.rows[0].id);
   }
+  // Phase MN-4b: NCC demo đang hoạt động được duyệt cho mọi ngành hàng gốc (ngành hàng con kế thừa qua ngành hàng cha).
+  await c.query(
+    `INSERT INTO vendor_categories (vendor_id, category_id, approved_by, note)
+     SELECT v.id, cat.id, $1, 'Dữ liệu demo' FROM vendors v CROSS JOIN categories cat
+      WHERE v.status = 'ACTIVE' AND cat.parent_id IS NULL AND v.code LIKE 'NCC-%' ON CONFLICT DO NOTHING`, [U('proc.admin')]);
   await c.query(`INSERT INTO code_counters (kind, year, last_no) VALUES ('vendor', 0, $1) ON CONFLICT (kind, year) DO UPDATE SET last_no = GREATEST(code_counters.last_no, EXCLUDED.last_no)`, [VENDORS.length]);
 
   const today = new Date().toISOString().slice(0, 10);
