@@ -14,14 +14,14 @@
 | DEF-007 | Defect | Low | Gantt chỉ hiển thị dạng bảng | Open | Core | Vẽ Gantt thật | No |
 | DEF-008 | Defect | Medium | Đường dẫn /audit sai trên giao diện (đã sửa) | Closed | Core | Đã sửa 28/11, xem lại trên trình duyệt | No |
 | DEF-009 | Defect | High | Lỗi triển khai Docker: thiếu thư mục tài liệu, nginx 2 MB (đã sửa) | Closed | Core | Đã sửa 28/11 và kiểm tra lại bằng Docker | No |
-| BLK-001 | Blocker | Critical | Chưa có máy chủ / hạ tầng thật (UAT, Prod, DR) | Open | Calvin / CNTT Vietbank | Cấp VM/máy chủ on-prem, tên miền nội bộ, chứng chỉ TLS | Yes |
+| BLK-001 | Blocker | Critical | Chưa có máy chủ / hạ tầng thật (UAT, Prod, DR) | Open | Calvin / CNTT Vietbank | Cấp VM/máy chủ on-prem, tên miền nội bộ, chứng chỉ TLS. D-34: HTTPS qua Cloudflare tạm hoãn, ưu tiên on-prem/LAN, ATTT phê duyệt | Yes |
 | BLK-002 | Blocker | High | Chưa có chứng thư ký mã Windows | Open | Calvin | Mua/cấp chứng thư code signing (OV/EV) | Yes |
-| BLK-003 | Blocker | High | Chưa có Android keystore phát hành | Open | Calvin | Tạo keystore do Vietbank giữ, nạp vào GitHub Secrets | Yes |
+| BLK-003 | Blocker | High | Chưa có Android keystore phát hành | Open | Calvin | Tạo keystore do Vietbank giữ, nạp vào GitHub Secrets (D-25; việc Vietbank/Calvin phải làm) | Yes |
 | BLK-004 | Blocker | High | Chưa có macOS/Xcode và Apple Developer Account | Open | Calvin | Đăng ký Apple Developer (tổ chức) + runner macOS | Yes |
 | BLK-005 | Blocker | High | Chưa có SMTP/hộp thư muasam@, hoidongquanlymuasam@ | Open | Calvin / CNTT | Cấp hộp thư + SMTP relay nội bộ / Graph API | Yes |
 | BLK-006 | Blocker | High | Hạn mức phê duyệt thật chưa cấp | Open | Calvin | Cung cấp quy chế thẩm quyền phê duyệt | Yes |
 | BLK-007 | Blocker | Medium | Chưa có logo chính thức / Brand Guidelines | Closed | Calvin | Gửi file logo SVG/PNG + mã màu/font | Yes |
-| BLK-008 | Blocker | Medium | Chưa có AI provider được phê duyệt và API key | Open | Calvin / ATTT / Pháp chế | Chọn on-prem LLM hoặc dịch vụ được duyệt | No |
+| BLK-008 | Blocker | Medium | Chưa có AI provider được phê duyệt và API key | Open | Calvin / ATTT / Pháp chế | Chọn on-prem LLM hoặc dịch vụ được duyệt. D-35: giữ retrieval-only tới khi duyệt | No |
 | BLK-009 | Blocker | Medium | Chưa có thông tin hệ thống đích ERP/HRM/AD/Finance | Open | Calvin / CNTT | Cung cấp API/tài liệu hệ thống đích | No |
 | RSK-001 | Risk | High | Luồng ghi trên trình duyệt phần lớn chưa kiểm thử | Open | Core / QA | Bộ E2E Playwright cho luồng ghi chính trước Release Candidate | Yes |
 | RSK-002 | Risk | High | Phạm vi Low-code/Microservices rất lớn so với nguồn lực | Open | Calvin / PMO | Sắp thứ tự theo Critical Path (lõi trước), không viết lại toàn bộ; quyết định Q-04 | No |
@@ -34,7 +34,7 @@
 | RSK-009 | Risk | Medium | Giá trị pháp lý stamp thay chữ ký số chưa được Pháp chế xác nhận | Closed | Calvin / Pháp chế | Pháp chế xác nhận bằng văn bản | No |
 | RSK-010 | Risk | Medium | ClamAV chưa thử; quét mã độc tích hợp chỉ cơ bản | Open | Core | Bật CLAMAV_HOST và test trước Go-live | Yes |
 | RSK-011 | Risk | Low | Không chạy lại được Flutter test trong môi trường rà soát | Open | PMO | Dùng CI làm bằng chứng; chạy lại khi có Flutter SDK | No |
-| RSK-012 | Risk | Medium | Bản build Windows mới nhất chưa cài thử | Open | Build Windows | Cài thử bản mới, nâng cấp CSDL, đăng nhập | No |
+| RSK-012 | Risk | Medium | Bản build Windows mới nhất chưa cài thử | Open | Build Windows | Cài thử bản mới, nâng cấp CSDL, đăng nhập; Calvin cài thử bộ cài LAN trên máy khác | No |
 | RSK-013 | Risk | Medium | Android APK chưa thử trên điện thoại | Open | Build Windows | Cài APK trên thiết bị thật trỏ tới API truy cập được | No |
 | RSK-014 | Risk | Low | Coverage nhánh (branches) 70%, module master 69,9% lines | Open | Core | Bổ sung test master, users, contracts | No |
 | ISS-001 | Issue | Medium | PR #1–#5 đã merge vào main (28/11) | Closed | Calvin | Đã merge theo thứ tự PR #1…#5 (Q-13); hồi quy toàn hệ thống theo T-QA-002 | No |

@@ -32,6 +32,11 @@
 | D-28 | 29/11/2026 | Duyệt ngưỡng NFR làm tiêu chí UAT: p95 API < 500 ms, 200 người dùng đồng thời, Availability 99,5%, RPO 15 phút, RTO 4 giờ; điều chỉnh theo quy mô thật sau UAT (Q-09) | Calvin 29/11: "nếu logic và tốt hơn thì làm theo Claude" (theo khuyến nghị PMO) |
 | D-29 | 29/11/2026 | Tạm dùng cho UAT: số cấp duyệt giả lập (1,1,2,2,2,2,3,4,5 theo 9 dải D-14) và bộ KPI/baseline savings mặc định (D-07). Bản chính thức vẫn chờ quy chế thẩm quyền và Phòng Mua sắm xác nhận trước Go-live (Q-01; Q-11) | Calvin 29/11: "nếu logic và tốt hơn thì làm theo Claude" (theo khuyến nghị PMO) |
 | D-30 | 29/11/2026 | Thứ tự tích hợp: AD/SSO trước (bảo mật), ERP/HRM/Finance/Data Warehouse ở Phase 5. Vẫn cần CNTT cung cấp thông số hệ thống đích (BLK-009 còn mở) (Q-15) | Calvin 29/11: "nếu logic và tốt hơn thì làm theo Claude" (theo khuyến nghị PMO) |
+| D-31 | 05/12/2026 | Chọn Vendor: khi không chọn Vendor được hệ thống khuyến nghị (TCO thấp nhất; hoặc tổng điểm cao nhất nếu đánh giá có trọng số) thì **bắt buộc nhập lý do**, lưu audit và hiển thị cho cấp duyệt. AI không tự chọn Vendor (REQ-MN-021) | Calvin 05/12: "giao Claude quyết định hết" (theo khuyến nghị PMO) |
+| D-32 | 05/12/2026 | Cost Avoidance mặc định = bình quân báo giá ban đầu − giá chốt; công thức là tham số cấu hình (Administration Studio), không hard-code. Chờ Khối Tài chính xác nhận trước UAT; Savings vẫn theo baseline (D-07) và không tính trùng (REQ-MN-026, REQ-CP-036) | Calvin 05/12: "giao Claude quyết định hết" (theo khuyến nghị PMO) |
+| D-33 | 05/12/2026 | Menu: tiếp tục MN-4b…MN-8 không chờ merge từng PR; bổ sung E2E trình duyệt cho các AT-MN. AT-MN chỉ đặt Passed khi E2E trình duyệt đạt (REQ-MN-*) | Calvin 05/12: "giao Claude quyết định hết" (theo khuyến nghị PMO) |
+| D-34 | 05/12/2026 | HTTPS qua Cloudflare tạm hoãn. Ưu tiên triển khai on-prem/LAN nội bộ Vietbank với TLS nội bộ; mọi phương án đưa ứng dụng ra Internet phải được ATTT phê duyệt (BLK-001, D-24) | Calvin 05/12: "giao Claude quyết định hết" (theo khuyến nghị PMO) |
+| D-35 | 05/12/2026 | AI giữ chế độ chỉ tra cứu (retrieval-only, không gửi dữ liệu nghiệp vụ ra ngoài) cho tới khi provider được CNTT/ATTT/Pháp chế phê duyệt (BLK-008, D-27) | Calvin 05/12: "giao Claude quyết định hết" (theo khuyến nghị PMO) |
 
 ## Câu hỏi chờ quyết định (Q-xx, chưa phải quyết định)
 
