@@ -13,6 +13,7 @@
 
 - Backend trên nhánh đã gộp đủ: **308/308 test đạt** (PostgreSQL 16 cục bộ). Flutter chỉ chạy qua CI GitHub (`flutter analyze`, `flutter test`, `flutter build web`): xanh trên từng PR. E2E trình duyệt chưa chạy lại sau khi gộp.
 - D-22 (01/12): SUPER_ADMIN bắt buộc MFA + break-glass hồ sơ mật (migration 016, `POST /break-glass`), backend 335/335, Flutter 62/62 chạy cục bộ; **chưa có màn hình nhập lý do break-glass**, chưa chạy E2E trình duyệt.
+- Microsoft 365 Copilot cách B + SSO Entra ID (05/12, nhánh `feature/m365-copilot`, migration 034): đã chạy với IdP giả lập; **chưa chạy trên tenant thật** (cần app registration, license Copilot, API qua DMZ, ATTT duyệt). Xem `docs/17-m365-copilot-sso.md`.
 - Migration trên main: 001–016 (Core; 015 đề xuất cấu hình kiểm soát, 016 break-glass), 030 (AI), 040 (Studio), 050–052 (Menu). Core mới dùng 015–029; Menu tiếp từ 053.
 - Quyết định giữ nguyên: TTMS và PO là một (D-01); ADR-001 giữ Modular Monolith (D-16).
 
