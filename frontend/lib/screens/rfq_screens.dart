@@ -519,7 +519,16 @@ class _RfqDetailScreenState extends State<RfqDetailScreen> {
         SectionCard(
           title: context.tr('rfq.compare'),
           child: quotes.isEmpty
-              ? Text(context.tr('rfq.no_quotes'))
+              // Chưa có báo giá: vẫn hiện danh sách hạng mục (lấy từ PR hoặc nhập tay) để người lập kiểm tra trước khi phát hành.
+              ? Column(key: const Key('rfx-items'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(context.tr('rfq.no_quotes')),
+                  const SizedBox(height: 6),
+                  for (final it in (r['items'] as List? ?? const []).cast<Map>())
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text('${it['line_no']}. ${it['description']} (${it['quantity']} ${it['uom']})${it['sku'] != null ? ' · SKU ${it['sku']}' : ''}'),
+                    ),
+                ])
               : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (cmp['fewer_than_three'] == true) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(context.tr('rfq.fewer_than_three'), style: TextStyle(color: Theme.of(context).colorScheme.error))),
                   SingleChildScrollView(

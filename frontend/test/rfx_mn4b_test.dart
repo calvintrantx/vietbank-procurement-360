@@ -107,6 +107,8 @@ void main() {
     RfqDetailScreen.pickOverride = () async => (name: 'x.xlsx', bytes: Uint8List.fromList([80, 75, 3, 4]));
     addTearDown(() => RfqDetailScreen.pickOverride = null);
     await pump(tester, stateFor(f, ['rfq.read', 'rfq.manage']), const RfqDetailScreen(id: 'r1'));
+    // Chưa có báo giá: hạng mục của RFx vẫn hiển thị để kiểm tra trước khi nhập báo giá
+    expect(find.descendant(of: find.byKey(const Key('rfx-items')), matching: find.text('1. Chuyển mạch (2.000 bộ)')), findsOneWidget);
     await tester.tap(find.byKey(const Key('rfx-import')));
     await tester.pumpAndSettle();
     expect(find.text('File có 2 lỗi, chưa ghi nhận'), findsOneWidget);

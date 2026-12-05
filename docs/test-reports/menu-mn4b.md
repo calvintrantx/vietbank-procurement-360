@@ -12,7 +12,7 @@ Ngày chạy: 05/12/2026, nhánh `feature/menu-mn4b-sourcing` (tách từ `featu
 | Flutter analyze | `cd frontend && flutter analyze` | không có lỗi |
 | Flutter toàn bộ | `cd frontend && flutter test` | **86/86 đạt** |
 | Widget test mới | `flutter test test/rfx_mn4b_test.dart` | 5/5 đạt |
-| E2E trình duyệt | — | **Chưa chạy** (làm tiếp ở bước sau, xem mục cuối) |
+| E2E trình duyệt | `npx tsx ../e2e/sourcing-mn4.mjs` | **42/42 đạt** (chạy sau, xem `menu-e2e-mn2-mn4.md`) |
 
 ## Nội dung kiểm thử
 
@@ -37,4 +37,4 @@ Widget (`test/rfx_mn4b_test.dart`): chi tiết RFx hiện lời mời ngoại l�
 - Benchmark chỉ khớp SKU hoặc mô tả trùng khớp (không phân biệt hoa thường), cùng tiền tệ và ĐVT; không quy đổi tiền tệ.
 - Thư mời / TTMS PDF là văn bản thuần theo mẫu (không HTML, không chữ ký số).
 - Nhập báo giá PDF và AI bóc tách chưa làm (AI giữ chế độ chỉ truy xuất, D-34).
-- E2E trình duyệt MN-2 › MN-4: chưa chạy trong lần báo cáo này.
+- E2E trình duyệt MN-2 › MN-4: đã chạy sau, xem `docs/test-reports/menu-e2e-mn2-mn4.md`.
