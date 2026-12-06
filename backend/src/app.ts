@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import type { AppConfig } from './config.js';
 import { AppError, unauthorized } from './core/errors.js';
 import { loadPrincipal, type Principal } from './core/rbac/policy.js';
-import { verifyAccessToken } from './modules/auth/tokens.js';
+import { verifyAccessTokenClaims, type AuthMethod } from './modules/auth/tokens.js';
 import authRoutes from './modules/auth/routes.js';
 import userRoutes from './modules/users/routes.js';
 import masterRoutes from './modules/master/routes.js';
@@ -39,6 +39,8 @@ import budgetRoutes from './modules/budgets/routes.js';
 import importRoutes from './modules/imports/routes.js';
 import ttnsRoutes from './modules/ttns/routes.js';
 import configRoutes from './modules/config/routes.js';
+import ssoRoutes from './modules/sso/routes.js';
+import copilotRoutes from './modules/copilot/routes.js';
 import aiRoutes from './modules/ai/routes.js';
 
 declare module 'fastify' {
@@ -114,22 +116,26 @@ export async function buildApp(config: AppConfig, db: pg.Pool): Promise<FastifyI
     const header = req.headers.authorization;
     if (!header?.startsWith('Bearer ')) throw unauthorized();
     let userId: string;
+    let method: AuthMethod;
     try {
-      userId = await verifyAccessToken(config, header.slice(7));
+      ({ sub: userId, method } = await verifyAccessTokenClaims(config, header.slice(7)));
     } catch {
       throw unauthorized('Invalid or expired token');
     }
     const principal = await loadPrincipal(db, userId);
     if (!principal) throw unauthorized('Account is not active');
     // Tài khoản phải đổi mật khẩu (Admin ban đầu, user mới tạo): chỉ cho phép xem hồ sơ và đổi mật khẩu.
-    if (principal.mustChangePassword && !PASSWORD_CHANGE_ALLOWED.has(req.routeOptions.url ?? '')) {
+    // Phiên SSO Entra không dùng mật khẩu ứng dụng nên không bị chặn bởi cờ này.
+    if (principal.mustChangePassword && method !== 'sso_entra' && !PASSWORD_CHANGE_ALLOWED.has(req.routeOptions.url ?? '')) {
       throw new AppError(403, 'PASSWORD_CHANGE_REQUIRED', 'You must change your password before using the system');
     }
+    // D-22: SUPER_ADMIN không dùng phiên SSO (tài khoản break-glass chỉ đăng nhập cục bộ + TOTP).
+    if (method === 'sso_entra' && principal.roles.includes('SUPER_ADMIN')) throw unauthorized('Super administrators must sign in with password and MFA');
     // D-22: SUPER_ADMIN bắt buộc MFA. Chưa bật MFA thì chỉ được đăng ký MFA, không dùng được chức năng nào khác.
     if (principal.roles.includes('SUPER_ADMIN') && !principal.mfaEnabled && !MFA_ENROLL_ALLOWED.has(req.routeOptions.url ?? '')) {
       throw new AppError(403, 'MFA_ENROLLMENT_REQUIRED', 'Multi-factor authentication is mandatory for super administrators; enable it before using the system');
     }
-    req.principal = principal;
+    req.principal = method === 'sso_entra' ? { ...principal, mustChangePassword: false } : principal;
   });
 
   app.setErrorHandler((err: Error & { statusCode?: number; validation?: unknown; code?: string }, req, reply) => {
@@ -167,6 +173,7 @@ export async function buildApp(config: AppConfig, db: pg.Pool): Promise<FastifyI
 
   await app.register(async (api) => {
     await api.register(authRoutes, { prefix: '/auth' });
+    await api.register(ssoRoutes, { prefix: '/auth/sso' });
     await api.register(userRoutes);
     await api.register(masterRoutes, { prefix: '/master' });
     await api.register(prRoutes, { prefix: '/prs' });
@@ -197,6 +204,8 @@ export async function buildApp(config: AppConfig, db: pg.Pool): Promise<FastifyI
     await api.register(configRoutes, { prefix: '/config' });
     // AI Copilot: module tuỳ chọn, tách biệt; AI tắt hoặc lỗi không ảnh hưởng các route nghiệp vụ khác.
     await api.register(aiRoutes, { prefix: '/ai' });
+    // Microsoft 365 Copilot (D-35, docs/16): API chỉ đọc, xác thực bằng access token Entra của chính người dùng.
+    await api.register(copilotRoutes, { prefix: '/copilot' });
   }, { prefix: '/api/v1' });
 
   return app;

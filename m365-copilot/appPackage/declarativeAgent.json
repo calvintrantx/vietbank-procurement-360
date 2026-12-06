@@ -1,0 +1,16 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.2/schema.json",
+  "version": "v1.2",
+  "name": "Procurement 360",
+  "description": "Tra cứu chỉ đọc hồ sơ mua sắm (PR), công việc của tôi và hướng dẫn quy trình mua sắm Vietbank, theo quyền của người dùng.",
+  "instructions": "$[file('instruction.txt')]",
+  "conversation_starters": [
+    { "title": "Việc của tôi", "text": "Tôi đang có những công việc nào chưa xong?" },
+    { "title": "PR quá hạn", "text": "Liệt kê các PR quá hạn tôi đang phụ trách" },
+    { "title": "Tình trạng PR", "text": "PR-2026-0001 đang ở bước nào, ai phụ trách?" },
+    { "title": "Quy trình", "text": "Quy trình tạo PR mới gồm những bước nào?" }
+  ],
+  "actions": [
+    { "id": "procurement360Api", "file": "ai-plugin.json" }
+  ]
+}
