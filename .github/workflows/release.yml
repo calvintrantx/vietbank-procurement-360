@@ -8,7 +8,8 @@ on:
   push:
     tags: ['v*']
 env:
-  API_BASE_URL: ${{ inputs.api_base_url || vars.API_BASE_URL }}
+  # Build theo tag (khong co input): mac dinh may chu LAN thu nghiem. Ban chinh thuc: dat bien repo API_BASE_URL.
+  API_BASE_URL: ${{ inputs.api_base_url || vars.API_BASE_URL || 'http://192.168.2.243:8080/api/v1' }}
   APP_VERSION: ${{ inputs.version || '0.2.0' }}
 jobs:
   windows:
@@ -41,17 +42,32 @@ jobs:
         with: { channel: stable, cache: true }
       # Ky APK/AAB: dat trong GitHub Secrets VBP_KEYSTORE_BASE64 (base64 cua file .jks), VBP_KEYSTORE_PASSWORD,
       # VBP_KEY_ALIAS, VBP_KEY_PASSWORD. Thieu VBP_KEYSTORE_BASE64 -> bo qua, build ky bang khoa debug (chi de thu).
-      - name: Giai ma keystore tu GitHub Secrets
+      - name: Giai ma va kiem tra keystore tu GitHub Secrets
         env:
           VBP_KEYSTORE_BASE64: ${{ secrets.VBP_KEYSTORE_BASE64 }}
+          VBP_KEYSTORE_PASSWORD: ${{ secrets.VBP_KEYSTORE_PASSWORD }}
+          VBP_KEY_ALIAS: ${{ secrets.VBP_KEY_ALIAS }}
         run: |
-          if [ -n "$VBP_KEYSTORE_BASE64" ]; then
-            echo "$VBP_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/vbp-release.jks"
-            echo "VBP_KEYSTORE_FILE=$RUNNER_TEMP/vbp-release.jks" >> "$GITHUB_ENV"
-            echo "Keystore da giai ma."
-          else
+          if [ -z "$VBP_KEYSTORE_BASE64" ]; then
             echo "::warning::Chua co secret VBP_KEYSTORE_BASE64: APK/AAB se ky bang khoa debug, khong dung de phat hanh."
+            exit 0
           fi
+          KS="$RUNNER_TEMP/vbp-release.jks"
+          # Bo khoang trang / xuong dong (CRLF) co the lan vao khi dan secret tren web.
+          if ! printf '%s' "$VBP_KEYSTORE_BASE64" | tr -d ' \r\n\t' | base64 -d > "$KS" 2>/dev/null; then
+            echo "::error::Secret VBP_KEYSTORE_BASE64 khong phai base64 hop le. Dan lai TOAN BO noi dung file VBP_KEYSTORE_BASE64.txt (khoang 5.900 ky tu, mot dong)."
+            exit 1
+          fi
+          # Kiem tra mat khau va alias mo duoc keystore; in dau van tay chung chi (thong tin cong khai) de doi chieu.
+          if ! keytool -list -v -keystore "$KS" -storepass "$VBP_KEYSTORE_PASSWORD" -alias "${VBP_KEY_ALIAS:-vietbank-procurement}" > "$RUNNER_TEMP/ks.txt" 2>&1; then
+            echo "::error::Khong mo duoc keystore bang VBP_KEYSTORE_PASSWORD / VBP_KEY_ALIAS. Kiem tra lai 2 secret nay (khong co khoang trang thua)."
+            rm -f "$KS" "$RUNNER_TEMP/ks.txt"
+            exit 1
+          fi
+          grep -E "Alias name|Owner|Valid from|SHA256:" "$RUNNER_TEMP/ks.txt"
+          rm -f "$RUNNER_TEMP/ks.txt"
+          echo "VBP_KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
+          echo "Keystore da giai ma va kiem tra mat khau/alias."
       - name: Test and build (chua ky neu khong co keystore)
         working-directory: frontend
         env:
@@ -63,6 +79,15 @@ jobs:
           flutter test
           flutter build apk --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }}
           flutter build appbundle --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }}
+      - name: Xac minh chu ky APK (apksigner)
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs frontend/build/app/outputs/flutter-apk/app-release.apk | grep -E "Verified using|Signer #1 certificate (DN|SHA-256)|Number of signers"
+          if [ -n "${VBP_KEYSTORE_FILE:-}" ]; then
+            echo "Ky bang keystore phat hanh. Doi chieu SHA-256 voi README-KEYSTORE-BAO-MAT.md."
+          else
+            echo "::warning::APK ky bang khoa debug (chua co keystore), khong dung de phat hanh."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: android
