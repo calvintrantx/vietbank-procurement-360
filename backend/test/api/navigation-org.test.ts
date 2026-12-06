@@ -141,7 +141,7 @@ describe('Navigation (REQ-MN-002)', () => {
   it('every available menu route is a known application route', async () => {
     // Keep in sync with GoRouter in frontend/lib/main.dart.
     const known = ['/dashboard', '/analytics', '/analytics/reports', '/plans', '/org-structure', '/prs', '/rfqs', '/ttms', '/packages', '/contracts',
-      '/vendors', '/tasks', '/assignments', '/kpi', '/notifications', '/users', '/admin/menus', '/security', '/about', '/ai-admin', '/budgets', '/plan-import', '/studio', '/ttns'];
+      '/vendors', '/tasks', '/assignments', '/kpi', '/notifications', '/users', '/admin/menus', '/security', '/about', '/ai-admin', '/budgets', '/plan-import', '/studio', '/ttns', '/savings', '/benchmark'];
     const cfg = await ctx.api('admin', 'GET', `${N}/config`);
     const bad = cfg.body.items.filter((x: any) => x.availability === 'AVAILABLE' && x.route && !known.includes(x.route.split('?')[0]));
     expect(bad.map((x: any) => `${x.code} ${x.route}`)).toEqual([]);

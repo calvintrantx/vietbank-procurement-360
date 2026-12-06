@@ -13,6 +13,20 @@
 
 Cập nhật 28/11/2026 (lúc 07:30 UTC). Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.md, PROJECT_STATUS.md, DEVELOPMENT_BACKLOG.md, ISSUE_REGISTER.md, TEST_REPORT.md.
 
+## Cập nhật 05/12: Tái cấu trúc Menu, Phase MN-4b (nhánh `feature/menu-mn4b-sourcing`, PR xếp chồng trên MN-4a)
+
+- NCC đủ điều kiện: `backend/src/modules/rfq/eligibility.ts` (`vendorEligibility`, CTE ngành cha), bảng `vendor_categories`. **Khi triển khai: duyệt ngành hàng cho NCC trước**, nếu không mọi lời mời theo RFx có ngành hàng phải đi diện ngoại lệ.
+- Chính sách chi phí tránh được và mẫu văn bản là 2 kind Studio mới (`backend/src/modules/config/documents.ts`). Mặc định bình quân báo giá ban đầu, `finance_confirmed = false` cho tới khi Khối Tài chính xác nhận (D-32).
+- Route MN-4b nằm trong `backend/src/modules/rfq/routes-mn4b.ts` (đăng ký không prefix, phục vụ `/rfqs/...` và `/ttms/:id/document`); Excel: `quote-excel.ts`; PDF: `document-pdf.ts` (dùng `fontDir` từ `pr/approval-sheet.ts`).
+- Test thật: backend 393/393, Flutter 86/86. **Chưa chạy E2E trình duyệt.** Migration kế tiếp còn trống: 058. Việc kế tiếp: E2E trình duyệt MN-2 › MN-4 (D-33), rồi MN-5.
+
+## Cập nhật 01/12 (đêm): Tái cấu trúc Menu, Phase MN-4a (nhánh `feature/menu-mn4-rfx`, PR xếp chồng trên MN-3)
+
+- RFx: loại RFI, RFx độc lập (pr_id NULL, phạm vi `rfqAccessCond` trong `backend/src/modules/rfq/access.ts`), liên kết PR sau. Phương pháp / trọng số khoá sau khi phát hành.
+- Phiên bản báo giá (`rfq_quotes.revision`, `is_current`, `supersedes_id`); so sánh chỉ dùng phiên bản hiện hành. Đánh giá TCO / trọng số, Savings / Cost Avoidance, Financial Dictionary là hàm thuần trong `backend/src/modules/rfq/evaluation.ts` (BigInt). Savings không lưu, tính từ `rfq_quotes` khi đọc.
+- Menu `M04_RFI` (`/rfqs?kind=RFI`) và `M05_SAVINGS` (`/savings`, quyền `rfq.read`) đã AVAILABLE.
+- Test thật: backend 378/378, Flutter 81/81. **Chưa chạy E2E trình duyệt.** Migration kế tiếp còn trống: 057. Việc kế tiếp: MN-4b (template RFx/TTMS, import báo giá Excel, NCC đủ điều kiện theo ngành hàng, price benchmark) rồi MN-5.
+
 ## Cập nhật 01/12 (tối): Tái cấu trúc Menu, Phase MN-3 (nhánh `feature/menu-mn3-pr`, PR xếp chồng trên PR #11)
 
 - Sổ TTNS (`ttns_records`, `/ttns`): 1 TTNS ↔ nhiều PR gốc, trần số tiền duyệt (PR con không cộng thêm), người duyệt ngân sách tách khỏi người chấp nhận hồ sơ / phân công (SoD). Migration 055 chuyển `ttns_ref` cũ thành TTNS.
@@ -72,6 +86,8 @@ cd backend && DATABASE_URL=postgres://vbp:devpass_local_only@localhost:5432/vbp_
 # API cổng 8099 (PORT=8099 LOGIN_RATE_LIMIT_PER_MIN=1000 CORS_ORIGINS=http://localhost:8098), rồi: npx tsx src/server.ts
 # Web: /opt/sdk/flutter/bin/flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=http://localhost:8099/api/v1
 #      python3 -m http.server 8098 trong frontend/build/web
+# E2E MN-2 › MN-4 (cần API + web ở trên, DB đã seed demo; mỗi lượt dùng mã riêng nên chạy lại được):
+cd backend && npx tsx ../e2e/planning-pr-mn23.mjs && npx tsx ../e2e/sourcing-mn4.mjs   # SHOT_DIR=... để đổi nơi lưu ảnh
 ```
 Flutter: `/opt/sdk/flutter/bin/flutter`. Dữ liệu demo: mật khẩu `Demo@Vbp360!2026` (chỉ dev/test).
 

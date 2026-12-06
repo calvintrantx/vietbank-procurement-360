@@ -85,18 +85,18 @@ Cột: Menu | Submenu | Module | Feature | Data Field | Current Status | Require
 
 | REQ | Menu | Submenu | Module | Feature | Data Field (chính) | Current Status | Required Change | Dependency | Acceptance Criteria | Test Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| REQ-MN-014 | 04 | 14 submenu | rfq | Submenu RFx | — | 1 AVAILABLE, 3 PLANNED | — | REQ-MN-015…021 | — | Passed (route check) |
-| REQ-MN-015 | 04 | RFI / khảo sát | rfq | RFx từ PR và RFx độc lập (không cần PR), liên kết PR sau | rfqs.pr_id nullable, purpose | Partial: chỉ RFx từ PR, loại RFQ/RFP | Thêm RFI, RFx độc lập, liên kết PR sau | — | AT-MN-10, 11 | Existing (rfq) |
-| REQ-MN-016–017 | 04 | — | rfq | RFx Master & Item | version, deadlines, criteria, confidentiality; OEM/SKU/compliance | Partial: rfqs, rfq_items | Thêm trường, versioning; không gửi ngân sách nội bộ cho Vendor | — | — | Existing |
-| REQ-MN-018 | 04 | Vendor Invitation | rfq, vendors | Mời Vendor đủ điều kiện theo Category; ẩn danh đối thủ; gửi email từ mailbox Vietbank | — | Partial: mời NCC, email giả lập | Lọc theo Approved Category; quy trình ngoại lệ; không tiết lộ đối thủ (đã đúng: mỗi email riêng) | Mailbox thật (Calvin) | AT-MN-12 | Existing |
-| REQ-MN-019 | 04 | RFx Templates | templates | Template Word/Excel/PDF/Email | — | Not started | Module template dùng chung với TTMS (§28) | Admin Studio (PR #3) | — | None |
-| REQ-MN-020 | 04 | Quotation Tracking | rfq | Báo giá nhiều phiên bản, import Excel/PDF | quotation version, validity… | Partial: 1 báo giá / NCC / RFQ | Phiên bản báo giá + lịch sử đàm phán | — | AT-MN-13 | Existing |
-| REQ-MN-021 | 04 | Comparison & Evaluation | rfq | So sánh nhiều tiêu chí, trọng số, AI không chọn Vendor | — | Partial: so sánh giá, xếp hạng, chọn NCC Maker-Checker | Thêm TCO, trọng số kỹ thuật/thương mại | — | AT-MN-14 | Existing |
+| REQ-MN-014 | 04 | 14 submenu | rfq | Submenu RFx | — | **2 AVAILABLE** (thêm "RFI & khảo sát thị trường độc lập" `/rfqs?kind=RFI` ở MN-4a), 2 PLANNED | Template, import báo giá (MN-4b) | REQ-MN-015…021 | — | Passed (route check) |
+| REQ-MN-015 | 04 | RFI / khảo sát | rfq | RFx từ PR và RFx độc lập (không cần PR), liên kết PR sau | rfqs.pr_id nullable, purpose | **Done (MN-4a)**: loại RFI, RFx độc lập (pr_id NULL, đơn vị sở hữu, phạm vi xem riêng, độ mật), liên kết PR sau (`link-pr`) | E2E trình duyệt | — | AT-MN-10, 11 | Passed (API `rfx-mn4.test.ts`, `rfq.test.ts`) |
+| REQ-MN-016–017 | 04 | — | rfq | RFx Master & Item | version, deadlines, criteria, confidentiality; OEM/SKU/compliance | **Partial (MN-4a)**: hạn làm rõ, phương pháp + trọng số đánh giá (khoá sau phát hành), độ mật, version; hạng mục có thông số / OEM / hãng / model / SKU / tuân thủ | Tiêu chí đánh giá nhiều dòng (hiện 2 nhóm KT / TM); không gửi ngân sách nội bộ cho Vendor (chưa có cổng Vendor, email không chứa ngân sách) | — | — | Passed (API) |
+| REQ-MN-018 | 04 | Vendor Invitation | rfq, vendors | Mời Vendor đủ điều kiện theo Category; ẩn danh đối thủ; gửi email từ mailbox Vietbank | vendor_categories | **Done (MN-4b)**: NCC được duyệt ngành hàng (kể cả ngành cha), mời ngoại lệ có lý do + audit, thư mời PDF riêng từng NCC | Gửi email từ mailbox thật | Mailbox thật (Calvin) | AT-MN-12 | Passed (API `rfx-mn4b.test.ts`) |
+| REQ-MN-019 | 04 | RFx Templates | templates | Template Word/Excel/PDF/Email | config DOCUMENT_TEMPLATE | **Partial (MN-4b)**: mẫu thư mời (Studio, placeholder danh sách trắng, PDF), mẫu báo giá Excel | Word / email template | Admin Studio (PR #3) | — | Passed (unit + API) |
+| REQ-MN-020 | 04 | Quotation Tracking | rfq | Báo giá nhiều phiên bản, import Excel/PDF | quotation version, validity… | **Partial (MN-4a)**: phiên bản INITIAL / REVISED / NEGOTIATED, chỉ một phiên bản hiện hành, lịch sử, số / ngày báo giá NCC, chi phí khác (TCO) | Import báo giá Excel / PDF (MN-4b) | — | AT-MN-13 | Passed (API) |
+| REQ-MN-021 | 04 | Comparison & Evaluation | rfq | So sánh nhiều tiêu chí, trọng số, AI không chọn Vendor | — | **Done (MN-4a)**: TCO, điểm thương mại, điểm kỹ thuật theo NCC, điểm tổng có trọng số, NCC đề xuất; chọn NCC khác đề xuất phải ghi lý do; AI không tham gia chọn | Price benchmark (MN-4b) | — | AT-MN-14 | Passed (unit + API) |
 | REQ-MN-022 | 05 | 14 submenu | ttms | Submenu | — | 1 AVAILABLE, 2 PLANNED | — | — | — | Passed (route check) |
 | REQ-MN-023–025 | 05 | — | ttms, contracts | Quan hệ nhiều-nhiều PR ↔ TTMS/PO, 1 PR nhiều TTMS/PO, truy xuất line → PR line → ngân sách. **Calvin chốt 28/11: TTMS và PO là một thực thể (không tách)** | ttms_lines.pr_line_id; contract_lines.ttms_line_id | Partial: TTMS gộp line nhiều PR; một PR tách được sang nhiều TTMS; HĐ từ line TTMS | Hiển thị số lượng đã mua / còn lại theo PR line; chặn mua vượt số lượng. Không tạo thực thể PO riêng | — | AT-MN-15, 16 | Existing (ttms-contract) |
-| REQ-MN-026 | 05 | Savings & Cost Analysis | finance | Savings / Cost Avoidance chuẩn hoá | initial quote, negotiated, approved, actual, contingency | Not started | Dictionary + công thức; tách tiết giảm do đàm phán khỏi giảm phạm vi | REQ-MN-051 | AT-MN-32 | None |
+| REQ-MN-026 | 05 | Savings & Cost Analysis | finance | Savings / Cost Avoidance chuẩn hoá | initial quote, negotiated, approved, actual, contingency | **Partial (MN-4a)**: Negotiated savings và Cost avoidance tách riêng, không âm, cùng phạm vi (hạng mục RFx cố định); Budget variance không tính là savings; tổng theo tiền tệ; màn hình `/savings` + Financial Calculation Dictionary | Approved / actual (khi có TTMS = PO và thanh toán, MN-5), contingency | REQ-MN-051 | AT-MN-32 | Passed (unit + API) |
 | REQ-MN-027 | 05 | Approval History | ttms | Ngày + người duyệt từng cấp, HĐQLMS từng thành viên | ttms_approvals | Partial: nội bộ + HĐQLMS 5 ghế, D-13…D-15 | Bổ sung các mốc ngày còn thiếu | — | AT-MN-17 | Existing |
-| REQ-MN-028 | 05 | TTMS Templates | ttms | Sinh Word/PDF, khoá phiên bản | doc_version, locked_at | Partial: khoá nội dung, phiếu trình ký PDF cho PR (chưa cho TTMS) | Template Word, PDF TTMS, watermark | REQ-MN-019 | — | None |
+| REQ-MN-028 | 05 | TTMS Templates | ttms | Sinh Word/PDF, khoá phiên bản | doc_version, locked_at | **Partial (MN-4b)**: khoá nội dung; PDF TTMS theo mẫu Studio (phạm vi TTMS) hoặc mẫu mặc định, có audit | Template Word, watermark | REQ-MN-019 | — | Passed (API) |
 
 ### 2.5. Menu 06 Gói mua sắm, Menu 07 Hợp đồng & Thanh toán, Menu 08 Nhà cung cấp
 
@@ -137,8 +137,8 @@ Cột: Menu | Submenu | Module | Feature | Data Field | Current Status | Require
 | AT-MN-03 | Tạo Dynamic Fields | Ở PR #3 (backend) | Chưa trên nhánh này |
 | AT-MN-04…07 | Excel Template, Import chuẩn/không chuẩn, bóc tách Line Item, phân tích đa chiều | 04, 05, 06: Passed ở mức test API (`test/api/plan-import.test.ts`, `budget-master.test.ts`), chưa E2E trình duyệt; 07: Not started | 07 (Pivot đa chiều) ở REQ-MN-010 |
 | AT-MN-08, 09 | Tạo PR chính, tạo & phân bổ PR con | MN-3: Passed ở mức API (`test/api/ttns-pr.test.ts`: TTNS ↔ nhiều PR, trần TTNS, trường kế thừa, tiến độ tổng hợp) và widget test; chưa E2E trình duyệt | E2E trình duyệt |
-| AT-MN-10, 11 | RFx từ PR, RFx độc lập | 10: Existing; 11: Not started | Phase MN-4 |
-| AT-MN-12…14 | Chọn Vendor đủ điều kiện, nhiều phiên bản báo giá, so sánh | Existing một phần | Phase MN-4 |
+| AT-MN-10, 11 | RFx từ PR, RFx độc lập | MN-4a: Passed ở mức API (`rfq.test.ts`, `rfx-mn4.test.ts`) + widget test; chưa E2E trình duyệt | E2E trình duyệt |
+| AT-MN-12…14 | Chọn Vendor đủ điều kiện, nhiều phiên bản báo giá, so sánh | 12: Passed mức API (MN-4b, ngành hàng + ngoại lệ); 13: Passed mức API (MN-4a phiên bản, MN-4b nhập Excel); 14: Passed mức API (MN-4a) | E2E trình duyệt |
 | AT-MN-15…17 | Hợp nhất PR vào TTMS, 1 PR nhiều PO, phê duyệt TTMS | Existing (ttms-contract) | Kiểm lại ở MN-4 (TTMS = PO, không có PO riêng) |
 | AT-MN-18, 19 | Gói mua sắm dự án, truy xuất PR/PO từ gói | Not started | Phase MN-5 |
 | AT-MN-20, 21 | Auto-renewal, Renewal Notice Deadline | Not started | Phase MN-5 |
@@ -147,7 +147,7 @@ Cột: Menu | Submenu | Module | Feature | Data Field | Current Status | Require
 | AT-MN-27 | Vendor History | Not started | Phase MN-6 |
 | AT-MN-28, 29 | Dashboard Show/Hide, kéo thả | Partial (thêm/xoá widget) | Phase MN-7 |
 | AT-MN-30 | Drill-down đến dữ liệu nguồn | Existing (analytics drill-down) | — |
-| AT-MN-31, 32 | Không tính trùng ngân sách / Savings | 31: Existing (finance unit); 32: Not started | Phase MN-4 |
+| AT-MN-31, 32 | Không tính trùng ngân sách / Savings | 31: Existing (finance unit); 32: Passed mức API + unit (MN-4a, savings tính từ `rfq_quotes`, không lưu bản sao) | Approved / actual savings ở MN-5 |
 | AT-MN-33 | Kiểm tra phân quyền | Existing (rbac) + Passed cho menu/org | Mở rộng mỗi Phase |
 | AT-MN-34 | AI Data Governance | Ở PR #2 | — |
 | AT-MN-35 | Windows, Web, iOS, Android | Web: build OK trước đây; Windows: PR #1; Android/iOS: chưa build | Cần keystore / Apple Developer |
@@ -170,7 +170,7 @@ MN-1 Menu + Cơ cấu tổ chức (XONG)
 | MN-1 | Menu động 8+10, cấu hình Menu, cơ cấu tổ chức động | 002, 005, một phần 004/011/049 | — | **Xong** |
 | MN-2 | Budget Master có phiên bản, Package kế hoạch, Line Items, Template Excel 8 sheet, Import chuẩn + không chuẩn (rule-based; AI gợi ý mapping khi có provider), Reconcile | 006–010 | Custom Field (PR #3) cho Dynamic Fields theo mảng | Lớn |
 | MN-3 | TTNS ↔ nhiều PR, trường §12 còn thiếu, phân biệt kế thừa / riêng ở PR con, tự cập nhật tiến độ PR chính, submenu còn lại | 011–013 | — | **Xong mức API + UI (01/12, migration 055)**; chưa E2E |
-| MN-4 | RFI + RFx độc lập, phiên bản báo giá, so sánh TCO / trọng số, Financial Calculation Dictionary, Savings / Cost Avoidance, số lượng đã mua / còn lại theo PR line (TTMS = PO) | 014–028, 051 | — | Lớn |
+| MN-4 | RFI + RFx độc lập, phiên bản báo giá, so sánh TCO / trọng số, Financial Calculation Dictionary, Savings / Cost Avoidance, số lượng đã mua / còn lại theo PR line (TTMS = PO) | 014–028, 051 | — | **MN-4a xong mức API + UI (01/12, migration 056)**; **MN-4b xong mức API + UI (05/12, migration 057)**: NCC theo ngành hàng, chính sách chi phí tránh được, báo giá Excel, mẫu thư mời / TTMS PDF, Price Benchmark |
 | MN-5 | Thực thể Gói mua sắm + 17 tab, HĐ auto-renewal + notice deadline, Payment Schedule theo sự kiện, Cash Flow | 029–040 | Phối hợp thread Core (thanh toán / nghiệm thu) | Lớn |
 | MN-6 | Vendor contacts, người ký / uỷ quyền, lịch sử quan hệ tự tổng hợp, kho tài liệu tập trung | 041–045, 037 | — | Vừa |
 | MN-7 | Dashboard Tổng quan theo §3 (global filter, Show/Hide, kéo thả, resize, saved views), Advanced Table, Record Detail chuẩn | 003, 046, 047 | — | Lớn |

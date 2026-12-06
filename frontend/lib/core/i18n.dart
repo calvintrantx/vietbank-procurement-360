@@ -5,6 +5,7 @@ import 'api_client.dart';
 import 'app_state.dart';
 import 'i18n_ai.dart';
 import 'i18n_import.dart';
+import 'i18n_rfx.dart';
 import 'i18n_ttns.dart';
 import 'i18n_studio.dart';
 
@@ -14,6 +15,7 @@ const Map<String, Map<String, String>> _strings = {
     ...studioVi,
     ...importVi,
     ...ttnsVi,
+    ...rfxVi,
     'app.tagline': 'Hệ thống Quản trị Mua sắm',
     'login.title': 'Đăng nhập',
     'login.username': 'Tên đăng nhập',
@@ -426,6 +428,14 @@ const Map<String, Map<String, String>> _strings = {
     'vendor.phone': 'Điện thoại',
     'vendor.search': 'Tìm theo mã, tên, MST',
     'vendor.dd': 'Thẩm định (Due Diligence)',
+    'vendor.categories': 'Ngành hàng được duyệt',
+    'vendor.cat_set': 'Duyệt / tạm ngưng ngành hàng',
+    'vendor.cat_note': 'Ngành hàng được duyệt là điều kiện để mời NCC vào RFx của ngành hàng đó và các ngành con. Tạm ngưng phải ghi lý do.',
+    'vendor.category': 'Ngành hàng',
+    'vendor.cat.APPROVED': 'Đã duyệt (hết hiệu lực)',
+    'vendor.cat.SUSPENDED': 'Tạm ngưng',
+    'vendor.cat.effective': 'Đang hiệu lực',
+    'vendor.cat_empty': 'Chưa có ngành hàng được duyệt: chỉ mời được theo diện ngoại lệ.',
     'vendor.dd_add': 'Ghi nhận thẩm định',
     'vendor.dd_type': 'Nội dung thẩm định',
     'vendor.dd_result': 'Kết quả',
@@ -1011,6 +1021,7 @@ const Map<String, Map<String, String>> _strings = {
     ...studioEn,
     ...importEn,
     ...ttnsEn,
+    ...rfxEn,
     'app.tagline': 'Procurement Management System',
     'login.title': 'Sign in',
     'login.username': 'Username',
@@ -1422,6 +1433,14 @@ const Map<String, Map<String, String>> _strings = {
     'vendor.phone': 'Phone',
     'vendor.search': 'Search by code, name, tax code',
     'vendor.dd': 'Due diligence',
+    'vendor.categories': 'Approved categories',
+    'vendor.cat_set': 'Approve / suspend category',
+    'vendor.cat_note': 'An approved category lets the vendor be invited to RFx of that category and its sub-categories. Suspending needs a reason.',
+    'vendor.category': 'Category',
+    'vendor.cat.APPROVED': 'Approved (expired)',
+    'vendor.cat.SUSPENDED': 'Suspended',
+    'vendor.cat.effective': 'Effective',
+    'vendor.cat_empty': 'No approved category yet: can only be invited as an exception.',
     'vendor.dd_add': 'Record due diligence',
     'vendor.dd_type': 'Check type',
     'vendor.dd_result': 'Result',
