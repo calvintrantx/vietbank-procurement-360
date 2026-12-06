@@ -6,7 +6,7 @@
 - Register: **251 yêu cầu** (1 Superseded), trong đó 55 yêu cầu Menu Restructuring `REQ-MN-001…055` (ID cũ R-080…R-133), 16 yêu cầu Verified. WBS 243 task, effort còn lại **811–1674 ngày công** (range, không phải deadline).
 - Báo cáo: pmo/output/ (7 xlsx: Master_Requirements_Register, Project_Master_Tracker, Requirements_Traceability_Matrix, Development_Roadmap, Quality_Assurance_and_Test_Tracker, Risk_and_Issue_Register, Final_Release_Checklist; 2 docx: Project_Status_and_Execution_Plan, Master_Software_Description_and_System_Specification).
 - Lỗi mở: 6 defect (1 High: DEF-002; DEF-001 đã sửa trên main 9b5c86d). Release checklist Must đạt 2/26. Mức hiện tại: **Development In Progress**, chưa Release Candidate.
-- Câu hỏi chờ Calvin: 10 mục (Q-01, Q-02, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-15; Q-03 → D-16, Q-13 xong: PR #1–#5 đã merge), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
+- Câu hỏi chờ Calvin: 0 mục. Ngày 29/11 Calvin ủy quyền "làm theo khuyến nghị nếu hợp lý": chốt D-22…D-30 (xem `DECISION_LOG.md`). Còn chờ **dữ liệu/hành động** (không phải quyết định): Q-01 quy chế thẩm quyền, Q-11 KPI do Phòng Mua sắm xác nhận, hạ tầng/chứng thư/hộp thư/thông số tích hợp do CNTT/Vietbank cung cấp (BLK-001…009).
 - Main 836250d: migration 001…014, 90 bảng. Nhánh Admin Studio: `040_config_platform.sql`. Nhánh Menu: dải dự phòng 050…069. Đặc tả Menu cần thêm: gói mua sắm (thực thể), PO tách TTMS, line item kế hoạch, tỷ giá, cấu hình menu, lịch thanh toán theo sự kiện (xem REQ-MN-*).
 
 ERD đầy đủ: `docs/02-erd.md`. Quy tắc: tiền `numeric`; xoá mềm bằng `deleted_at`; `audit_logs` chỉ thêm; không sửa migration đã phát hành.
@@ -24,6 +24,8 @@ ERD đầy đủ: `docs/02-erd.md`. Quy tắc: tiền `numeric`; xoá mềm bằ
 | 009_package_types | loại gói mua sắm, cột `package_type` trên PR |
 | 010–014 | cấu hình Approval Matrix, thẩm định NCC, RFQ, bảo mật tài liệu, giao hàng / nghiệm thu |
 | 050_navigation_org_structure | `nav_menus` (menu động), `org_unit_types`, `org_unit_history`; `departments` thêm `effective_from/to`, `version`, khoá ngoại `unit_type` |
+| 054_plan_import | `import_mapping_profiles`, `import_batches` (file nguồn bytea + SHA-256, mapping thực tế, tổng hợp, đối chiếu), `import_rows` (giá trị gốc / chuẩn hoá, ô nguồn, lỗi, hành động, bản ghi đã tạo); mở menu `M02_TEMPLATE` (`/plan-import`) |
+| 053_budget_master_lines | `budgets` (ngân sách gốc), `budget_revisions`, `plan_items.budget_id`, `plan_item_lines` (chi tiết hạng mục gói); quyền `budget.manage`; submenu `M02_BUDGET_MASTER` |
 | 051_nav_ai_admin | mở menu 15 AI Copilot – Quản trị (`/ai-admin`), quyền kết hợp `ai.admin\|ai.monitor\|ai.kb_manage` |
 
 Ghi chú: danh sách bảng/cột chính xác nằm trong các file SQL; tài liệu này chưa liệt kê từng bảng và cần bổ sung khi ERD thay đổi.

@@ -2,6 +2,18 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## PMO 05/12/2026: chốt thêm D-31…D-35 theo ủy quyền của Calvin
+
+- D-31 bắt buộc lý do khi không chọn Vendor khuyến nghị; D-32 công thức Cost Avoidance mặc định (cấu hình được, chờ Khối Tài chính); D-33 Menu tiếp tục MN-4b…MN-8 kèm E2E trình duyệt; D-34 hoãn HTTPS qua Cloudflare, ưu tiên on-prem/LAN (ATTT duyệt); D-35 AI provider tạm thời: LLM mã nguồn mở on-prem (mặc định) + Microsoft Copilot qua Teams, chờ GPU/license M365.
+- Còn chờ Calvin/Vietbank làm: cài thử bộ cài LAN trên máy khác (RSK-012), hạ tầng AI (GPU, license M365, BLK-008). Keystore Android (BLK-003) do thread riêng xử lý.
+- Việc mã phát sinh: D-31, D-32 giao thread Menu (MN-4b / Financial & Savings).
+
+## PMO 01/12/2026: chốt câu hỏi mở theo ủy quyền của Calvin
+
+- DECISION_LOG D-22…D-30 cho Q-02, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-15; D-29 tạm dùng giả lập cho UAT (Q-01, Q-11).
+- Không còn câu hỏi chờ quyết định; phần còn lại là dữ liệu/hành động của Vietbank (BLK-001…009 vẫn mở).
+- Việc mã phát sinh: D-22 (MFA bắt buộc cho SUPER_ADMIN, break-glass có lý do, cảnh báo Auditor) giao thread Core.
+
 ## [Chưa phát hành] - v0.2 (đang làm)
 
 ### Microsoft 365 Copilot (cách B) + đăng nhập Microsoft Entra ID (05/12, nhánh `feature/m365-copilot`)
@@ -14,6 +26,25 @@
 - 06/12: Calvin duyệt hướng AI, license M365 Copilot và máy chủ GPU; ghi vào `docs/17` kèm liên kết checklist triển khai cho IT.
 - Lượt gọi API Copilot không tính vào quota chat trong ứng dụng (có giới hạn riêng 60 lượt / phút / người dùng).
 - Test: backend **357/357**, Flutter **70/70**, chi tiết `docs/test-reports/m365-copilot-sso.md`. **Chưa chạy trên tenant Microsoft 365 thật** (IdP trong test là máy chủ giả lập cục bộ).
+### Excel Template & Import kế hoạch năm, Phase MN-2b (01/12, nhánh `feature/menu-mn2-budget`)
+- Bộ đọc / ghi **XLSX nội bộ** (`backend/src/core/xlsx.ts`, chỉ dùng `node:zlib`), không thêm thư viện ngoài. Đọc giữ nguyên chuỗi số trong XML (không qua float); giới hạn số mục zip, dung lượng giải nén (chống zip bomb) và số ô; từ chối file có macro. Kiểm tra chéo: file mẫu mở được bằng openpyxl và LibreOffice (công thức Tổng hợp tính được); file điền bằng openpyxl (shared strings, ô ngày) nhập đúng.
+- **File mẫu** `Vietbank_Annual_Procurement_Planning_Template.xlsx` 8 sheet (Instructions, Organization, Procurement Packages, Package Line Items, Payment Plan, Budget Allocation, Reference Data, Summary): cột bắt buộc tô vàng, dropdown theo danh mục hiện hành (đơn vị, ngân sách gốc, ngành hàng, loại mua sắm, tiền tệ, CAPEX/OPEX, trong / ngoài kế hoạch, ưu tiên), dòng 2 ẩn chứa mã trường, công thức Thành tiền và Tổng hợp, phiên bản mẫu `VBP360-PLAN-1`; lọc được theo năm, đơn vị, mảng mua sắm; tiếng Việt hoặc tiếng Anh. Cột `cf.<key>` nhận Dynamic Fields (custom_fields).
+- **Import chuẩn** (theo mẫu) và **Import thông minh** (file riêng của Khối Tài chính / đơn vị, rule-based): tự tìm sheet và dòng tiêu đề, tiêu đề 2 dòng, ô gộp, tên cột không thống nhất (từ điển alias không dấu), bỏ qua dòng nhóm / tổng phụ / tổng cộng; số kiểu Việt Nam (1.500.000.000) và quốc tế; ngày dd/mm/yyyy, serial Excel. Không bước nào tự tạo số tiền.
+- Quy trình Upload › Extract › Map › Validate › Duplicate Check › Preview › Review (Nhập / Bỏ qua từng dòng) › Confirm › Import › Reconcile. Lưu file nguồn (bytea + SHA-256), ô nguồn từng trường (`Sheet!C5`), giá trị gốc và đã chuẩn hoá, bản ghi đã tạo, lịch sử lô. Cảnh báo trùng kế hoạch đã có (mặc định Bỏ qua), trùng trong file, file đã nhập trước đó, tổng khai báo trong file lệch tổng các dòng.
+- Gói tạo ở **Nháp** qua `createPlan` (đủ kiểm tra quyền, phạm vi đơn vị, ngân sách gốc, hàng hoá chuẩn, audit). Ngân sách gói lấy từ cột Ngân sách dự kiến; tổng chi tiết hạng mục chỉ là ước tính, không cộng (không tính trùng). Kế hoạch thanh toán không vượt ngân sách gói. Tất cả hoặc không: lỗi ở một dòng hay tổng sau import lệch file thì huỷ toàn bộ (`IMPORT_ROW_FAILED`, `RECONCILE_MISMATCH`).
+- **Mapping Profile** lưu và tái sử dụng (sheet, dòng tiêu đề, cột › trường), có version; chỉ người tạo hoặc người có `budget.manage` sửa / xoá.
+- Migration **054**: `import_mapping_profiles`, `import_batches`, `import_rows`; mở menu "Excel Template & Import" (`/plan-import`). "AI Intelligent Import" vẫn PLANNED: AI gợi ý mapping chờ duyệt AI provider.
+- API mới `/plan-imports` (template, upload, danh sách, chi tiết, file nguồn, review dòng, huỷ, xác nhận, profiles). Màn hình **Excel Template & Import** trên Flutter.
+- Test: 10 unit test + 5 test API mới (backend **347/347**), 2 widget test mới (Flutter **66/66**). Chưa chạy E2E trình duyệt.
+
+### Ngân sách gốc (Budget Master) và chi tiết hạng mục gói, Phase MN-2a (29/11, nhánh `feature/menu-mn2-budget`)
+- Migration **053**: bảng `budgets` (mã ngân sách / năm, đơn vị sở hữu, đơn vị thụ hưởng, trung tâm chi phí, nguồn vốn, CAPEX/OPEX, ngân sách lần đầu / hiện hành, dự phòng), `budget_revisions` (điều chỉnh có duyệt, chỉ 1 điều chỉnh chờ duyệt), `plan_items.budget_id`, `plan_item_lines` (chi tiết hạng mục). Quyền mới `budget.manage` (MANAGER, PROC_ADMIN, DIRECTOR, SUPER_ADMIN; migration tự cấp). Submenu mới "Ngân sách gốc" (`/budgets`). Không đổi dữ liệu cũ.
+- Mô hình 3 tầng không tính trùng: ngân sách gốc là trần; gói kế hoạch đã duyệt trừ vào phần khả dụng (= ngân sách − dự phòng − đã phân bổ); tổng chi tiết hạng mục chỉ là ước tính của gói, không cộng thêm.
+- Chặn vượt trần khi duyệt gói, mở lại gói, duyệt điều chỉnh / bổ sung ngân sách gói, gắn gói đã duyệt vào ngân sách (lỗi `BUDGET_EXCEEDED`, cả giao dịch bị huỷ); ngân sách gốc phải đã duyệt và cùng năm. Không cho hạ trần dưới phần đã phân bổ (`BELOW_ALLOCATED`). Gói đã duyệt chỉ được gắn ngân sách gốc lần đầu, không chuyển sang ngân sách khác.
+- Maker-checker: người lập không tự duyệt ngân sách hay điều chỉnh. Mọi thay đổi ghi audit trong cùng giao dịch.
+- Chi tiết hạng mục: hãng, model, SKU, thông số, đơn vị tính, số lượng, đơn giá, chiết khấu, VAT; thành tiền tính ở máy chủ bằng numeric; cảnh báo khi tổng chi tiết vượt ngân sách gói.
+- Giao diện: màn hình **Ngân sách gốc** (danh sách theo năm, số liệu khả dụng, tạo / sửa / duyệt / đóng / điều chỉnh / duyệt điều chỉnh), ô chọn ngân sách gốc và mục **Chi tiết hạng mục** trong hộp thoại gói kế hoạch.
+- Test: 7 test API mới (backend **315/315**), 3 widget test mới (Flutter **62/62**).
 
 ### Bố cục form, nhóm trường, kéo-thả, xem trước theo vai trò (01/12, nhánh `feature/studio-form-layout`)
 - Bộ Custom Field có thêm **nhóm trường** (`groups`: mã, nhãn vi/en, thu gọn mặc định) và **độ rộng** từng trường (`width`: cả hàng / nửa hàng). Server kiểm tra: mã nhóm hợp lệ, không trùng, có nhãn; trường chỉ gán vào nhóm đã khai báo. Bộ trường cũ chưa khai báo nhóm vẫn hợp lệ.

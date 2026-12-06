@@ -178,3 +178,39 @@ curl -s -X POST http://localhost:8088/api/v1/prs/<id>/transitions \
 | POST | `/org/units/:id/deactivate`, `/reactivate` | `org.manage` | Ngừng (chặn khi còn đơn vị con / người dùng hoạt động) / kích hoạt lại, cần lý do |
 | GET | `/org/units/:id/history` | `master.read` | Lịch sử CREATE / RENAME / MOVE / RETYPE / UPDATE / DEACTIVATE / REACTIVATE |
 | GET | `/prs?children_only=true` | `pr.read` | (mới) chỉ PR con; `root_only=true` chỉ PR chính / độc lập |
+
+## Ngân sách gốc và chi tiết hạng mục (Phase MN-2a, migration 053)
+
+Số tiền ngân sách gốc là chuỗi số nguyên VND. Khả dụng = ngân sách hiện hành − dự phòng − tổng ngân sách đã duyệt của các gói (APPROVED / CLOSED) gắn vào.
+
+| Phương thức | Đường dẫn | Quyền | Ghi chú |
+|---|---|---|---|
+| GET | `/budgets?year&status&department_id&q&sort&dir` | `plan.read` (phạm vi: all / đơn vị sở hữu hoặc thụ hưởng / người lập) | Danh sách kèm `figures` (allocated, pending, available, committed, paid) |
+| GET | `/budgets/:id` | `plan.read` | Chi tiết, các gói gắn vào (kèm `lines_total`), lịch sử điều chỉnh; ngoài phạm vi trả 404 |
+| POST | `/budgets` | `budget.manage` | Tạo (DRAFT); `BUDGET_CODE_EXISTS`, `CONTINGENCY_EXCEEDS_BUDGET` |
+| PATCH | `/budgets/:id` | `budget.manage` | Bắt buộc `version`; sau khi duyệt chỉ sửa tên, đơn vị thụ hưởng, trung tâm chi phí, nguồn vốn, ghi chú (`BUDGET_LOCKED`) |
+| POST | `/budgets/:id/actions` | `plan.approve` | `approve` (người lập không tự duyệt), `close`, `reopen`; bắt buộc `version` |
+| POST | `/budgets/:id/revisions` | `budget.manage` | Đề xuất số mới (và dự phòng mới) kèm lý do; một điều chỉnh chờ duyệt mỗi lúc |
+| POST | `/budgets/:id/revisions/:revisionId/decision` | `plan.approve` | `approve` / `reject` (lý do bắt buộc khi từ chối); `BELOW_ALLOCATED` |
+| POST/PATCH | `/plans`, `/plans/:id` | như cũ | Trường mới `budget_id`; cùng năm, ngân sách chưa đóng; gói đã duyệt chỉ gắn lần đầu |
+| POST | `/plans/:id/lines` | `plan.update` | Thêm chi tiết hạng mục; `line_total` tính ở máy chủ |
+| PATCH | `/plans/:id/lines/:lineId` | `plan.update` | Bắt buộc `version` |
+| DELETE | `/plans/:id/lines/:lineId?version=` | `plan.update` | Xoá mềm |
+
+Lỗi trần ngân sách khi duyệt gói / điều chỉnh gói: `422 BUDGET_EXCEEDED` (kèm `allocatable_vnd`, `allocated_vnd`, `over_vnd`), `422 BUDGET_NOT_APPROVED`.
+
+### Excel Template & Import kế hoạch năm (`/plan-imports`, Phase MN-2b)
+
+| Method | Path | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/plan-imports/template?year&department_id&category_id&lang` | `plan.create` | File mẫu XLSX 8 sheet |
+| POST | `/plan-imports` (multipart: `file`, `fiscal_year`, `mode` = STANDARD / INTELLIGENT, `department_id?`, `profile_id?`) | `plan.create` | Chỉ nhận .xlsx (kiểm tra nội dung, quét mã độc, từ chối macro). Trích xuất + kiểm tra + chống trùng, lưu lô `VALIDATED`, trả chi tiết. `422 NO_PACKAGES_FOUND`, `XLSX_*` |
+| GET | `/plan-imports?year` | `plan.read` | Lô của mình (plan.read `all`: mọi lô) |
+| GET | `/plan-imports/:id` | `plan.read` | Chi tiết lô, từng dòng (raw, data, source, errors, warnings, action); ngoài phạm vi 404 |
+| GET | `/plan-imports/:id/source` | `plan.read` | Tải file nguồn gốc (có audit) |
+| PATCH | `/plan-imports/:id/rows/:rowId` | người tải lên | `{action: CREATE / SKIP, version}` |
+| POST | `/plan-imports/:id/cancel` | người tải lên | `{version}` |
+| POST | `/plan-imports/:id/confirm` | người tải lên, `plan.create` | `{version}`; tạo gói Nháp, chi tiết hạng mục, kế hoạch thanh toán; đối chiếu tổng; `422 IMPORT_HAS_ERRORS`, `422 IMPORT_ROW_FAILED`, `409 RECONCILE_MISMATCH` (không ghi gì) |
+| GET / POST | `/plan-imports/profiles` | `plan.read` / `plan.create` | Mapping Profile: `{name, description?, config: {packages?, lines?, payments?: {sheet?, header_row?, columns: {field: "C" hoặc tiêu đề}}}}` |
+| PATCH / DELETE | `/plan-imports/profiles/:id` | người tạo hoặc `budget.manage` | Bắt buộc `version` |
+

@@ -23,7 +23,7 @@
 - Register: **251 yêu cầu** (1 Superseded), trong đó 55 yêu cầu Menu Restructuring `REQ-MN-001…055` (ID cũ R-080…R-133), 16 yêu cầu Verified. WBS 243 task, effort còn lại **811–1674 ngày công** (range, không phải deadline).
 - Báo cáo: pmo/output/ (7 xlsx: Master_Requirements_Register, Project_Master_Tracker, Requirements_Traceability_Matrix, Development_Roadmap, Quality_Assurance_and_Test_Tracker, Risk_and_Issue_Register, Final_Release_Checklist; 2 docx: Project_Status_and_Execution_Plan, Master_Software_Description_and_System_Specification).
 - Lỗi mở: 6 defect (1 High: DEF-002; DEF-001 đã sửa trên main 9b5c86d). Release checklist Must đạt 2/26. Mức hiện tại: **Development In Progress**, chưa Release Candidate.
-- Câu hỏi chờ Calvin: 10 mục (Q-01, Q-02, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-15). Q-03 đã quyết (D-16), Q-13 đã xong (PR #1…#5 đã merge), Q-17 đã quyết (TTMS và PO là một, D-01), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
+- Câu hỏi chờ Calvin: 0 mục. Ngày 29/11 Calvin ủy quyền "làm theo khuyến nghị nếu hợp lý": chốt D-22…D-30 (xem `DECISION_LOG.md`). Còn chờ **dữ liệu/hành động** (không phải quyết định): Q-01 quy chế thẩm quyền, Q-11 KPI do Phòng Mua sắm xác nhận, hạ tầng/chứng thư/hộp thư/thông số tích hợp do CNTT/Vietbank cung cấp (BLK-001…009).
 
 **Cập nhật:** 27/11/2026  |  **Phiên bản:** 0.1.0 (v0.2 đang làm, xem mục 0)  |  **Giai đoạn:** 1 xong, 2 xong phần lõi (theo lộ trình 7 giai đoạn)
 
@@ -36,7 +36,9 @@
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
 | MN-1 | Menu động (8 menu bắt buộc + 10 menu, 46 submenu), Cấu hình Menu, Cơ cấu tổ chức động | **Xong, đã test** (backend 244/244, Flutter 29/29, E2E trình duyệt 13/13, nâng cấp DB có dữ liệu OK) |
-| MN-2 … MN-8 | Budget/Plan/Line Items/Import › PR › RFx/Savings › Gói/HĐ/Thanh toán › Vendor › Dashboard › Regression/Build | Chưa bắt đầu. Kế hoạch và Gap: `docs/14-menu-restructure-gap-analysis.md` |
+| MN-2a | Ngân sách gốc (Budget Master), gói gắn ngân sách gốc với trần phân bổ, chi tiết hạng mục gói (migration 053) | **Xong, đã test** (backend 315/315, Flutter 62/62). Chưa chạy E2E trình duyệt. Nhánh `feature/menu-mn2-budget` |
+| MN-2b | Excel Template 8 sheet, Import chuẩn / thông minh (rule-based), Mapping Profile, đối chiếu tổng (migration 054) | **Xong, đã test** (backend 347/347, Flutter 66/66). Chưa chạy E2E trình duyệt. AI gợi ý mapping chờ duyệt AI provider. Nhánh `feature/menu-mn2-budget` |
+| MN-3 … MN-8 | PR › RFx/Savings › Gói/HĐ/Thanh toán › Vendor › Dashboard › Regression/Build | Chưa bắt đầu. Kế hoạch và Gap: `docs/14-menu-restructure-gap-analysis.md` |
 
 ## 0. Tiến độ v0.2 (đang làm, chưa phát hành)
 
