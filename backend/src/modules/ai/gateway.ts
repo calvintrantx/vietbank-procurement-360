@@ -51,9 +51,10 @@ export async function accessFor(c: DbClient, p: Principal, module: string | null
 // ---------------- Quota ----------------
 async function checkQuota(c: DbClient, p: Principal, s: AiSettings, evalMode = false): Promise<string | null> {
   const q = s.quotas;
+  // Lượt gọi API Copilot (M365_COPILOT, không dùng LLM của ứng dụng, có giới hạn riêng theo người dùng) không tính vào quota chat.
   const r = await c.query(
-    `SELECT count(*) FILTER (WHERE occurred_at > now() - interval '1 minute' AND feature <> 'EVAL')::int AS per_min,
-            count(*) FILTER (WHERE occurred_at >= date_trunc('day', now()) AND feature <> 'EVAL')::int AS per_day,
+    `SELECT count(*) FILTER (WHERE occurred_at > now() - interval '1 minute' AND feature NOT IN ('EVAL','M365_COPILOT'))::int AS per_min,
+            count(*) FILTER (WHERE occurred_at >= date_trunc('day', now()) AND feature NOT IN ('EVAL','M365_COPILOT'))::int AS per_day,
             COALESCE(sum(input_tokens + output_tokens) FILTER (WHERE occurred_at >= date_trunc('day', now())), 0)::bigint AS tokens_day
        FROM ai_requests WHERE user_id = $1 AND occurred_at >= date_trunc('day', now()) - interval '1 minute' AND status NOT IN ('QUOTA','DISABLED')`, [p.id]);
   const u = r.rows[0];

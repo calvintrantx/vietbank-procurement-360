@@ -1,0 +1,26 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.19",
+  "version": "0.1.0",
+  "id": "${{TEAMS_APP_ID}}",
+  "developer": {
+    "name": "Vietbank - Phòng Mua sắm",
+    "websiteUrl": "${{APP_BASE_URL}}",
+    "privacyUrl": "${{APP_BASE_URL}}/#/about",
+    "termsOfUseUrl": "${{APP_BASE_URL}}/#/about"
+  },
+  "icons": { "color": "color.png", "outline": "outline.png" },
+  "name": { "short": "Procurement 360", "full": "VIETBANK PROCUREMENT 360 Copilot" },
+  "description": {
+    "short": "Tra cứu PR, công việc và hướng dẫn mua sắm trong Copilot (chỉ đọc).",
+    "full": "Agent cho Microsoft 365 Copilot / Teams: tra cứu chỉ đọc hồ sơ mua sắm (PR), công việc được giao và Knowledge Base của VIETBANK PROCUREMENT 360, theo đúng quyền của người dùng đăng nhập. Không trả số tiền, không trả hồ sơ mật, không thực hiện thao tác thay đổi. Designed by Calvin Tran."
+  },
+  "accentColor": "#0A3D91",
+  "copilotAgents": {
+    "declarativeAgents": [
+      { "id": "procurement360Agent", "file": "declarativeAgent.json" }
+    ]
+  },
+  "permissions": ["identity"],
+  "validDomains": ["${{API_HOST}}"]
+}

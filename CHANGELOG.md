@@ -16,6 +16,16 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Microsoft 365 Copilot (cách B) + đăng nhập Microsoft Entra ID (05/12, nhánh `feature/m365-copilot`)
+- Calvin giao Claude tự quyết (05/12): chọn **cách B**, nhân viên hỏi trong Teams / Microsoft 365 Copilot, Copilot đọc dữ liệu qua API chỉ đọc; adapter Azure OpenAI trong ứng dụng giữ làm dự phòng. Căn cứ D-35.
+- **SSO Entra ID** (OIDC Authorization Code + PKCE) chạy song song đăng nhập mật khẩu, cấu hình bằng biến môi trường `ENTRA_*` (không hard-code secret; thiếu biến thì API từ chối khởi động). Liên kết tài khoản theo `oid`, lần đầu theo email/UPN trong tenant đã ghim; không tự tạo tài khoản; SUPER_ADMIN không được đăng nhập SSO (D-22). Vé trao đổi một lần 60 giây, lưu hash. Migration **034** (`users.entra_oid`, `sso_login_states`, `sso_tickets`, `refresh_tokens.auth_method`).
+- **API `/api/v1/copilot/*`** chỉ GET: tìm PR, chi tiết PR theo mã, công việc của tôi, tìm Knowledge Base. Xác thực bằng access token Entra uỷ quyền của chính người dùng (kiểm chữ ký JWKS, tenant, audience, issuer v1/v2, scope, chặn token ứng dụng). Áp `prAccessCond` / `taskAccessCond`, 404 ngoài phạm vi, **không trả số tiền, không trả hồ sơ mật**, KB chỉ PUBLIC/INTERNAL. Ghi `ai_requests` (tính năng mới **M365_COPILOT**, mặc định tắt) và audit `copilot.pr_viewed`.
+- Gói **Declarative Agent + API plugin** trong `m365-copilot/` (manifest, agent, plugin, OpenAPI, biểu tượng, script đóng gói).
+- Web: nút "Đăng nhập bằng Microsoft" (chỉ hiện khi máy chủ bật SSO), màn hình `#/sso`, thông báo lỗi SSO vi/en.
+- Tài liệu: `docs/17-m365-copilot-sso.md` (gồm bảng đã chạy / chưa chạy và các bước thiết lập tenant), biến môi trường trong `docs/07-deployment.md`, `deploy/.env.example`, `deploy/docker-compose.yml`.
+- 06/12: Calvin duyệt hướng AI, license M365 Copilot và máy chủ GPU; ghi vào `docs/17` kèm liên kết checklist triển khai cho IT.
+- Lượt gọi API Copilot không tính vào quota chat trong ứng dụng (có giới hạn riêng 60 lượt / phút / người dùng).
+- Test: backend **357/357**, Flutter **70/70**, chi tiết `docs/test-reports/m365-copilot-sso.md`. **Chưa chạy trên tenant Microsoft 365 thật** (IdP trong test là máy chủ giả lập cục bộ).
 ### E2E trình duyệt MN-2 › MN-4 và giao diện còn thiếu (05/12, nhánh `feature/menu-mn4b-sourcing`)
 - **E2E Playwright mới**: `e2e/planning-pr-mn23.mjs` (ngân sách gốc maker-checker, file mẫu 8 sheet, import chuẩn / thông minh, gói gắn ngân sách gốc + line item, Sổ TTNS, PR chính gắn TTNS, PR con, chặn vượt trần) **35/35 đạt**; `e2e/sourcing-mn4.mjs` (RFx từ PR, RFI độc lập, NCC đủ điều kiện + mời ngoại lệ, mẫu / nhập báo giá Excel nhiều phiên bản, so sánh, thư mời PDF, SoD, Savings theo chính sách, Price Benchmark, duyệt ngành hàng NCC) **42/42 đạt**. Báo cáo: `docs/test-reports/menu-e2e-mn2-mn4.md`, ảnh `docs/screenshots/menu-e2e/`.
 - **Chi tiết PR chính**: nút "Thêm hạng mục" (xoá dòng) và "Tạo PR con" (số lượng tách theo dòng còn lại, ngân sách, tiêu chí tách) dùng API sẵn có `POST /prs/:id/lines`, `POST /prs/:id/children`; ẩn với PR con và người không có `pr.split`.

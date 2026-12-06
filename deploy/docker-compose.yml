@@ -43,6 +43,15 @@ services:
       DOCUMENT_STORAGE_DIR: /data/documents
       CLAMAV_HOST: ${CLAMAV_HOST:-}
       CLAMAV_PORT: ${CLAMAV_PORT:-3310}
+      # Microsoft Entra ID SSO + API cho Microsoft 365 Copilot (docs/17). Để trống = tắt.
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
+      ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}
+      ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:-}
+      ENTRA_AUTHORITY: ${ENTRA_AUTHORITY:-}
+      ENTRA_REDIRECT_URI: ${ENTRA_REDIRECT_URI:-}
+      SSO_ENTRA_AUTO_LINK_EMAIL: ${SSO_ENTRA_AUTO_LINK_EMAIL:-true}
+      ENTRA_API_AUDIENCE: ${ENTRA_API_AUDIENCE:-}
+      ENTRA_COPILOT_SCOPE: ${ENTRA_COPILOT_SCOPE:-Procurement.Read}
     volumes:
       - doc_data:/data/documents
     networks: [backend, frontend]
