@@ -53,7 +53,17 @@ const editable = {
   required_delivery_date: Type.Optional(Type.Union([Type.Null(), DateStr])),
   business_owner_id: Type.Optional(NullableUuid),
   team_lead_id: Type.Optional(NullableUuid),
+  ttns_id: Type.Optional(NullableUuid),
+  pr_no: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 80 })])),
+  budget_id: Type.Optional(NullableUuid),
+  beneficiary_department_id: Type.Optional(NullableUuid),
+  technical_owner_id: Type.Optional(NullableUuid),
+  contact_name: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 150 })])),
+  contact_email: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 200, format: 'email' })])),
+  contact_phone: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 40, pattern: '^[0-9+() .-]*$' })])),
 };
+const SPLIT_CRITERIA = ['LINE', 'CATEGORY', 'VENDOR', 'DELIVERY', 'DEPARTMENT', 'PACKAGE_TYPE', 'OTHER'] as const;
+const Text = (n: number) => Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: n })]));
 
 const SORTS: Record<string, string> = {
   created_at: 'pr.created_at', deadline: 'pr.deadline', code: 'pr.code', priority:
@@ -85,6 +95,9 @@ const routes: FastifyPluginAsync = async (app) => {
         package_type: Type.Optional(Type.String({ maxLength: 30 })),
         mine: Type.Optional(Type.Boolean()),
         active: Type.Optional(Type.Boolean({ description: 'Exclude CLOSED/CANCELLED' })),
+        ttns_id: Type.Optional(Uuid),
+        pending: Type.Optional(lit(['docs', 'assignment', 'any'] as const)),
+        partial: Type.Optional(Type.Boolean({ description: 'Parent PRs with some child PRs closed and others still open' })),
         sort: Type.Optional(Type.String({ maxLength: 30 })),
         order: Type.Optional(lit(['asc', 'desc'] as const)),
         page: Type.Optional(Type.Integer({ minimum: 1, default: 1 })),
@@ -117,6 +130,22 @@ const routes: FastifyPluginAsync = async (app) => {
     if (q.package_type) where.push(`pr.package_type = ${params.add(q.package_type)}`);
     if (q.overdue) where.push(`pr.deadline < CURRENT_DATE AND pr.status NOT IN ('CLOSED','CANCELLED')`);
     if (q.active) where.push(`pr.status NOT IN ('CLOSED','CANCELLED')`);
+    if (q.ttns_id) where.push(`pr.ttns_id = ${params.add(q.ttns_id)}`);
+    if (q.pending) {
+      // Chưa đủ hồ sơ: đã nộp, chưa được chấp nhận (chưa có quyết định ACCEPT* mới nhất) hoặc còn mục bắt buộc chưa đạt.
+      const docs = `(pr.status = 'SUBMITTED' AND (
+          COALESCE((SELECT d.decision FROM pr_intake_decisions d WHERE d.pr_id = pr.id ORDER BY d.decided_at DESC, d.id DESC LIMIT 1), '') NOT IN ('ACCEPT','ACCEPT_WITH_CONDITIONS')
+          OR EXISTS (SELECT 1 FROM pr_checklist_items ci WHERE ci.pr_id = pr.id AND ci.requirement = 'MANDATORY'
+                       AND ci.status NOT IN ('ACCEPTED','WAIVED','NOT_APPLICABLE'))))`;
+      // Chờ phân công: đã nộp, chưa kết thúc, chưa có PIC.
+      const assign = `(pr.pic_id IS NULL AND pr.status NOT IN ('DRAFT','CLOSED','CANCELLED'))`;
+      where.push(q.pending === 'docs' ? docs : q.pending === 'assignment' ? assign : `(${docs} OR ${assign})`);
+    }
+    if (q.partial) {
+      where.push(`pr.parent_id IS NULL AND pr.status NOT IN ('CLOSED','CANCELLED')
+        AND EXISTS (SELECT 1 FROM purchase_requests c1 WHERE c1.parent_id = pr.id AND c1.deleted_at IS NULL AND c1.status = 'CLOSED')
+        AND EXISTS (SELECT 1 FROM purchase_requests c2 WHERE c2.parent_id = pr.id AND c2.deleted_at IS NULL AND c2.status NOT IN ('CLOSED','CANCELLED'))`);
+    }
     if (q.mine) { const v = params.add(p.id); where.push(`(pr.pic_id = ${v} OR pr.backup_pic_id = ${v})`); }
     const sortKey = q.sort ?? 'created_at';
     if (!SORTS[sortKey]) throw badRequest('INVALID_SORT', `Sort must be one of ${Object.keys(SORTS).join(', ')}`);
@@ -183,6 +212,8 @@ const routes: FastifyPluginAsync = async (app) => {
         pr_type: Type.Optional(lit(PR_TYPES)),
         expense_type: Type.Optional(lit(EXPENSE)),
         progress: Type.Optional(Type.Integer({ minimum: 0, maximum: 100 })),
+        split_criteria: Type.Optional(Type.Union([Type.Null(), lit(SPLIT_CRITERIA)])),
+        split_note: Text(500),
         delay_reason: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 2000 })])),
         delay_responsibility: Type.Optional(Type.Union([Type.Null(), lit(RESP)])),
         deadline_change_reason: Type.Optional(Type.String({ maxLength: 1000 })),
@@ -246,6 +277,9 @@ const routes: FastifyPluginAsync = async (app) => {
     est_unit_price: Type.Optional(Money),
     category_id: Type.Optional(NullableUuid),
     catalog_item_id: Type.Optional(NullableUuid),
+    oem: Text(150), brand: Text(150), model: Text(150), sku: Text(100),
+    license_term: Text(100), warranty_term: Text(100), support_term: Text(100),
+    delivery_requirement: Text(1000), acceptance_requirement: Text(1000), remarks: Text(1000),
   };
 
   app.post('/:id/lines', { schema: { tags: ['pr'], params: Type.Object({ id: Uuid }), body: Type.Object(LineBody) } }, async (req, reply) => {
@@ -282,6 +316,12 @@ const routes: FastifyPluginAsync = async (app) => {
         purchase_type: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 30 })])),
         priority: Type.Optional(lit(PRIORITY)),
         lines: Type.Array(Type.Object({ source_line_id: Uuid, quantity: Qty }), { minItems: 1, maxItems: 500 }),
+        split_criteria: Type.Optional(lit(SPLIT_CRITERIA)),
+        split_note: Text(500),
+        pr_no: Text(80),
+        contact_name: Text(150),
+        contact_email: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 200, format: 'email' })])),
+        contact_phone: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 40, pattern: '^[0-9+() .-]*$' })])),
       }),
     },
   }, async (req, reply) => {

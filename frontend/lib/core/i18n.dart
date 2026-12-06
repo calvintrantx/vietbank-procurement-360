@@ -5,6 +5,7 @@ import 'api_client.dart';
 import 'app_state.dart';
 import 'i18n_ai.dart';
 import 'i18n_import.dart';
+import 'i18n_ttns.dart';
 import 'i18n_studio.dart';
 
 /// Song ngữ Việt/Anh. Khoá thiếu bản dịch sẽ hiển thị chính khoá (dễ phát hiện khi kiểm thử).
@@ -12,6 +13,7 @@ const Map<String, Map<String, String>> _strings = {
   'vi': {
     ...studioVi,
     ...importVi,
+    ...ttnsVi,
     'app.tagline': 'Hệ thống Quản trị Mua sắm',
     'login.title': 'Đăng nhập',
     'login.username': 'Tên đăng nhập',
@@ -993,6 +995,7 @@ const Map<String, Map<String, String>> _strings = {
   'en': {
     ...studioEn,
     ...importEn,
+    ...ttnsEn,
     'app.tagline': 'Procurement Management System',
     'login.title': 'Sign in',
     'login.username': 'Username',

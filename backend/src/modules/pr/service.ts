@@ -11,6 +11,8 @@ import { assertBudgetConsistency, assertChildrenDone, prExtension } from './line
 import { recordAssignment } from '../assignments/history.js';
 import { assertIntakeAccepted, checklistOf, intakeTimeline, latestIntakeDecision, onPrSubmitted, onPrTerminated, slaOf } from './intake-sla.js';
 import { notifyPrAssigned } from '../notifications/hooks.js';
+import { assertNotTtnsBudgetApprover, assertTtnsCeiling, assertTtnsLinkable } from '../ttns/service.js';
+import { budgetScopeCond } from '../budgets/service.js';
 
 export type AuditCtx = Omit<AuditEntry, 'action' | 'entity'>;
 
@@ -43,6 +45,9 @@ export const PR_SELECT = `
   pr.parent_id, ppr.code AS parent_code, pr.purchase_type, pr.package_type, pr.ttns_ref, pr.ttns_submitted_date, pr.ttns_approved_date,
   pr.docs_complete_date, pr.accepted_date, pr.required_delivery_date,
   pr.business_owner_id, bo.full_name AS business_owner_name, pr.team_lead_id, tl.full_name AS team_lead_name,
+  pr.ttns_id, tt.ttns_no, tt.status AS ttns_status, pr.pr_no, pr.budget_id, bg.code AS budget_code,
+  pr.beneficiary_department_id, bd.name_vi AS beneficiary_department_name, pr.technical_owner_id, tow.full_name AS technical_owner_name,
+  pr.contact_name, pr.contact_email, pr.contact_phone, pr.split_criteria, pr.split_note,
   (SELECT count(*)::int FROM purchase_requests ch WHERE ch.parent_id = pr.id AND ch.deleted_at IS NULL) AS child_count,
   (pr.deadline IS NOT NULL AND pr.deadline < CURRENT_DATE AND pr.status NOT IN ('CLOSED','CANCELLED')) AS is_overdue,
   CASE WHEN pr.deadline IS NOT NULL THEN pr.deadline - CURRENT_DATE END AS days_to_deadline`;
@@ -58,7 +63,11 @@ export const PR_JOINS = `
   LEFT JOIN users cb ON cb.id = pr.created_by
   LEFT JOIN users bo ON bo.id = pr.business_owner_id
   LEFT JOIN users tl ON tl.id = pr.team_lead_id
-  LEFT JOIN purchase_requests ppr ON ppr.id = pr.parent_id`;
+  LEFT JOIN purchase_requests ppr ON ppr.id = pr.parent_id
+  LEFT JOIN ttns_records tt ON tt.id = pr.ttns_id
+  LEFT JOIN budgets bg ON bg.id = pr.budget_id
+  LEFT JOIN departments bd ON bd.id = pr.beneficiary_department_id
+  LEFT JOIN users tow ON tow.id = pr.technical_owner_id`;
 
 export function flagColumns(p: Principal, params: SqlParams, flags: Flag[] = Object.keys(FLAG_PERMS) as Flag[]): string {
   return flags.map((f) => `COALESCE(${prScopeCond(p, FLAG_PERMS[f], 'pr', params)}, false) AS ${f}`).join(',\n  ');
@@ -127,6 +136,62 @@ export interface PrInput {
   purchase_type?: string | null; package_type?: string | null; ttns_ref?: string | null; ttns_submitted_date?: string | null; ttns_approved_date?: string | null;
   docs_complete_date?: string | null; accepted_date?: string | null; required_delivery_date?: string | null;
   business_owner_id?: string | null; team_lead_id?: string | null;
+  ttns_id?: string | null; pr_no?: string | null; budget_id?: string | null; beneficiary_department_id?: string | null;
+  technical_owner_id?: string | null; contact_name?: string | null; contact_email?: string | null; contact_phone?: string | null;
+  split_criteria?: string | null; split_note?: string | null;
+}
+
+/**
+ * Trường PR con kế thừa từ PR gốc (không sửa riêng trên PR con; sửa ở PR gốc sẽ lan xuống PR con).
+ * Các trường còn lại (tiêu đề, ngân sách, PIC, hạn, loại mua sắm, ưu tiên, đầu mối liên hệ, Số PR…) là riêng của PR con.
+ */
+export const CHILD_INHERITED = ['pr_type', 'expense_type', 'project_id', 'department_id', 'category_id', 'is_confidential', 'ttns_id',
+  'budget_id', 'beneficiary_department_id', 'technical_owner_id', 'business_owner_id', 'requester_id', 'package_type', 'ttns_ref'] as const;
+
+async function assertPrNoUnique(c: DbClient, prNo: string | null | undefined, exceptId: string | null) {
+  if (!prNo) return;
+  const r = await c.query('SELECT 1 FROM purchase_requests WHERE lower(pr_no) = lower($1) AND deleted_at IS NULL AND ($2::uuid IS NULL OR id <> $2::uuid)', [prNo, exceptId]);
+  if (r.rowCount) throw conflict('PR_NO_EXISTS', 'This PR number already exists');
+}
+
+async function assertPrBudget(c: DbClient, p: Principal, budgetId: string | null | undefined) {
+  if (!budgetId) return;
+  const params = new SqlParams();
+  const idP = params.add(budgetId);
+  const r = await c.query(`SELECT b.status FROM budgets b WHERE b.id = ${idP} AND b.deleted_at IS NULL AND ${budgetScopeCond(p, 'plan.read', 'b', params)}`, params.values);
+  if (!r.rowCount) throw badRequest('INVALID_BUDGET', 'Unknown budget');
+  if (r.rows[0].status === 'CLOSED') throw unprocessable('BUDGET_CLOSED', 'The budget is closed');
+}
+
+async function assertDepartment(c: DbClient, id: string | null | undefined, field: string) {
+  if (!id) return;
+  const r = await c.query('SELECT 1 FROM departments WHERE id = $1', [id]);
+  if (!r.rowCount) throw badRequest('INVALID_DEPARTMENT', `Unknown ${field}`);
+}
+
+/**
+ * Tiến độ PR gốc tự cập nhật = bình quân gia quyền theo ngân sách VND các PR con chưa huỷ
+ * (ngân sách 0 hết thì bình quân đơn giản). Không có PR con hiệu lực thì giữ nguyên tiến độ nhập tay.
+ * Không tăng version (trường dẫn xuất), có ghi audit khi giá trị đổi.
+ */
+export async function rollupParentProgress(c: DbClient, parentId: string | null | undefined, ctx: AuditCtx) {
+  if (!parentId) return;
+  const r = await c.query(
+    `SELECT budget_amount_vnd, progress FROM purchase_requests WHERE parent_id = $1 AND deleted_at IS NULL AND status <> 'CANCELLED'`, [parentId]);
+  if (!r.rowCount) return;
+  const w = r.rows.reduce((a, x) => a + BigInt(x.budget_amount_vnd), 0n);
+  const value = w > 0n
+    ? Number(r.rows.reduce((a, x) => a + BigInt(x.budget_amount_vnd) * BigInt(x.progress), 0n) / w)
+    : Math.round(r.rows.reduce((a, x) => a + x.progress, 0) / r.rows.length);
+  const cur = await c.query('SELECT progress, status FROM purchase_requests WHERE id = $1 FOR UPDATE', [parentId]);
+  if (!cur.rowCount || cur.rows[0].progress === value || ['CLOSED', 'CANCELLED'].includes(cur.rows[0].status)) return;
+  await c.query('UPDATE purchase_requests SET progress = $2, updated_at = now() WHERE id = $1', [parentId, value]);
+  await writeAudit(c, { ...ctx, action: 'pr.progress_rolled_up', entity: 'pr', entityId: parentId, before: { progress: cur.rows[0].progress }, after: { progress: value, children: r.rowCount } });
+}
+
+async function hasActiveChildren(c: DbClient, id: string) {
+  const r = await c.query(`SELECT 1 FROM purchase_requests WHERE parent_id = $1 AND deleted_at IS NULL AND status <> 'CANCELLED' LIMIT 1`, [id]);
+  return !!r.rowCount;
 }
 
 export async function createPr(c: DbClient, p: Principal, input: PrInput & { title: string; pr_type: string; expense_type: string }, ctx: AuditCtx, opts: { parentId?: string } = {}) {
@@ -137,7 +202,12 @@ export async function createPr(c: DbClient, p: Principal, input: PrInput & { tit
   if (input.pic_id && input.backup_pic_id && input.pic_id === input.backup_pic_id) throw badRequest('PIC_EQUALS_BACKUP', 'PIC and Backup PIC must differ');
   const departmentId = input.department_id ?? p.departmentId;
   if (!departmentId) throw badRequest('DEPARTMENT_REQUIRED', 'department_id is required');
-  for (const f of ['pic_id', 'backup_pic_id', 'requester_id', 'business_owner_id', 'team_lead_id'] as const) await assertActiveUser(c, input[f], f);
+  for (const f of ['pic_id', 'backup_pic_id', 'requester_id', 'business_owner_id', 'team_lead_id', 'technical_owner_id'] as const) await assertActiveUser(c, input[f], f);
+  await assertDepartment(c, input.beneficiary_department_id, 'beneficiary_department_id');
+  await assertPrNoUnique(c, input.pr_no, null);
+  if (!opts.parentId) await assertPrBudget(c, p, input.budget_id);
+  let ttnsRef = input.ttns_ref ?? null;
+  if (input.ttns_id) ttnsRef = opts.parentId ? (input.ttns_ref ?? null) : await assertTtnsLinkable(c, p, input.ttns_id);
   if (input.purchase_type) await assertPurchaseType(c, input.purchase_type);
   if (input.package_type) await assertPackageType(c, input.package_type);
   const currency = input.currency ?? 'VND';
@@ -148,19 +218,25 @@ export async function createPr(c: DbClient, p: Principal, input: PrInput & { tit
         budget_amount, currency, fx_rate_to_vnd, budget_amount_vnd, received_date, deadline, is_confidential,
         requester_id, pic_id, backup_pic_id, created_by, updated_by,
         purchase_type, ttns_ref, ttns_submitted_date, ttns_approved_date, docs_complete_date, accepted_date, required_delivery_date,
-        business_owner_id, team_lead_id, parent_id, package_type)
+        business_owner_id, team_lead_id, parent_id, package_type,
+        ttns_id, pr_no, budget_id, beneficiary_department_id, technical_owner_id, contact_name, contact_email, contact_phone, split_criteria, split_note)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::numeric,$11,$12::numeric, ROUND($10::numeric * $12::numeric, 0),$13,$14,$15,$16,$17,$18,$19,$19,
-             $20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30)
+             $20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40)
      RETURNING id`,
     [code, input.title, input.description ?? null, input.pr_type, input.expense_type, input.priority ?? 'normal',
      input.project_id ?? null, departmentId, input.category_id ?? null, input.budget_amount ?? '0', currency, rate,
      input.received_date ?? null, input.deadline ?? null, input.is_confidential ?? false,
      input.requester_id ?? p.id, input.pic_id ?? null, input.backup_pic_id ?? null, p.id,
-     input.purchase_type ?? null, input.ttns_ref ?? null, input.ttns_submitted_date ?? null, input.ttns_approved_date ?? null,
+     input.purchase_type ?? null, ttnsRef, input.ttns_submitted_date ?? null, input.ttns_approved_date ?? null,
      input.docs_complete_date ?? null, input.accepted_date ?? null, input.required_delivery_date ?? null,
-     input.business_owner_id ?? null, input.team_lead_id ?? null, opts.parentId ?? null, input.package_type ?? null],
+     input.business_owner_id ?? null, input.team_lead_id ?? null, opts.parentId ?? null, input.package_type ?? null,
+     input.ttns_id ?? null, input.pr_no?.trim() || null, input.budget_id ?? null, input.beneficiary_department_id ?? null, input.technical_owner_id ?? null,
+     input.contact_name ?? null, input.contact_email ?? null, input.contact_phone ?? null,
+     opts.parentId ? (input.split_criteria ?? 'LINE') : null, opts.parentId ? (input.split_note ?? null) : null],
   );
   const id = r.rows[0].id;
+  if (!opts.parentId) await assertTtnsCeiling(c, input.ttns_id);
+  if (input.pic_id || input.backup_pic_id) await assertNotTtnsBudgetApprover(c, id, p.id, 'ASSIGN');
   await c.query(`INSERT INTO pr_status_history (pr_id, from_status, to_status, action, actor_id) VALUES ($1, NULL, 'DRAFT', 'create', $2)`, [id, p.id]);
   for (const f of ['pic_id', 'backup_pic_id'] as const) {
     if (input[f]) await recordAssignment(c, { entity: 'pr', entityId: id, field: f, from: null, to: input[f]!, type: 'INITIAL', by: p.id });
@@ -187,8 +263,12 @@ export async function updatePr(c: DbClient, p: Principal, id: string, input: PrI
   const simple = ['title', 'description', 'pr_type', 'expense_type', 'priority', 'project_id', 'department_id', 'category_id',
     'received_date', 'deadline', 'progress', 'delay_reason', 'delay_responsibility', 'requester_id',
     'purchase_type', 'package_type', 'ttns_ref', 'ttns_submitted_date', 'ttns_approved_date', 'docs_complete_date', 'accepted_date',
-    'required_delivery_date', 'business_owner_id', 'team_lead_id'] as const;
-  for (const f of simple) if (input[f] !== undefined && input[f] !== pr[f]) changes[f] = input[f];
+    'required_delivery_date', 'business_owner_id', 'team_lead_id', 'ttns_id', 'pr_no', 'budget_id', 'beneficiary_department_id',
+    'technical_owner_id', 'contact_name', 'contact_email', 'contact_phone', 'split_criteria', 'split_note'] as const;
+  for (const f of simple) {
+    const v = f === 'pr_no' && typeof input.pr_no === 'string' ? (input.pr_no.trim() || null) : input[f];
+    if (v !== undefined && v !== pr[f]) changes[f] = v;
+  }
 
   for (const f of ['pic_id', 'backup_pic_id', 'is_confidential'] as const) {
     if (input[f] !== undefined && input[f] !== pr[f]) {
@@ -196,10 +276,26 @@ export async function updatePr(c: DbClient, p: Principal, id: string, input: PrI
       changes[f] = input[f];
     }
   }
+  if (pr.parent_id) {
+    const inherited = Object.keys(changes).filter((k) => (CHILD_INHERITED as readonly string[]).includes(k));
+    if (inherited.length) throw conflict('CHILD_FIELD_INHERITED', 'These fields are inherited from the parent PR; change them on the parent', inherited);
+  } else if (('split_criteria' in changes && changes.split_criteria) || ('split_note' in changes && changes.split_note)) {
+    throw badRequest('NOT_A_CHILD', 'Split criteria apply to child PRs only');
+  }
+  if ('progress' in changes && await hasActiveChildren(c, id)) {
+    throw conflict('PROGRESS_FROM_CHILDREN', 'Progress of a parent PR is calculated from its child PRs');
+  }
+  if ('ttns_ref' in changes && !('ttns_id' in changes) && pr.ttns_id) {
+    throw conflict('TTNS_REF_FROM_TTNS', 'The TTNS number follows the linked TTNS record');
+  }
+  if ('ttns_id' in changes) changes.ttns_ref = changes.ttns_id ? await assertTtnsLinkable(c, p, changes.ttns_id as string) : null;
+  if ('pr_no' in changes) await assertPrNoUnique(c, changes.pr_no as string | null, id);
+  if ('budget_id' in changes) await assertPrBudget(c, p, changes.budget_id as string | null);
+  if ('beneficiary_department_id' in changes) await assertDepartment(c, changes.beneficiary_department_id as string | null, 'beneficiary_department_id');
   const nextPic = (changes.pic_id ?? pr.pic_id) as string | null;
   const nextBackup = (changes.backup_pic_id ?? pr.backup_pic_id) as string | null;
   if (nextPic && nextBackup && nextPic === nextBackup) throw badRequest('PIC_EQUALS_BACKUP', 'PIC and Backup PIC must differ');
-  for (const f of ['pic_id', 'backup_pic_id', 'requester_id', 'business_owner_id', 'team_lead_id'] as const) if (f in changes) await assertActiveUser(c, changes[f] as string, f);
+  for (const f of ['pic_id', 'backup_pic_id', 'requester_id', 'business_owner_id', 'team_lead_id', 'technical_owner_id'] as const) if (f in changes) await assertActiveUser(c, changes[f] as string, f);
   if (changes.purchase_type) await assertPurchaseType(c, changes.purchase_type as string);
   if (changes.package_type) await assertPackageType(c, changes.package_type as string);
 
@@ -247,11 +343,33 @@ export async function updatePr(c: DbClient, p: Principal, id: string, input: PrI
   }
   if ('pic_id' in changes && changes.pic_id) await notifyPrAssigned(c, p, id, pr.pic_id ?? null, input.assignment_reason?.trim() || null);
   if (financialChange) await assertBudgetConsistency(c, id);
+  if ('pic_id' in changes || 'backup_pic_id' in changes) await assertNotTtnsBudgetApprover(c, id, p.id, 'ASSIGN');
+  if (!pr.parent_id) {
+    if (financialChange || 'ttns_id' in changes) await assertTtnsCeiling(c, (changes.ttns_id ?? pr.ttns_id) as string | null);
+    await propagateToChildren(c, id, changes, ctx);
+  } else if ('progress' in changes || financialChange) {
+    await rollupParentProgress(c, pr.parent_id, ctx);
+  }
   const after = await loadPr(c, p, id);
   const d = diff(stripFlags(pr), stripFlags(after));
   delete d.before.version; delete d.after.version; delete d.before.updated_at; delete d.after.updated_at;
   await writeAudit(c, { ...ctx, action: 'pr.updated', entity: 'pr', entityId: id, before: d.before, after: d.after });
   return after;
+}
+
+/** Lan các trường kế thừa đã đổi ở PR gốc xuống PR con (cùng transaction, có audit). */
+async function propagateToChildren(c: DbClient, parentId: string, changes: Record<string, unknown>, ctx: AuditCtx) {
+  const keys = Object.keys(changes).filter((k) => (CHILD_INHERITED as readonly string[]).includes(k));
+  if ('ttns_id' in changes) keys.push('ttns_ref');
+  if (!keys.length) return;
+  const params: unknown[] = [parentId];
+  const sets = keys.map((k) => { params.push(changes[k]); return `${k} = $${params.length}`; });
+  const r = await c.query(`UPDATE purchase_requests SET ${sets.join(', ')}, updated_at = now(), version = version + 1
+                            WHERE parent_id = $1 AND deleted_at IS NULL RETURNING id`, params);
+  if (r.rowCount) {
+    await writeAudit(c, { ...ctx, action: 'pr.inherited_propagated', entity: 'pr', entityId: parentId,
+      after: { fields: Object.fromEntries(keys.map((k) => [k, changes[k]])), children: r.rows.map((x) => x.id) } });
+  }
 }
 
 export async function deletePr(c: DbClient, p: Principal, id: string, ctx: AuditCtx) {
@@ -370,6 +488,7 @@ export async function transitionPr(
     ...ctx, action: `pr.${body.action}`, entity: 'pr', entityId: id,
     before: { status: from, progress: pr.progress }, after: { status: to, progress, comment },
   });
+  if (pr.parent_id) await rollupParentProgress(c, pr.parent_id, ctx);
   return loadPr(c, p, id);
 }
 
@@ -407,6 +526,7 @@ export async function prDetail(c: DbClient, p: Principal, id: string) {
   ]);
   return {
     ...maskPr(pr),
+    inherited_fields: pr.parent_id ? CHILD_INHERITED : [],
     ...(await prExtension(c, p, pr)),
     intake: { checklist: await checklistOf(c, id), latest_decision: await latestIntakeDecision(c, id), timeline: intakeTimeline(pr) },
     sla: await slaOf(c, id),

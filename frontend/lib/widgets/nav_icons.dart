@@ -37,6 +37,7 @@ const Map<String, IconData> navIcons = {
   'warning': Icons.warning_amber_outlined,
   'pause_circle': Icons.pause_circle_outline,
   'pending_actions': Icons.pending_actions_outlined,
+  'menu_book': Icons.menu_book_outlined,
   'incomplete_circle': Icons.incomplete_circle_outlined,
   'travel_explore': Icons.travel_explore_outlined,
   'article': Icons.article_outlined,

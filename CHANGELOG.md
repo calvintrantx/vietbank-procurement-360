@@ -16,6 +16,16 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Nâng cấp TTNS/PR, Phase MN-3 (01/12, nhánh `feature/menu-mn3-pr`)
+- **Sổ TTNS** (`ttns_records`, API `/ttns`, màn hình `/ttns`, submenu "Sổ TTNS"): Số TTNS duy nhất, nội dung, đơn vị lập, mã ngân sách, số tiền duyệt, ngày lập / trình / đơn vị duyệt / duyệt, người duyệt ngân sách, trạng thái Nháp › Đã trình › Đã duyệt / Từ chối / Huỷ. Một TTNS sinh nhiều PR gốc; **tổng ngân sách các PR gốc ≤ số tiền TTNS** (`TTNS_AMOUNT_EXCEEDED`), PR con không cộng thêm. TTNS đã duyệt khoá số tiền / đơn vị. Số tiền chỉ hiện với `pr.view_financial` trong phạm vi.
+- Migration **055**: chuyển mọi `ttns_ref` cũ thành bản ghi TTNS (gộp không phân biệt hoa thường, đánh dấu cần bổ sung) và gắn lại PR; giữ nguyên `ttns_ref`. Không đổi dữ liệu khác.
+- PR thêm **Số PR** (khác mã nội bộ, duy nhất), Budget ID, đơn vị thụ hưởng, Technical Owner, đầu mối liên hệ (tên / email / điện thoại). Dòng hàng thêm OEM, hãng, model, SKU, license, bảo hành, hỗ trợ, yêu cầu giao hàng / nghiệm thu, ghi chú.
+- **PR con**: tiêu chí tách (dòng hàng, ngành hàng, NCC, đợt giao, đơn vị sử dụng, loại gói, khác) + ghi chú; trường kế thừa (loại, CAPEX/OPEX, dự án, đơn vị, ngành hàng, độ mật, TTNS, ngân sách, đơn vị thụ hưởng, Technical / Business Owner, người đề nghị, loại gói) bị khoá ở PR con và **lan xuống khi sửa ở PR gốc**; thông tin hàng hoá dòng PR con theo dòng PR gốc. **Tiến độ PR gốc tự cập nhật** (bình quân theo ngân sách các PR con chưa huỷ) khi PR con đổi tiến độ / trạng thái / ngân sách; không sửa tay khi có PR con.
+- **SoD**: người duyệt ngân sách của TTNS không được chấp nhận hồ sơ hoặc phân công / bàn giao PIC cho PR gắn TTNS đó (`SOD_TTNS_BUDGET_APPROVER`).
+- Submenu "TTNS/PR chưa đủ hồ sơ / chờ phân công" (`/prs?pending=any`, lọc `docs` / `assignment`) và "PR hoàn thành một phần" (`/prs?partial=true`) chuyển AVAILABLE; lọc PR theo `ttns_id`.
+- Giao diện: form PR có khối "Hồ sơ TTNS / PR" (chọn TTNS, Số PR, đơn vị thụ hưởng, Technical Owner, đầu mối, tiêu chí tách ở PR con), trường kế thừa bị khoá kèm giải thích; chi tiết PR hiện hồ sơ, dòng hàng (OEM / hãng / model / SKU / bảo hành) và PR con; danh sách PR hiện chip bộ lọc submenu.
+- Test: 2 unit + 7 API mới (backend **369/369**), 3 widget test mới (Flutter **76/76**). Chưa chạy E2E trình duyệt. Báo cáo: `docs/test-reports/menu-mn3.md`.
+
 ### LLM nội bộ và thiết kế kết nối Microsoft 365 Copilot (01/12, nhánh `feature/ai-onprem-llm`)
 - `deploy/docker-compose.llm.yml`: dịch vụ tuỳ chọn `llm` (Ollama) và `llm-vllm` (profile `vllm`) trong mạng `backend` internal, không mở cổng, chặn tải / thống kê ra ngoài. Hướng dẫn cài và chọn model: `docs/15-onprem-llm.md`.
 - Adapter `openai_compatible`: bỏ khối suy nghĩ `<think>…</think>` (Qwen3, DeepSeek-R1...) khỏi câu trả lời, kể cả khối bị cắt dở; test hợp đồng mới.
