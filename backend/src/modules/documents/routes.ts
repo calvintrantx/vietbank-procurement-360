@@ -14,7 +14,7 @@ import { auditCtx, me } from '../../app.js';
 import { writeAudit } from '../../core/audit.js';
 import { AppError, badRequest, forbidden, notFound, unprocessable } from '../../core/errors.js';
 import { scanUpload, watermarkPdf } from './security.js';
-import type { Principal } from '../../core/rbac/policy.js';
+import { can, contractReadCond, contractScopeCond, prAccessCond, SqlParams, ttmsAccessCond, type Principal } from '../../core/rbac/policy.js';
 import { lit, Uuid } from '../../core/schemas.js';
 import type { DbClient } from '../../db/pool.js';
 import { withTx } from '../../db/pool.js';
@@ -137,6 +137,60 @@ const routes: FastifyPluginAsync = async (app) => {
          FROM documents d JOIN users u ON u.id = d.uploaded_by WHERE d.entity = $1 AND d.entity_id = $2 AND d.deleted_at IS NULL ORDER BY d.uploaded_at`,
       [req.query.entity, req.query.entity_id]);
     return { items: r.rows, can_download: info.canDownload };
+  });
+
+  /**
+   * Kho tài liệu tập trung (Menu 13, Phase MN-6, REQ-MN-037): liệt kê metadata tài liệu của mọi hồ sơ người xem được.
+   * Điều kiện phạm vi lấy lại của từng module gốc (PR, TTMS, hợp đồng, thanh toán); không trả nội dung file.
+   * Tải về vẫn qua `/documents/:id/download` (kiểm tra lại quyền hồ sơ cha, watermark).
+   */
+  app.get('/library', {
+    schema: {
+      tags: ['document'],
+      querystring: Type.Object({
+        q: Type.Optional(Type.String({ maxLength: 100 })), entity: Type.Optional(lit(ENTITIES)), doc_kind: Type.Optional(Type.String({ maxLength: 30 })),
+        from: Type.Optional(Type.String({ format: 'date' })), to: Type.Optional(Type.String({ format: 'date' })),
+        page: Type.Optional(Type.Integer({ minimum: 1, default: 1 })), page_size: Type.Optional(Type.Integer({ minimum: 1, maximum: 200, default: 50 })),
+      }),
+    },
+  }, async (req) => {
+    const p = me(req);
+    const q = req.query;
+    const params = new SqlParams();
+    const prCond = can(p, 'pr.read') ? prAccessCond(p, 'pr.read', 'pr', params) : 'FALSE';
+    const ttCond = can(p, 'ttms.read') ? ttmsAccessCond(p, 'ttms.read', 't', params) : 'FALSE';
+    const ctCond = can(p, 'contract.read') ? contractReadCond(p, 'ct', params) : 'FALSE';
+    // Chứng từ thanh toán: cần xem thanh toán VÀ xem giá hợp đồng theo vai trò (cùng điều kiện với /documents?entity=payment).
+    const payCond = can(p, 'contract.read') && can(p, 'payment.read')
+      ? `(${contractReadCond(p, 'pc', params)} AND ${contractScopeCond(p, 'payment.read', 'pc', params)} AND ${contractScopeCond(p, 'contract.view_value', 'pc', params)})` : 'FALSE';
+    const where = ['d.deleted_at IS NULL', `(
+      (d.entity = 'pr' AND EXISTS (SELECT 1 FROM purchase_requests pr WHERE pr.id = d.entity_id AND pr.deleted_at IS NULL AND ${prCond}))
+      OR (d.entity = 'ttms' AND EXISTS (SELECT 1 FROM ttms t WHERE t.id = d.entity_id AND ${ttCond}))
+      OR (d.entity = 'contract' AND EXISTS (SELECT 1 FROM contracts ct WHERE ct.id = d.entity_id AND ct.deleted_at IS NULL AND ${ctCond}))
+      OR (d.entity = 'payment' AND EXISTS (SELECT 1 FROM payments x JOIN payment_milestones m ON m.id = x.milestone_id JOIN contracts pc ON pc.id = m.contract_id
+                                            WHERE x.id = d.entity_id AND pc.deleted_at IS NULL AND ${payCond})))`];
+    if (q.entity) where.push(`d.entity = ${params.add(q.entity)}`);
+    if (q.doc_kind) where.push(`d.doc_kind = ${params.add(q.doc_kind)}`);
+    if (q.from) where.push(`d.uploaded_at >= ${params.add(q.from)}::date`);
+    if (q.to) where.push(`d.uploaded_at < ${params.add(q.to)}::date + 1`);
+    const ref = `COALESCE(rpr.code, rt.code, rct.code, rpm.code)`;
+    if (q.q) { const v = params.add(`%${q.q}%`); where.push(`(d.filename ILIKE ${v} OR ${ref} ILIKE ${v} OR COALESCE(rpr.title, rt.title, rct.title, rpc.title) ILIKE ${v})`); }
+    const size = q.page_size ?? 50;
+    const r = await db.query(
+      `SELECT d.id, d.entity, d.entity_id, d.doc_kind, d.filename, d.mime_type, d.size_bytes, d.uploaded_at, d.scan_status, d.is_confidential,
+              u.full_name AS uploaded_by_name, ${ref} AS ref_code, COALESCE(rpr.title, rt.title, rct.title, rpc.title) AS ref_title,
+              CASE WHEN d.entity = 'payment' THEN rpc.id END AS contract_id, COUNT(*) OVER() AS total_count
+         FROM documents d JOIN users u ON u.id = d.uploaded_by
+         LEFT JOIN purchase_requests rpr ON d.entity = 'pr' AND rpr.id = d.entity_id
+         LEFT JOIN ttms rt ON d.entity = 'ttms' AND rt.id = d.entity_id
+         LEFT JOIN contracts rct ON d.entity = 'contract' AND rct.id = d.entity_id
+         LEFT JOIN payments rpm ON d.entity = 'payment' AND rpm.id = d.entity_id
+         LEFT JOIN payment_milestones rms ON rms.id = rpm.milestone_id
+         LEFT JOIN contracts rpc ON rpc.id = rms.contract_id
+        WHERE ${where.join(' AND ')}
+        ORDER BY d.uploaded_at DESC LIMIT ${params.add(size)} OFFSET ${params.add(((q.page ?? 1) - 1) * size)}`, params.values);
+    const kinds = Object.fromEntries(ENTITIES.map((e) => [e, KINDS[e]]));
+    return { items: r.rows.map(({ total_count, ...x }: any) => x), total: Number(r.rows[0]?.total_count ?? 0), kinds };
   });
 
   app.get('/:id/download', { schema: { tags: ['document'], params: Type.Object({ id: Uuid }) } }, async (req, reply) => {

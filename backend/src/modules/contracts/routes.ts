@@ -20,6 +20,7 @@ const header = {
   expiry_date: Type.Optional(NullableDate),
   payment_terms: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 5000 })])),
   owner_id: Type.Optional(NullableUuid),
+  vendor_signatory_id: Type.Optional(NullableUuid),
   auto_renewal: Type.Optional(Type.Boolean()),
   initial_term_months: Type.Optional(Type.Union([Type.Null(), Type.Integer({ minimum: 1, maximum: 600 })])),
   renewal_term_months: Type.Optional(Type.Union([Type.Null(), Type.Integer({ minimum: 1, maximum: 600 })])),
