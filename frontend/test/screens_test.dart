@@ -245,6 +245,12 @@ void main() {
       },
       'GET /contracts/c1': (_, _) => detail('SUBMITTED_TO_FINANCE'),
       'POST /contracts/payments/pay1/actions': (_, _) => detail('PAID'),
+      // AT-MN-24: chỉ xác nhận Đã thanh toán khi đề nghị đã có chứng từ.
+      'GET /documents': (_, _) => {
+        'items': [
+          {'id': 'doc1', 'filename': 'unc.pdf', 'doc_kind': 'PAYMENT_EVIDENCE'},
+        ],
+      },
     });
     await pumpScreen(tester, stateFor(f, ['contract.read']), const ContractsScreen());
     expect(find.textContaining('Ẩn theo phân quyền'), findsOneWidget); // total_vnd null -> không hiện 0
@@ -265,6 +271,7 @@ void main() {
     expect(body['version'], 4);
     expect(body['payment_ref'], 'UNC-001');
     expect(body['actual_date'], isNotEmpty);
+    expect(body['evidence_document_id'], 'doc1');
     expect(find.byKey(const Key('pay-act-PMT-2026-0001-mark_paid')), findsNothing); // đã PAID
   });
 

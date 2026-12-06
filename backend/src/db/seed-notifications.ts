@@ -81,6 +81,9 @@ export const TEMPLATES: Tpl[] = [
   ['CONTRACT_EXPIRY',
     ['[Hợp đồng] {{code}} hết hạn sau {{days_left}} ngày', 'Hợp đồng sắp hết hiệu lực. Vui lòng xem xét gia hạn / tái ký.', [r('code', 0), r('title', 0), ['Ngày hết hạn', '{{deadline}}']]],
     ['[Contract] {{code}} expires in {{days_left}} days', 'The contract is about to expire. Please consider extension / renewal.', [r('code', 1), r('title', 1), ['Expiry date', '{{deadline}}']]]],
+  ['CONTRACT_NOTICE_DEADLINE',
+    ['[Hợp đồng] {{code}}: còn {{days_left}} ngày đến hạn báo trước gia hạn / chấm dứt', 'Hợp đồng sắp đến HẠN BÁO TRƯỚC. Sau hạn này, hợp đồng tự gia hạn có thể tự động gia hạn theo điều khoản. Vui lòng chốt quyết định gia hạn.', [r('code', 0), r('title', 0), ['Hạn báo trước', '{{deadline}}'], ['Tự gia hạn', '{{status}}']]],
+    ['[Contract] {{code}}: {{days_left}} days to the renewal notice deadline', 'The contract is approaching its NOTICE DEADLINE. After it, an auto-renewing contract may renew under its terms. Please record the renewal decision.', [r('code', 1), r('title', 1), ['Notice deadline', '{{deadline}}'], ['Auto-renewal', '{{status}}']]]],
   ['PAYMENT_UPCOMING',
     ['[Thanh toán] {{code}} đến hạn ngày {{deadline}}', 'Đợt thanh toán theo hợp đồng sắp đến hạn. Vui lòng chuẩn bị hồ sơ thanh toán.', [['Đợt thanh toán', '{{code}}'], ['Hợp đồng', '{{contract_code}}'], ['Nội dung', '{{description}}'], ['Ngày dự kiến', '{{deadline}}']]],
     ['[Payment] {{code}} due on {{deadline}}', 'A contract payment milestone is coming due. Please prepare the payment documents.', [['Payment', '{{code}}'], ['Contract', '{{contract_code}}'], ['Description', '{{description}}'], ['Planned date', '{{deadline}}']]]],
@@ -130,6 +133,7 @@ export const RULES: RuleDef[] = [
   ['TTMS_COMMITTEE_APPROVED', 'TTMS_COMMITTEE_APPROVED', 'Thông báo phê duyệt HĐQLMS (từ hoidongquanlymuasam@)', 'COMMITTEE', 'TTMS_COMMITTEE_APPROVED', 'REVIEW', { to: [d('requester')], cc: [d('pic'), d('team_lead')] }],
   ['TTMS_RETURNED', 'TTMS_RETURNED', 'Tờ trình bị trả lại / từ chối', 'SYSTEM', 'TTMS_RETURNED', 'AUTO', { to: [d('creator')] }],
   ['CONTRACT_EXPIRY', 'CONTRACT_EXPIRY', 'Hợp đồng sắp hết hạn', 'SYSTEM', 'CONTRACT_EXPIRY', 'AUTO', { to: [d('owner')], cc: [d('creator')] }],
+  ['CONTRACT_NOTICE_DEADLINE', 'CONTRACT_NOTICE_DEADLINE', 'Sắp đến hạn báo trước gia hạn / chấm dứt hợp đồng', 'SYSTEM', 'CONTRACT_NOTICE_DEADLINE', 'AUTO', { to: [d('owner')], cc: [d('creator')] }],
   ['PAYMENT_UPCOMING', 'PAYMENT_UPCOMING', 'Thanh toán sắp đến hạn', 'SYSTEM', 'PAYMENT_UPCOMING', 'AUTO', { to: [d('owner')], cc: [role('PAYMENT_ADMIN')] }],
   ['PAYMENT_OVERDUE', 'PAYMENT_OVERDUE', 'Thanh toán quá hạn', 'SYSTEM', 'PAYMENT_OVERDUE', 'AUTO', { to: [d('owner'), role('PAYMENT_ADMIN')], cc: [role('MANAGER')] }],
   ['KPI_REVIEW', 'KPI_REVIEW', 'Kỳ đánh giá KPI', 'SYSTEM', 'KPI_REVIEW', 'AUTO', { to: [d('owner')] }],
@@ -166,6 +170,7 @@ export async function seedNotifications(c: C): Promise<void> {
   }
   const settings: [string, unknown, string][] = [
     ['notification.contract_expiry_days', [60, 30], 'Các mốc cảnh báo hợp đồng sắp hết hạn (số ngày trước ngày hết hạn)'],
+    ['notification.contract_notice_days', [30, 14, 7], 'Các mốc cảnh báo trước HẠN BÁO TRƯỚC gia hạn / chấm dứt hợp đồng (số ngày trước hạn báo trước)'],
     ['notification.payment_upcoming_days', 7, 'Cảnh báo thanh toán sắp đến hạn trước số ngày này'],
   ];
   for (const [key, value, desc] of settings) {

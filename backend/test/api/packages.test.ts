@@ -178,7 +178,7 @@ describe('Procurement packages (Menu 06)', () => {
 
     const nav = (await ctx.api('manager', 'GET', '/api/v1/navigation')).body;
     const m06 = nav.items.find((m: any) => m.code === 'M06_PACKAGE');
-    expect(m06.children.map((c: any) => c.code)).toEqual(['M06_LIST', 'M06_PROJECT', 'M06_CENTRALIZED', 'M06_CONSOLIDATED', 'M06_BY_UNIT',
+    expect(m06.children.map((c: any) => c.code)).toEqual(['M06_OVERVIEW', 'M06_LIST', 'M06_PROJECT', 'M06_CENTRALIZED', 'M06_CONSOLIDATED', 'M06_BY_UNIT',
       'M06_BY_CATEGORY', 'M06_ACTIVE', 'M06_DELAYED', 'M06_COMPLETED', 'M06_AWAITING', 'M06_TYPES']);
     // Pháp chế không có package.read: chỉ còn Loại gói (master.read).
     const legal = (await ctx.api('legal', 'GET', '/api/v1/navigation')).body.items.find((m: any) => m.code === 'M06_PACKAGE');

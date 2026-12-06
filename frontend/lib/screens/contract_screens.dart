@@ -20,6 +20,26 @@ List<String> contractActionsFor(String status) => switch (status) {
   _ => [],
 };
 
+const triggerTypes = ['ADVANCE', 'MILESTONE', 'DELIVERY', 'ACCEPTANCE', 'GO_LIVE', 'SUBSCRIPTION', 'PERIODIC', 'WARRANTY', 'RETENTION', 'FINAL'];
+const dueBases = ['FIXED_DATE', 'ACCEPTANCE', 'INVOICE', 'DOCUMENTS_COMPLETE', 'GO_LIVE', 'DELIVERY'];
+const renewalDecisions = ['PENDING', 'RENEW', 'NOT_RENEW', 'RENEGOTIATE'];
+
+/// Có cho ghi nhận gia hạn không (máy chủ vẫn kiểm tra lại).
+bool canRecordRenewal(Map c) =>
+    c['status'] == 'ACTIVE' && c['doc_type'] != 'APPENDIX' && c['renewal_term_months'] != null && c['expiry_date'] != null &&
+    (c['max_renewals'] == null || (c['renewal_count'] as num? ?? 0) < (c['max_renewals'] as num)) &&
+    c['renewal_decision'] != 'NOT_RENEW' && (c['auto_renewal'] == true || c['renewal_decision'] == 'RENEW');
+
+/// Mở hộp thoại chi tiết hợp đồng (dùng lại ở màn hình Gia hạn / Dòng tiền).
+Future<void> showContractDialog(BuildContext context, String id) => showDialog<void>(context: context, builder: (_) => _ContractDialog(id: id));
+
+/// Chuỗi "còn N ngày" / "đã qua N ngày" cho hạn báo trước.
+String daysText(BuildContext context, Object? days) {
+  if (days == null) return '';
+  final n = (days as num).toInt();
+  return n >= 0 ? context.tr('ct.rn.days_left', {'n': n}) : context.tr('ct.rn.days_past', {'n': -n});
+}
+
 /// Hành động thanh toán theo trạng thái (quyền do máy chủ kiểm tra).
 List<String> paymentActionsFor(String status) => switch (status) {
   'REQUESTED' => ['submit_review', 'hold', 'reject', 'cancel'],
@@ -214,15 +234,83 @@ class _ContractDialogState extends State<_ContractDialog> {
   }
 
   Future<void> _addMilestone() async {
-    final v = await showFormDialog(context, title: context.tr('ct.add_milestone'), fields: [
+    final v = await showFormDialog(context, title: context.tr('ct.add_milestone'), note: context.tr('ct.ms.basis_auto'), fields: [
       FieldSpec('description', context.tr('ct.ms.description'), required: true),
+      FieldSpec('trigger_type', context.tr('ct.ms.trigger'), type: FieldType.select, required: true, initial: 'MILESTONE', options: [for (final t in triggerTypes) (t, context.tr('ct.ms.tr.$t'))]),
       FieldSpec('planned_amount_before_vat', context.tr('ct.ms.amount'), type: FieldType.money, required: true),
       FieldSpec('vat_amount', context.tr('ct.ms.vat'), type: FieldType.money),
-      FieldSpec('planned_date', context.tr('ct.ms.date'), type: FieldType.date),
+      FieldSpec('due_basis', context.tr('ct.ms.basis'), type: FieldType.select, required: true, initial: 'FIXED_DATE', options: [for (final b in dueBases) (b, context.tr('ct.ms.basis.$b'))]),
+      FieldSpec('due_days', context.tr('ct.ms.due_days'), type: FieldType.number, initial: '0'),
+      FieldSpec('planned_date', context.tr('ct.ms.date'), type: FieldType.date, hint: context.tr('ct.ms.date_hint')),
       FieldSpec('payment_condition', context.tr('ct.ms.condition'), type: FieldType.multiline, maxLength: 2000),
+      FieldSpec('required_documents', context.tr('ct.ms.required_docs'), type: FieldType.multiline, maxLength: 2000),
     ]);
     if (v == null) return;
-    await _run(() => _api.post('/contracts/${widget.id}/milestones', v));
+    await _run(() => _api.post('/contracts/${widget.id}/milestones', milestoneBody(v)));
+  }
+
+  Future<void> _milestoneEvents(Map<String, dynamic> m) async {
+    final v = await showFormDialog(context, title: '${context.tr('ct.ms.events')} · #${m['seq']}', note: context.tr('ct.ms.basis_auto'), fields: [
+      FieldSpec('due_basis', context.tr('ct.ms.basis'), type: FieldType.select, required: true, initial: '${m['due_basis'] ?? 'FIXED_DATE'}', options: [for (final b in dueBases) (b, context.tr('ct.ms.basis.$b'))]),
+      FieldSpec('due_days', context.tr('ct.ms.due_days'), type: FieldType.number, initial: '${m['due_days'] ?? 0}'),
+      FieldSpec('planned_date', context.tr('ct.ms.date'), type: FieldType.date, initial: m['planned_date'] as String?),
+      FieldSpec('invoice_date', context.tr('ct.ms.invoice_date'), type: FieldType.date, initial: m['invoice_date'] as String?),
+      FieldSpec('documents_complete_date', context.tr('ct.ms.docs_date'), type: FieldType.date, initial: m['documents_complete_date'] as String?),
+      FieldSpec('go_live_date', context.tr('ct.ms.golive_date'), type: FieldType.date, initial: m['go_live_date'] as String?),
+    ]);
+    if (v == null) return;
+    await _run(() => _api.patch('/contracts/milestones/${m['id']}', {...milestoneBody(v), 'version': m['version']}));
+  }
+
+  Future<void> _editRenewal() async {
+    final c = _c!;
+    String? s(Object? x) => x?.toString();
+    final v = await showFormDialog(context, title: context.tr('ct.rn.edit'), fields: [
+      FieldSpec('auto_renewal', context.tr('ct.rn.auto'), type: FieldType.select, required: true, initial: '${c['auto_renewal'] == true}',
+          options: [('true', context.tr('common.yes')), ('false', context.tr('common.no'))]),
+      FieldSpec('initial_term_months', context.tr('ct.rn.initial_term'), type: FieldType.number, initial: s(c['initial_term_months'])),
+      FieldSpec('renewal_term_months', context.tr('ct.rn.term'), type: FieldType.number, initial: s(c['renewal_term_months'])),
+      FieldSpec('max_renewals', context.tr('ct.rn.max'), type: FieldType.number, initial: s(c['max_renewals'])),
+      FieldSpec('renewal_notice_days', context.tr('ct.rn.notice_days'), type: FieldType.number, initial: s(c['renewal_notice_days'])),
+      FieldSpec('termination_notice_days', context.tr('ct.rn.termination_days'), type: FieldType.number, initial: s(c['termination_notice_days'])),
+      FieldSpec('renewal_decision', context.tr('ct.rn.decision'), type: FieldType.select, required: true, initial: '${c['renewal_decision'] ?? 'PENDING'}',
+          options: [for (final d in renewalDecisions) (d, context.tr('ct.rn.dec.$d'))]),
+      FieldSpec('renewal_decision_note', context.tr('ct.rn.decision_note'), type: FieldType.multiline, initial: s(c['renewal_decision_note']), maxLength: 2000),
+      FieldSpec('planned_renewal_date', context.tr('ct.rn.planned_date'), type: FieldType.date, initial: s(c['planned_renewal_date'])),
+      FieldSpec('renewal_conditions', context.tr('ct.rn.conditions'), type: FieldType.multiline, initial: s(c['renewal_conditions']), maxLength: 5000),
+    ]);
+    if (v == null) return;
+    await _run(() => _api.patch('/contracts/${widget.id}', {...renewalBody(v), 'version': c['version']}));
+  }
+
+  Future<void> _renew() async {
+    final c = _c!;
+    final note = await askComment(context, title: context.tr('ct.act.renew'), label: context.tr('ct.rn.renew_note'));
+    if (note == null) return;
+    await _run(() => _api.post('/contracts/${widget.id}/actions', {'action': 'renew', 'version': c['version'], if (note.isNotEmpty) 'reason': note}));
+  }
+
+  Future<void> _evidence(Map<String, dynamic> p, {bool missing = false}) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('${context.tr('ct.pay.evidence')} · ${p['code']}'),
+        content: SizedBox(
+          width: 640,
+          child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              if (missing)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(context.tr('ct.pay.evidence_missing'), key: const Key('pay-evidence-missing'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ),
+              DocumentsPanel(entity: 'payment', entityId: p['id'] as String),
+            ]),
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.tr('common.close')))],
+      ),
+    );
   }
 
   Future<void> _requestPayment(Map<String, dynamic> m) async {
@@ -240,9 +328,19 @@ class _ContractDialogState extends State<_ContractDialog> {
   Future<void> _paymentAction(Map<String, dynamic> p, String a) async {
     final body = <String, dynamic>{'action': a, 'version': p['version']};
     if (a == 'mark_paid') {
+      // Chỉ xác nhận Đã thanh toán khi đã có chứng từ tải lên chính đề nghị này (AT-MN-24).
+      final docs = ((await _api.get('/documents', query: {'entity': 'payment', 'entity_id': p['id']}) as Map)['items'] as List).cast<Map>();
+      if (!mounted) return;
+      if (docs.isEmpty) {
+        // Thông báo đặt ngay trong hộp thoại chứng từ (snackbar nằm sau lớp phủ hộp thoại, người dùng không thấy).
+        await _evidence(p, missing: true);
+        return;
+      }
       final v = await showFormDialog(context, title: context.tr('ct.pay.act.mark_paid'), fields: [
         FieldSpec('actual_date', context.tr('ct.pay.actual_date'), type: FieldType.date, required: true, initial: isoDate(DateTime.now())),
         FieldSpec('payment_ref', context.tr('ct.pay.ref'), required: true, maxLength: 100),
+        FieldSpec('evidence_document_id', context.tr('ct.pay.evidence'), type: FieldType.select, required: true, initial: docs.last['id'] as String,
+            options: [for (final d in docs) (d['id'] as String, '${d['filename']} (${d['doc_kind']})')]),
       ]);
       if (v == null) return;
       body.addAll(v);
@@ -275,6 +373,34 @@ class _ContractDialogState extends State<_ContractDialog> {
                     InfoRow(context.tr('ct.doc_type'), Text(context.label('${c['doc_type']}'))),
                     InfoRow(context.tr('ct.value'), Text(m(c['total_vnd']), style: const TextStyle(fontWeight: FontWeight.w700))),
                     InfoRow(context.tr('ct.expiry'), Text(formatDate('${c['expiry_date'] ?? ''}'))),
+                    const Divider(),
+                    Row(children: [
+                      Expanded(child: Text(context.tr('ct.rn.title'), style: const TextStyle(fontWeight: FontWeight.w700))),
+                      if (c['can_update'] == true && !_busy && c['doc_type'] != 'APPENDIX' && ['DRAFT', 'ACTIVE'].contains(c['status']))
+                        OutlinedButton.icon(key: const Key('ct-rn-edit'), onPressed: _editRenewal, icon: const Icon(Icons.event_repeat_outlined), label: Text(context.tr('ct.rn.edit'))),
+                      if (c['can_update'] == true && !_busy && canRecordRenewal(c)) ...[
+                        const SizedBox(width: 8),
+                        FilledButton.tonal(key: const Key('ct-act-renew'), onPressed: _renew, child: Text(context.tr('ct.act.renew'))),
+                      ],
+                    ]),
+                    if (c['notice_missed'] == true)
+                      Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Tag(context.tr('ct.rn.missed'), status: 'REJECTED')),
+                    InfoRow(context.tr('ct.rn.auto'), Text(context.tr(c['auto_renewal'] == true ? 'common.yes' : 'common.no'), key: const Key('ct-rn-auto'))),
+                    if (c['renewal_term_months'] != null) InfoRow(context.tr('ct.rn.term'), Text('${c['renewal_term_months']}')),
+                    InfoRow(context.tr('ct.rn.count'), Text('${c['renewal_count'] ?? 0}${c['max_renewals'] != null ? ' / ${c['max_renewals']}' : ''}')),
+                    if (c['renewal_notice_deadline'] != null)
+                      InfoRow(context.tr('ct.rn.notice_deadline'), Text('${formatDate('${c['renewal_notice_deadline']}')} (${daysText(context, c['days_to_notice'])})', key: const Key('ct-rn-deadline'),
+                          style: TextStyle(fontWeight: FontWeight.w600, color: c['notice_missed'] == true || (c['days_to_notice'] as num? ?? 99) <= 14 ? Theme.of(context).colorScheme.error : null))),
+                    if (c['termination_notice_deadline'] != null) InfoRow(context.tr('ct.rn.termination_deadline'), Text(formatDate('${c['termination_notice_deadline']}'))),
+                    InfoRow(context.tr('ct.rn.decision'), Text(context.tr('ct.rn.dec.${c['renewal_decision'] ?? 'PENDING'}'), key: const Key('ct-rn-decision'))),
+                    if (c['renewal_owner_name'] != null) InfoRow(context.tr('ct.rn.owner'), Text('${c['renewal_owner_name']}')),
+                    if (c['renewal_conditions'] != null) InfoRow(context.tr('ct.rn.conditions'), Text('${c['renewal_conditions']}')),
+                    if (c['actual_renewal_date'] != null) InfoRow(context.tr('ct.rn.actual_date'), Text(formatDate('${c['actual_renewal_date']}'))),
+                    for (final r in (c['renewals'] as List? ?? const []))
+                      Text(context.tr('ct.rn.history_row', {
+                        'seq': r['seq'], 'from': formatDate('${r['previous_expiry']}'), 'to': formatDate('${r['new_expiry']}'), 'm': r['term_months'],
+                        'auto': r['is_automatic'] == true ? context.tr('ct.rn.auto_suffix') : '',
+                      }), style: const TextStyle(fontStyle: FontStyle.italic)),
                     if (c['summary'] != null) ...[
                       InfoRow(context.tr('ct.paid'), Text(m((c['summary'] as Map)['paid_to_date']))),
                       InfoRow(context.tr('ct.outstanding'), Text(m((c['summary'] as Map)['outstanding']))),
@@ -300,7 +426,12 @@ class _ContractDialogState extends State<_ContractDialog> {
                                 Expanded(child: Text('#${ms['seq']} ${ms['description']}', style: const TextStyle(fontWeight: FontWeight.w600))),
                                 Tag(context.tr('ct.ms.st.${ms['derived_status']}'), status: '${ms['derived_status']}'),
                               ]),
+                              Text('${context.tr('ct.ms.tr.${ms['trigger_type'] ?? 'MILESTONE'}')}  ·  ${context.tr('ct.ms.basis.${ms['due_basis'] ?? 'FIXED_DATE'}').replaceAll(' N ', ' ${ms['due_days'] ?? 0} ')}'
+                                  '${ms['basis_date'] != null && ms['due_basis'] != 'FIXED_DATE' ? '  ·  ${context.tr('ct.ms.basis_date')}: ${formatDate('${ms['basis_date']}')}' : ''}'
+                                  '  ·  ${context.tr('ct.ms.due_date')}: ${ms['due_date'] != null ? formatDate('${ms['due_date']}') : context.tr('ct.ms.waiting_event')}', key: Key('ct-ms-due-${ms['seq']}')),
                               Text('${context.tr('ct.ms.date')}: ${formatDate('${ms['planned_date'] ?? ''}')}  ·  ${context.tr('ct.ms.planned')}: ${m(ms['planned_total_vnd'] ?? ms['planned_total'])}  ·  ${context.tr('ct.paid')}: ${m(ms['paid_to_date'])}  ·  ${context.tr('ct.outstanding')}: ${m(ms['outstanding'])}'),
+                              if (c['can_update'] == true && c['can_view_price'] == true && ms['derived_status'] != 'CANCELLED' && ms['derived_status'] != 'PAID' && !_busy)
+                                TextButton(key: Key('ct-ms-events-${ms['seq']}'), onPressed: () => _milestoneEvents((ms as Map).cast<String, dynamic>()), child: Text(context.tr('ct.ms.events'))),
                               if (c['can_request_payment'] == true && user.can('payment.request') && ms['derived_status'] != 'PAID' && ms['derived_status'] != 'CANCELLED' && !_busy)
                                 TextButton(key: Key('ct-pay-${ms['seq']}'), onPressed: () => _requestPayment((ms as Map).cast<String, dynamic>()), child: Text(context.tr('ct.request_payment'))),
                               for (final p in (c['payments'] as List).where((x) => x['milestone_id'] == ms['id']))
@@ -309,6 +440,7 @@ class _ContractDialogState extends State<_ContractDialog> {
                                   child: Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                                     Text('${p['code']} · ${context.label('${p['payment_type']}')} · ${m(p['amount_vnd'])}'),
                                     Tag(context.tr('pay.st.${p['status']}'), status: '${p['status']}'),
+                                    TextButton.icon(key: Key('pay-docs-${p['code']}'), onPressed: () => _evidence((p as Map).cast<String, dynamic>()), icon: const Icon(Icons.attach_file, size: 16), label: Text(context.tr('ct.pay.documents'))),
                                     if (!_busy)
                                       for (final a in paymentActionsFor('${p['status']}'))
                                         TextButton(key: Key('pay-act-${p['code']}-$a'), onPressed: () => _paymentAction((p as Map).cast<String, dynamic>(), a), child: Text(context.tr('ct.pay.act.$a'))),
@@ -461,4 +593,20 @@ class _CreateContractDialogState extends State<_CreateContractDialog> {
       ],
     );
   }
+}
+
+/// Chuyển giá trị chuỗi của form đợt thanh toán sang đúng kiểu API (số nguyên cho due_days).
+Map<String, dynamic> milestoneBody(Map<String, String> v) => {
+  for (final e in v.entries) e.key: e.key == 'due_days' ? int.parse(e.value) : e.value,
+};
+
+/// Chuyển giá trị form gia hạn sang đúng kiểu API: boolean, số nguyên; trường số để trống gửi null.
+Map<String, dynamic> renewalBody(Map<String, String> v) {
+  const ints = ['initial_term_months', 'renewal_term_months', 'max_renewals', 'renewal_notice_days', 'termination_notice_days'];
+  return {
+    'auto_renewal': v['auto_renewal'] == 'true',
+    for (final k in ints) k: v[k] == null ? null : int.parse(v[k]!),
+    'renewal_decision': v['renewal_decision'] ?? 'PENDING',
+    for (final k in const ['renewal_decision_note', 'planned_renewal_date', 'renewal_conditions']) if (v[k] != null) k: v[k],
+  };
 }

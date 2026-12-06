@@ -17,6 +17,7 @@ import 'screens/analytics_screens.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/change_password_screen.dart';
 import 'screens/contract_screens.dart';
+import 'screens/cash_flow_screens.dart';
 import 'screens/kpi_screens.dart';
 import 'screens/package_screens.dart';
 import 'screens/rfq_screens.dart';
@@ -127,6 +128,9 @@ class _VbpAppState extends State<VbpApp> {
             GoRoute(path: '/plans', builder: (_, _) => const PlansScreen()),
             GoRoute(path: '/ttms', builder: (_, _) => const TtmsListScreen()),
             GoRoute(path: '/contracts', builder: (_, _) => const ContractsScreen()),
+            GoRoute(path: '/contracts/renewals', builder: (_, _) => const ContractRenewalsScreen()),
+            GoRoute(path: '/cash-flow', builder: (_, _) => const CashFlowScreen()),
+            GoRoute(path: '/package-overview', builder: (_, _) => const PackageOverviewScreen()),
             GoRoute(path: '/assignments', builder: (_, _) => const AssignmentsScreen()),
             GoRoute(path: '/rfqs', builder: (_, s) => RfqListScreen(key: ValueKey(s.uri.toString()), kind: s.uri.queryParameters['kind'])),
             GoRoute(path: '/savings', builder: (_, _) => const SavingsScreen()),
