@@ -1,7 +1,7 @@
 # 17. Microsoft 365 Copilot (cách B) và đăng nhập Microsoft Entra ID
 
 Trạng thái: **đã có code, đã kiểm thử với IdP giả lập. Chưa chạy trên tenant Microsoft 365 thật của Vietbank.**
-**Phê duyệt 06/12/2026 (Calvin):** duyệt hướng dùng AI (LLM tự host nội bộ + Microsoft 365 Copilot), mua license M365 Copilot và đầu tư máy chủ GPU. Checklist triển khai cho IT và cấu hình GPU khuyến nghị: Claude Doc "Checklist triển khai AI thật: LLM nội bộ + Microsoft 365 Copilot" (https://claude.ai/artifact/VgnRbZkZuZ2bkfJ3kRuuPp). Vẫn cần ATTT / Pháp chế duyệt luồng dữ liệu trước khi bật cho người dùng.
+**Phê duyệt 06/12/2026 (Calvin, DECISION_LOG D-36):** duyệt hướng dùng AI (LLM tự host nội bộ + Microsoft 365 Copilot), mua license M365 Copilot và đầu tư máy chủ GPU. Checklist triển khai cho IT và cấu hình GPU khuyến nghị: Claude Doc "Checklist triển khai AI thật: LLM nội bộ + Microsoft 365 Copilot" (https://claude.ai/artifact/VgnRbZkZuZ2bkfJ3kRuuPp). Vẫn cần ATTT / Pháp chế duyệt luồng dữ liệu trước khi bật cho người dùng.
 
 Căn cứ: quyết định D-35 (Calvin, 05/12/2026: tạm dùng LLM mã nguồn mở nội bộ và Microsoft Copilot). Ngày 05/12 Calvin giao Claude tự quyết phương án; đã chọn **cách B**: nhân viên hỏi trong Teams / Microsoft 365 Copilot, Copilot đọc dữ liệu ứng dụng qua API plugin chỉ đọc. Adapter Azure OpenAI trong ứng dụng (cách A) giữ làm dự phòng. Lý do chọn và so sánh hai cách: `docs/16-m365-copilot-integration.md` (PR #12).
 
