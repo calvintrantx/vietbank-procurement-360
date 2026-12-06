@@ -175,6 +175,99 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
       ),
     );
 
+    final record = SectionCard(
+      title: context.tr('pr.record'),
+      child: Wrap(
+        spacing: 24,
+        runSpacing: 14,
+        children: [
+          _field(context.tr('pr.code_internal'), Text(p['code'] as String)),
+          _field(context.tr('pr.pr_no'), Text((p['pr_no'] ?? '—') as String, key: const Key('pr-detail-prno'))),
+          _field(
+            context.tr('pr.ttns'),
+            p['ttns_id'] == null
+                ? Text((p['ttns_ref'] ?? '—') as String)
+                : InkWell(
+                    key: const Key('pr-detail-ttns'),
+                    onTap: () => context.go('/ttns?id=${p['ttns_id']}'),
+                    child: Text('${p['ttns_no']} › ${context.tr('ttns.st.${p['ttns_status']}')}',
+                        style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                  ),
+          ),
+          _field(context.tr('pr.budget_code'), Text((p['budget_code'] ?? '—') as String)),
+          _field(context.tr('pr.beneficiary'), Text((p['beneficiary_department_name'] ?? '—') as String)),
+          _field(context.tr('pr.technical_owner'), Text((p['technical_owner_name'] ?? '—') as String)),
+          _field(context.tr('pr.business_owner'), Text((p['business_owner_name'] ?? '—') as String)),
+          _field(context.tr('pr.contact_name'),
+              Text([p['contact_name'], p['contact_phone'], p['contact_email']].where((x) => x != null && '$x'.isNotEmpty).join(' · ').ifEmpty('—'))),
+          if (p['parent_id'] != null) ...[
+            _field(
+              context.tr('pr.parent'),
+              InkWell(
+                onTap: () => context.go('/prs/${p['parent_id']}'),
+                child: Text((p['parent_code'] ?? '—') as String, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+              ),
+            ),
+            _field(context.tr('pr.split_criteria'),
+                Text(p['split_criteria'] == null ? '—' : context.tr('pr.split.${p['split_criteria']}'), key: const Key('pr-detail-split'))),
+            if (p['split_note'] != null) SizedBox(width: 520, child: _field(context.tr('pr.split_note'), Text(p['split_note'] as String))),
+            SizedBox(
+              width: 760,
+              child: Row(
+                children: [
+                  const Icon(Icons.link, size: 16),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(context.tr('pr.inherited_hint'), style: Theme.of(context).textTheme.bodySmall)),
+                ],
+              ),
+            ),
+          ],
+          if (p['children_progress'] != null)
+            _field(context.tr('pr.children_progress'), Text('${p['children_progress']}%', key: const Key('pr-detail-rollup'))),
+        ],
+      ),
+    );
+
+    final lineRows = ((p['lines'] as List?) ?? const []).cast<Map>();
+    final childRows = ((p['children'] as List?) ?? const []).cast<Map>();
+    final linesCard = SectionCard(
+      title: context.tr('pr.lines'),
+      child: lineRows.isEmpty && childRows.isEmpty
+          ? Text(context.tr('common.empty'))
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final l in lineRows)
+                  ListTile(
+                    key: Key('pr-line-${l['line_no']}'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(radius: 12, child: Text('${l['line_no']}', style: const TextStyle(fontSize: 11))),
+                    title: Text('${l['item_name']} · ${l['quantity']} ${l['uom']}'),
+                    subtitle: Text([
+                      for (final k in const ['oem', 'brand', 'model', 'sku'])
+                        if (l[k] != null && '${l[k]}'.isNotEmpty) '${context.tr('line.$k')}: ${l[k]}',
+                      for (final k in const ['license_term', 'warranty_term', 'support_term'])
+                        if (l[k] != null && '${l[k]}'.isNotEmpty) '${context.tr('line.$k')}: ${l[k]}',
+                    ].join(' · ').ifEmpty((l['specification'] ?? '') as String)),
+                  ),
+                if (childRows.isNotEmpty) ...[
+                  const Divider(),
+                  Text(context.tr('pr.children'), style: Theme.of(context).textTheme.titleSmall),
+                  for (final c in childRows)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.subdirectory_arrow_right, size: 18),
+                      title: Text(c['hidden'] == true ? '${c['code']}' : '${c['code']} · ${c['title']}'),
+                      trailing: SizedBox(width: 160, child: ProgressCell((c['progress'] ?? 0) as int, width: 100)),
+                      onTap: c['id'] == null ? null : () => context.go('/prs/${c['id']}'),
+                    ),
+                ],
+              ],
+            ),
+    );
+
     final approvals = SectionCard(
       title: context.tr('pr.approvals'),
       child: Column(
@@ -354,13 +447,17 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(flex: 3, child: Column(children: [info, const SizedBox(height: 12), customFields, intakeSla, const SizedBox(height: 12), docs, const SizedBox(height: 12), tasks])),
+              Expanded(flex: 3, child: Column(children: [info, const SizedBox(height: 12), record, const SizedBox(height: 12), linesCard, const SizedBox(height: 12), customFields, intakeSla, const SizedBox(height: 12), docs, const SizedBox(height: 12), tasks])),
               const SizedBox(width: 12),
               Expanded(flex: 2, child: Column(children: [approvals, const SizedBox(height: 12), history])),
             ],
           )
         else ...[
           info,
+          const SizedBox(height: 12),
+          record,
+          const SizedBox(height: 12),
+          linesCard,
           const SizedBox(height: 12),
           customFields,
           intakeSla,
@@ -444,4 +541,8 @@ class _WorkflowBar extends StatelessWidget {
       ),
     );
   }
+}
+
+extension _IfEmpty on String {
+  String ifEmpty(String fallback) => isEmpty ? fallback : this;
 }

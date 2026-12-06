@@ -23,6 +23,13 @@ class _PrFormScreenState extends State<PrFormScreen> {
   final _desc = TextEditingController();
   final _budget = TextEditingController();
   final _delayReason = TextEditingController();
+  final _prNo = TextEditingController();
+  final _contactName = TextEditingController();
+  final _contactEmail = TextEditingController();
+  final _contactPhone = TextEditingController();
+  final _splitNote = TextEditingController();
+  String? _ttnsId, _beneficiaryId, _techOwnerId, _splitCriteria;
+  List<Map<String, dynamic>> _ttns = [];
   String _type = 'it';
   String _expense = 'OPEX';
   String _priority = 'normal';
@@ -46,7 +53,7 @@ class _PrFormScreenState extends State<PrFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_title, _desc, _budget, _delayReason]) {
+    for (final c in [_title, _desc, _budget, _delayReason, _prNo, _contactName, _contactEmail, _contactPhone, _splitNote]) {
       c.dispose();
     }
     super.dispose();
@@ -58,6 +65,12 @@ class _PrFormScreenState extends State<PrFormScreen> {
       if (state.user!.can('user.read')) {
         final u = await state.api.get('/users') as Map;
         _users = (u['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
+      }
+      try {
+        final t = await state.api.get('/ttns', query: {'linkable': 'true', 'page_size': 500}) as Map;
+        _ttns = (t['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
+      } on ApiException {
+        _ttns = [];
       }
       if (_isEdit) {
         final p = (await state.api.get('/prs/${widget.id}') as Map).cast<String, dynamic>();
@@ -81,6 +94,19 @@ class _PrFormScreenState extends State<PrFormScreen> {
         _received = p['received_date'] == null ? null : DateTime.parse(p['received_date'] as String);
         _progress = p['progress'] as int;
         _confidential = p['is_confidential'] == true;
+        _prNo.text = (p['pr_no'] ?? '') as String;
+        _contactName.text = (p['contact_name'] ?? '') as String;
+        _contactEmail.text = (p['contact_email'] ?? '') as String;
+        _contactPhone.text = (p['contact_phone'] ?? '') as String;
+        _splitNote.text = (p['split_note'] ?? '') as String;
+        _ttnsId = p['ttns_id'] as String?;
+        _beneficiaryId = p['beneficiary_department_id'] as String?;
+        _techOwnerId = p['technical_owner_id'] as String?;
+        _splitCriteria = p['split_criteria'] as String?;
+        // TTNS đã gắn nhưng không còn trong danh sách gắn được (đã đóng): vẫn hiện để không mất giá trị
+        if (_ttnsId != null && !_ttns.any((t) => t['id'] == _ttnsId)) {
+          _ttns.add({'id': _ttnsId, 'ttns_no': p['ttns_no'] ?? p['ttns_ref'] ?? '', 'title': ''});
+        }
       } else {
         _departmentId = state.user!.json['departmentId'] as String?;
         if (state.user!.roles.contains('PURCHASER')) _picId = state.user!.id;
@@ -106,7 +132,18 @@ class _PrFormScreenState extends State<PrFormScreen> {
       'is_confidential': _confidential,
       'pic_id': _picId,
       'backup_pic_id': _backupId,
+      'ttns_id': _ttnsId,
+      'pr_no': _txt(_prNo),
+      'beneficiary_department_id': _beneficiaryId,
+      'technical_owner_id': _techOwnerId,
+      'contact_name': _txt(_contactName),
+      'contact_email': _txt(_contactEmail),
+      'contact_phone': _txt(_contactPhone),
     };
+    if (_isChild) {
+      body['split_criteria'] = _splitCriteria;
+      body['split_note'] = _txt(_splitNote);
+    }
     if (_departmentId != null) body['department_id'] = _departmentId;
     final masked = _orig != null && (_orig!['masked_fields'] as List).contains('budget_amount');
     if (!masked) {
@@ -114,7 +151,7 @@ class _PrFormScreenState extends State<PrFormScreen> {
       body['currency'] = _currency;
     }
     if (_isEdit) {
-      body['progress'] = _progress;
+      if (!_progressFromChildren) body['progress'] = _progress;
       body['delay_reason'] = _delayReason.text.trim().isEmpty ? null : _delayReason.text.trim();
       body['delay_responsibility'] = _delayResp;
       body['version'] = _orig!['version'];
@@ -123,6 +160,12 @@ class _PrFormScreenState extends State<PrFormScreen> {
     }
     return body;
   }
+
+  String? _txt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+  bool get _isChild => _orig?['parent_id'] != null;
+  /// PR chính có PR con hiệu lực: tiến độ do hệ thống tính từ PR con.
+  bool get _progressFromChildren => _orig?['children_progress'] != null;
+  bool _inherited(String field) => _isChild && ((_orig?['inherited_fields'] as List?) ?? const []).contains(field);
 
   bool _same(dynamic a, dynamic b) {
     if (a == null && b == null) return true;
@@ -257,14 +300,14 @@ class _PrFormScreenState extends State<PrFormScreen> {
                     for (final t in (enums['pr_types'] as List? ?? const ['goods', 'services', 'it', 'construction', 'other']))
                       DropdownMenuItem(value: t as String, child: Text(context.label(t))),
                   ],
-                  (v) => setState(() => _type = v!),
+                  _inherited('pr_type') ? null : (v) => setState(() => _type = v!),
                   required: true,
                 ),
                 dd<String>(
                   context.tr('pr.expense'),
                   _expense,
                   const [DropdownMenuItem(value: 'CAPEX', child: Text('CAPEX')), DropdownMenuItem(value: 'OPEX', child: Text('OPEX'))],
-                  (v) => setState(() => _expense = v!),
+                  _inherited('expense_type') ? null : (v) => setState(() => _expense = v!),
                   required: true,
                 ),
                 dd<String>(
@@ -279,12 +322,12 @@ class _PrFormScreenState extends State<PrFormScreen> {
                 dd<String>(context.tr('pr.category'), _categoryId, [
                   for (final c in state.masterList('categories'))
                     DropdownMenuItem(value: c['id'] as String, child: Text(state.localName(c))),
-                ], (v) => setState(() => _categoryId = v)),
+                ], _inherited('category_id') ? null : (v) => setState(() => _categoryId = v)),
                 dd<String?>(context.tr('pr.package_type'), _packageType, [
                   DropdownMenuItem<String?>(value: null, child: Text(context.tr('pr.package_none'))),
                   for (final c in state.masterList('package_types'))
                     DropdownMenuItem<String?>(value: c['code'] as String, child: Text(state.localName(c), overflow: TextOverflow.ellipsis)),
-                ], (v) => setState(() => _packageType = v)),
+                ], _inherited('package_type') ? null : (v) => setState(() => _packageType = v)),
                 dd<String>(
                   context.tr('pr.department'),
                   _departmentId,
@@ -295,7 +338,7 @@ class _PrFormScreenState extends State<PrFormScreen> {
                         child: Text(state.localName(d), overflow: TextOverflow.ellipsis),
                       ),
                   ],
-                  (v) => setState(() => _departmentId = v),
+                  _inherited('department_id') ? null : (v) => setState(() => _departmentId = v),
                   required: true,
                 ),
                 dd<String?>(context.tr('pr.project'), _projectId, [
@@ -305,7 +348,7 @@ class _PrFormScreenState extends State<PrFormScreen> {
                       value: p['id'] as String,
                       child: Text('${p['code']} · ${p['name']}', overflow: TextOverflow.ellipsis),
                     ),
-                ], (v) => setState(() => _projectId = v)),
+                ], _inherited('project_id') ? null : (v) => setState(() => _projectId = v)),
                 if (!masked) ...[
                   SizedBox(
                     width: 300,
@@ -348,9 +391,95 @@ class _PrFormScreenState extends State<PrFormScreen> {
                     contentPadding: EdgeInsets.zero,
                     value: _confidential,
                     title: Text(context.tr('pr.confidential')),
-                    onChanged: canAssign || !_isEdit ? (v) => setState(() => _confidential = v) : null,
+                    onChanged: !_inherited('is_confidential') && (canAssign || !_isEdit) ? (v) => setState(() => _confidential = v) : null,
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            title: context.tr('pr.record'),
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                if (_isChild)
+                  SizedBox(
+                    width: 932,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.link, size: 18),
+                        const SizedBox(width: 6),
+                        Expanded(child: Text(context.tr('pr.inherited_hint'), key: const Key('pr-inherited-hint'))),
+                      ],
+                    ),
+                  ),
+                SizedBox(
+                  width: 300,
+                  child: DropdownButtonFormField<String?>(
+                    key: const Key('pr-ttns'),
+                    initialValue: _ttnsId,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: context.tr('pr.ttns'), helperText: _inherited('ttns_id') ? context.tr('pr.inherited') : null),
+                    items: [
+                      const DropdownMenuItem<String?>(value: null, child: Text('—')),
+                      for (final t in _ttns)
+                        DropdownMenuItem<String?>(
+                          value: t['id'] as String,
+                          child: Text('${t['ttns_no']}${(t['title'] ?? '') == '' ? '' : ' · ${t['title']}'}', overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: _inherited('ttns_id') ? null : (v) => setState(() => _ttnsId = v),
+                  ),
+                ),
+                SizedBox(
+                  width: 300,
+                  child: TextFormField(
+                    key: const Key('pr-no'),
+                    controller: _prNo,
+                    maxLength: 80,
+                    decoration: InputDecoration(labelText: context.tr('pr.pr_no'), helperText: context.tr('pr.pr_no_hint')),
+                  ),
+                ),
+                dd<String?>(context.tr('pr.beneficiary'), _beneficiaryId, [
+                  const DropdownMenuItem<String?>(value: null, child: Text('—')),
+                  for (final d in state.masterList('departments'))
+                    DropdownMenuItem<String?>(value: d['id'] as String, child: Text(state.localName(d), overflow: TextOverflow.ellipsis)),
+                ], _inherited('beneficiary_department_id') ? null : (v) => setState(() => _beneficiaryId = v)),
+                userPicker(context.tr('pr.technical_owner'), _techOwnerId, (v) => setState(() => _techOwnerId = v),
+                    enabled: !_inherited('technical_owner_id')),
+                SizedBox(
+                  width: 300,
+                  child: TextFormField(controller: _contactName, maxLength: 150, decoration: InputDecoration(labelText: context.tr('pr.contact_name'))),
+                ),
+                SizedBox(
+                  width: 300,
+                  child: TextFormField(
+                    controller: _contactEmail,
+                    maxLength: 200,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(labelText: context.tr('pr.contact_email')),
+                    validator: (v) {
+                      final s = (v ?? '').trim();
+                      return s.isEmpty || RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s) ? null : context.tr('pr.bad_email');
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 300,
+                  child: TextFormField(controller: _contactPhone, maxLength: 40, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: context.tr('pr.contact_phone'))),
+                ),
+                if (_isChild) ...[
+                  dd<String?>(context.tr('pr.split_criteria'), _splitCriteria, [
+                    for (final c in const ['LINE', 'CATEGORY', 'VENDOR', 'DELIVERY', 'DEPARTMENT', 'PACKAGE_TYPE', 'OTHER'])
+                      DropdownMenuItem<String?>(value: c, child: Text(context.tr('pr.split.$c'))),
+                  ], (v) => setState(() => _splitCriteria = v)),
+                  SizedBox(
+                    width: 616,
+                    child: TextFormField(controller: _splitNote, maxLength: 500, decoration: InputDecoration(labelText: context.tr('pr.split_note'))),
+                  ),
+                ],
               ],
             ),
           ),
@@ -374,13 +503,14 @@ class _PrFormScreenState extends State<PrFormScreen> {
                             max: 100,
                             divisions: 20,
                             label: '$_progress%',
-                            onChanged: (v) => setState(() => _progress = v.round()),
+                            onChanged: _progressFromChildren ? null : (v) => setState(() => _progress = v.round()),
                           ),
                         ),
                         Text('$_progress%'),
                       ],
                     ),
                   ),
+                  if (_progressFromChildren) Text(context.tr('pr.progress_from_children'), key: const Key('pr-progress-auto')),
                   dd<String?>(context.tr('pr.delay_resp'), _delayResp, [
                     const DropdownMenuItem<String?>(value: null, child: Text('—')),
                     for (final r in const ['procurement', 'requestor', 'bda', 'it', 'finance', 'approval', 'vendor', 'other'])

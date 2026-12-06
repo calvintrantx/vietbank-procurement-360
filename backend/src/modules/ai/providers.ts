@@ -104,6 +104,21 @@ export function buildOpenAiBody(cfg: ProviderConfig, req: ChatRequest, useComple
   };
 }
 
+/**
+ * Mô hình mở có suy luận (Qwen3, DeepSeek-R1, QwQ...) chạy qua Ollama / vLLM có thể trả phần suy nghĩ nội bộ
+ * trong `<think>...</think>` ngay trong content, hoặc trong trường riêng `reasoning_content` / `reasoning`.
+ * Phần này không phải câu trả lời, có thể chứa dữ liệu thô từ tool, nên luôn bỏ đi và không hiển thị cho người dùng.
+ */
+export function stripReasoning(text: string): string {
+  let out = text.replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, '');
+  // Khối mở nhưng không đóng (bị cắt do max_tokens): bỏ từ thẻ mở đến hết.
+  out = out.replace(/<(think|thinking|reasoning)>[\s\S]*$/i, '');
+  // Một số template chỉ in thẻ đóng (thẻ mở nằm trong prompt): bỏ mọi thứ trước thẻ đóng.
+  const close = out.search(/<\/(think|thinking|reasoning)>/i);
+  if (close >= 0) out = out.slice(out.indexOf('>', close) + 1);
+  return out.trim();
+}
+
 export function parseOpenAi(data: any): ChatResult {
   const choice = data?.choices?.[0];
   if (!choice?.message) throw new ProviderError('PROVIDER_BAD_RESPONSE', 'Missing choices[0].message');
@@ -113,7 +128,7 @@ export function parseOpenAi(data: any): ChatResult {
   }));
   const u = data.usage;
   return {
-    text: typeof msg.content === 'string' ? msg.content : '',
+    text: typeof msg.content === 'string' ? stripReasoning(msg.content) : '',
     toolCalls,
     usage: u ? { input: Number(u.prompt_tokens ?? 0), output: Number(u.completion_tokens ?? 0) } : null,
     finish: String(choice.finish_reason ?? ''),
