@@ -8,7 +8,8 @@ on:
   push:
     tags: ['v*']
 env:
-  API_BASE_URL: ${{ inputs.api_base_url || vars.API_BASE_URL }}
+  # Build theo tag (khong co input): mac dinh may chu LAN thu nghiem. Ban chinh thuc: dat bien repo API_BASE_URL.
+  API_BASE_URL: ${{ inputs.api_base_url || vars.API_BASE_URL || 'http://192.168.2.243:8080/api/v1' }}
   APP_VERSION: ${{ inputs.version || '0.2.0' }}
 jobs:
   windows:
