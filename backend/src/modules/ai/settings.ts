@@ -19,6 +19,7 @@ export const FEATURES = {
   DOCUMENT_ANALYSIS: { phase: 3, implemented: false, vi: 'Phân tích tài liệu đính kèm theo quyền', en: 'Permission-aware document analysis' },
   MANAGEMENT_COPILOT: { phase: 3, implemented: false, vi: 'Copilot quản lý (tiến độ, workload, KPI/SLA)', en: 'Management copilot (progress, workload, KPI/SLA)' },
   DRAFT_ACTIONS: { phase: 4, implemented: true, vi: 'Level 2: AI đề xuất bản nháp (PR nháp); chỉ tạo khi người dùng bấm Xác nhận', en: 'Level 2: AI proposes drafts (draft PR); created only when the user confirms' },
+  M365_COPILOT: { phase: 4, implemented: true, vi: 'Microsoft 365 Copilot / Teams: tra cứu chỉ đọc PR, công việc của tôi, Knowledge Base qua API plugin (SSO Entra, theo quyền người dùng; không trả số tiền, không trả hồ sơ mật)', en: 'Microsoft 365 Copilot / Teams: read-only lookup of PRs, my tasks and the knowledge base via the API plugin (Entra SSO, per-user permissions; no amounts, no confidential records)' },
   CONFIRMED_ACTIONS: { phase: 4, implemented: true, vi: 'Level 3: AI đề xuất thao tác (tạo công việc cho chính mình, bình luận công việc); chỉ chạy khi người dùng bấm Xác nhận', en: 'Level 3: AI proposes actions (create a task for yourself, comment on a task); run only when the user confirms' },
 } as const;
 export type Feature = keyof typeof FEATURES;

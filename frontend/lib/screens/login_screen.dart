@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
 import '../core/app_state.dart';
+import '../core/browser_nav.dart';
 import '../core/config.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
@@ -24,6 +26,37 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _needOtp = false;
   bool _obscure = true;
   String? _error;
+  bool _ssoEnabled = false;
+
+  /// Mã lỗi SSO backend trả về qua #/login?sso_error=... (xem backend/src/modules/sso/routes.ts).
+  static const ssoErrors = {
+    'SSO_INVALID_STATE', 'SSO_CANCELLED', 'SSO_TOKEN_INVALID', 'SSO_IDP_UNAVAILABLE', 'SSO_NO_ACCOUNT',
+    'SSO_ACCOUNT_LOCKED', 'SSO_ACCOUNT_INACTIVE', 'SSO_NOT_ALLOWED_FOR_ROLE', 'SSO_ACCOUNT_LINKED_ELSEWHERE',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    if (kIsWeb) {
+      final code = Uri.tryParse(Uri.base.fragment)?.queryParameters['sso_error'];
+      if (code != null) _error = 'sso.err.${ssoErrors.contains(code) ? code : 'GENERIC'}';
+      _loadSsoConfig();
+    }
+  }
+
+  Future<void> _loadSsoConfig() async {
+    try {
+      final cfg = await context.read<AppState>().api.get('/auth/sso/config') as Map;
+      if (mounted) setState(() => _ssoEnabled = cfg['enabled'] == true);
+    } catch (_) {
+      // Không lấy được cấu hình SSO: chỉ hiển thị đăng nhập bằng tài khoản ứng dụng.
+    }
+  }
+
+  void _ssoLogin() {
+    setState(() => _busy = true);
+    if (!openInSameTab('${AppConfig.apiBaseUrl}/auth/sso/entra/start')) setState(() => _busy = false);
+  }
 
   @override
   void dispose() {
@@ -163,7 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
                   child: Text(
-                    _error!,
+                    _error!.startsWith('sso.err.') ? context.tr(_error!) : _error!,
                     key: const Key('login-error'),
                     style: TextStyle(color: Colors.red.shade700),
                   ),
@@ -178,6 +211,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : Text(context.tr('login.submit')),
               ),
+              if (_ssoEnabled) ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  const Expanded(child: Divider()),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(context.tr('login.or'), style: const TextStyle(fontSize: 12))),
+                  const Expanded(child: Divider()),
+                ]),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  key: const Key('login-sso-microsoft'),
+                  onPressed: _busy ? null : _ssoLogin,
+                  icon: const Icon(Icons.business_outlined),
+                  label: Text(context.tr('login.sso_microsoft')),
+                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                ),
+              ],
               if (AppConfig.demoMode) ...[
                 const SizedBox(height: 18),
                 ExpansionTile(

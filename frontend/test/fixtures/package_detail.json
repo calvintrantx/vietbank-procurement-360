@@ -1,0 +1,344 @@
+{
+ "id": "c00d1752-49bd-4475-9ba2-9e9a7ea280da",
+ "code": "PKG-2026-0001",
+ "name": "Nâng cấp hạ tầng trung tâm dữ liệu",
+ "package_type": null,
+ "package_type_name": null,
+ "nature": "PROJECT",
+ "fiscal_year": 2026,
+ "project_id": null,
+ "project_code": null,
+ "project_name": null,
+ "project_board": "Ban Dự án Data Center",
+ "project_owner_id": null,
+ "project_owner_name": null,
+ "budget_owner_department_id": null,
+ "budget_owner_department_code": null,
+ "budget_owner_department_name": null,
+ "requesting_department_id": "f3930985-b223-4fd5-9cfb-831dbc52f69a",
+ "requesting_department_code": "IT",
+ "requesting_department_name": "Khối Công nghệ Thông tin",
+ "participating_department_ids": [],
+ "beneficiary_department_ids": [],
+ "category_id": null,
+ "category_code": null,
+ "category_name": null,
+ "purchase_type": null,
+ "expense_type": null,
+ "in_plan": true,
+ "scope": null,
+ "contingency_vnd": "200000000",
+ "procurement_manager_id": "dad44d57-ffdd-452c-a3e0-58d6f16e35e0",
+ "procurement_manager_name": "Trần Thị Bình",
+ "pic_id": "ce826cc6-56f6-4f59-a896-e6ed4fa7aa29",
+ "pic_name": "Hoàng Văn Em",
+ "purchaser_ids": [
+  "9fa41f7d-cf05-4ba1-8093-b538ed672118"
+ ],
+ "planned_start_date": "2026-03-01",
+ "actual_start_date": null,
+ "planned_completion_date": "2026-11-30",
+ "actual_completion_date": null,
+ "required_golive_date": "2027-01-15",
+ "progress_pct": 45,
+ "sla_days": null,
+ "risk_level": "HIGH",
+ "status": "IN_PROGRESS",
+ "remarks": null,
+ "is_delayed": true,
+ "created_by": "dad44d57-ffdd-452c-a3e0-58d6f16e35e0",
+ "created_by_name": "Trần Thị Bình",
+ "version": 4,
+ "created_at": "2026-12-05T16:30:05.578Z",
+ "updated_at": "2026-12-05T16:30:05.703Z",
+ "can_view_financial": true,
+ "financials": {
+  "approved_budget_vnd": "10000000000",
+  "contingency_vnd": "200000000",
+  "allocated_vnd": "10800000000",
+  "in_approval_vnd": "0",
+  "committed_vnd": "7470000000",
+  "ordered_vnd": "2070000000",
+  "paid_vnd": "621000000",
+  "remaining_vnd": "2530000000",
+  "unallocated_vnd": "-800000000",
+  "plan_count": 1,
+  "pr_count": 2,
+  "pr_counted": 2
+ },
+ "plan_count": 1,
+ "pr_count": 2,
+ "purchasers": [
+  {
+   "id": "9fa41f7d-cf05-4ba1-8093-b538ed672118",
+   "full_name": "Đỗ Thị Hoa"
+  }
+ ],
+ "participating_departments": [],
+ "beneficiary_departments": [],
+ "can_manage": true,
+ "plans": {
+  "items": [
+   {
+    "id": "8ee4f219-00eb-42d1-9f42-cce769269456",
+    "code": "PL-2026-0001",
+    "name": "Hạ tầng máy chủ & lưu trữ Core Banking",
+    "fiscal_year": 2026,
+    "status": "APPROVED",
+    "expense_type": "CAPEX",
+    "approved_amount_vnd": "10000000000",
+    "planned_completion_date": "2026-07-28",
+    "budget_code": null,
+    "department_code": "IT"
+   }
+  ],
+  "hidden": 0
+ },
+ "prs": {
+  "items": [
+   {
+    "id": "8e45fee6-982d-4114-8c17-ccfb89082d7c",
+    "code": "PR-2026-0001",
+    "pr_no": null,
+    "ttns_no": null,
+    "title": "Mua sắm máy chủ nâng cấp Core Banking",
+    "parent_id": null,
+    "parent_code": null,
+    "status": "CONTRACTING",
+    "split_criteria": null,
+    "department_code": "IT",
+    "pic_name": "Hoàng Văn Em",
+    "ttns_approved_date": null,
+    "received_date": "2026-09-18",
+    "accepted_date": "2026-09-21",
+    "assigned_at": null,
+    "budget_amount_vnd": "8500000000",
+    "progress": 65,
+    "linked": true,
+    "counted": true,
+    "via_pr_id": null
+   },
+   {
+    "id": "f0417c9b-fecb-417d-8cd9-d9fc1f8d7dcf",
+    "code": "PR-2026-0031",
+    "pr_no": null,
+    "ttns_no": null,
+    "title": "PR con: Thiết bị lưu trữ SAN cho Core Banking",
+    "parent_id": "8e45fee6-982d-4114-8c17-ccfb89082d7c",
+    "parent_code": "PR-2026-0001",
+    "status": "RFQ",
+    "split_criteria": null,
+    "department_code": "IT",
+    "pic_name": "Đỗ Thị Hoa",
+    "ttns_approved_date": null,
+    "received_date": "2026-11-25",
+    "accepted_date": "2026-11-26",
+    "assigned_at": null,
+    "budget_amount_vnd": "2500000000",
+    "progress": 15,
+    "linked": false,
+    "counted": false,
+    "via_pr_id": "8e45fee6-982d-4114-8c17-ccfb89082d7c"
+   },
+   {
+    "id": "143b79fb-fd19-47a5-b646-751a86536af3",
+    "code": "PR-2026-0007",
+    "pr_no": null,
+    "ttns_no": null,
+    "title": "Dịch vụ bảo trì hệ thống ATM",
+    "parent_id": null,
+    "parent_code": null,
+    "status": "PAYMENT",
+    "split_criteria": null,
+    "department_code": "OPS",
+    "pic_name": "Hoàng Văn Em",
+    "ttns_approved_date": null,
+    "received_date": "2026-11-03",
+    "accepted_date": "2026-11-05",
+    "assigned_at": null,
+    "budget_amount_vnd": "2300000000",
+    "progress": 95,
+    "linked": true,
+    "counted": true,
+    "via_pr_id": null
+   }
+  ],
+  "hidden": 0
+ },
+ "lines": [
+  {
+   "id": "d298c361-4b24-494e-a338-552f1edea414",
+   "pr_id": "8e45fee6-982d-4114-8c17-ccfb89082d7c",
+   "pr_code": "PR-2026-0001",
+   "line_no": 1,
+   "item_name": "Máy chủ Core Banking 2 CPU / 1TB RAM",
+   "uom": "cái/gói",
+   "quantity": "4.000",
+   "est_unit_price": "1500000000.00",
+   "est_amount_vnd": "6000000000",
+   "brand": null,
+   "model": null,
+   "sku": null
+  },
+  {
+   "id": "cc6579a2-a5a9-4c6b-a3b1-620dc8e1fd41",
+   "pr_id": "8e45fee6-982d-4114-8c17-ccfb89082d7c",
+   "pr_code": "PR-2026-0001",
+   "line_no": 2,
+   "item_name": "Thiết bị lưu trữ SAN All-Flash",
+   "uom": "cái/gói",
+   "quantity": "2.000",
+   "est_unit_price": "1250000000.00",
+   "est_amount_vnd": "2500000000",
+   "brand": null,
+   "model": null,
+   "sku": null
+  },
+  {
+   "id": "654c74b4-0694-411d-899a-e7ea651363bd",
+   "pr_id": "143b79fb-fd19-47a5-b646-751a86536af3",
+   "pr_code": "PR-2026-0007",
+   "line_no": 1,
+   "item_name": "Bảo trì ATM (máy/năm)",
+   "uom": "cái/gói",
+   "quantity": "230.000",
+   "est_unit_price": "10000000.00",
+   "est_amount_vnd": "2300000000",
+   "brand": null,
+   "model": null,
+   "sku": null
+  },
+  {
+   "id": "cfaae9d9-ab45-4113-bdac-dc951f5573d8",
+   "pr_id": "f0417c9b-fecb-417d-8cd9-d9fc1f8d7dcf",
+   "pr_code": "PR-2026-0031",
+   "line_no": 1,
+   "item_name": "Thiết bị lưu trữ SAN All-Flash",
+   "uom": "cái/gói",
+   "quantity": "2.000",
+   "est_unit_price": "1250000000.00",
+   "est_amount_vnd": "2500000000",
+   "brand": null,
+   "model": null,
+   "sku": null
+  }
+ ],
+ "rfx": [],
+ "ttms": {
+  "items": [
+   {
+    "id": "d48ce36c-624f-4ad5-8a24-e509faacd123",
+    "code": "TTMS-2026-0001",
+    "title": "Tờ trình mua sắm cho PR-2026-0001",
+    "status": "APPROVED",
+    "submitted_at": "2026-11-15T11:01:13.755Z",
+    "approved_at": "2026-11-25T11:01:13.755Z",
+    "total_vnd": "5400000000",
+    "package_vnd": "5400000000"
+   },
+   {
+    "id": "ef86408d-8d1c-484f-9179-1d225202c5ac",
+    "code": "TTMS-2026-0004",
+    "title": "Tờ trình mua sắm cho PR-2026-0007",
+    "status": "APPROVED",
+    "submitted_at": "2026-11-15T11:01:13.755Z",
+    "approved_at": "2026-11-25T11:01:13.755Z",
+    "total_vnd": "2070000000",
+    "package_vnd": "2070000000"
+   }
+  ],
+  "hidden": 0
+ },
+ "contracts": {
+  "items": [
+   {
+    "id": "fdcdf596-0592-49b8-bf5c-b20754d0b85c",
+    "code": "HD-2026-0003",
+    "contract_no": "003/2026/HĐMB-VB",
+    "title": "Hợp đồng cho PR-2026-0007",
+    "doc_type": "CONTRACT",
+    "status": "ACTIVE",
+    "signed_date": "2026-10-06",
+    "effective_date": "2026-10-06",
+    "expiry_date": "2027-01-19",
+    "vendor_id": "fb6415fd-20db-4c01-aa8d-ab49dfe51a4b",
+    "vendor_name": "Công ty CP Dịch vụ Kỹ thuật Ngân hàng (giả lập)",
+    "total_vnd": "2070000000",
+    "package_vnd": "2070000000"
+   }
+  ],
+  "hidden": 0
+ },
+ "payments": [
+  {
+   "id": "642c7724-856e-445b-87df-2a259625ffb9",
+   "code": "PAY-2026-0007",
+   "contract_id": "fdcdf596-0592-49b8-bf5c-b20754d0b85c",
+   "contract_code": "HD-2026-0003",
+   "seq": 1,
+   "description": "Tạm ứng 30% sau khi ký hợp đồng",
+   "planned_date": "2026-10-21",
+   "planned_total_vnd": "621000000",
+   "is_cancelled": false,
+   "paid_vnd": "621000000"
+  },
+  {
+   "id": "264b98e8-7b41-40cb-af01-2f1ea7a7a00c",
+   "code": "PAY-2026-0008",
+   "contract_id": "fdcdf596-0592-49b8-bf5c-b20754d0b85c",
+   "contract_code": "HD-2026-0003",
+   "seq": 2,
+   "description": "Thanh toán 60% sau giao hàng & nghiệm thu",
+   "planned_date": "2026-12-05",
+   "planned_total_vnd": "1242000000",
+   "is_cancelled": false,
+   "paid_vnd": "0"
+  },
+  {
+   "id": "5eae9084-2275-4da6-a208-24bdd56056dc",
+   "code": "PAY-2026-0009",
+   "contract_id": "fdcdf596-0592-49b8-bf5c-b20754d0b85c",
+   "contract_code": "HD-2026-0003",
+   "seq": 3,
+   "description": "Thanh toán 10% còn lại sau bảo hành",
+   "planned_date": "2027-10-06",
+   "planned_total_vnd": "207000000",
+   "is_cancelled": false,
+   "paid_vnd": "0"
+  }
+ ],
+ "vendors": [
+  {
+   "id": "fb6415fd-20db-4c01-aa8d-ab49dfe51a4b",
+   "name": "Công ty CP Dịch vụ Kỹ thuật Ngân hàng (giả lập)",
+   "source": "CONTRACT"
+  },
+  {
+   "id": "bf13bc73-58f9-4af6-a4fe-cf456f2ea370",
+   "name": "Công ty CP Phân phối Thiết bị CNTT Phương Nam (giả lập)",
+   "source": "TTMS"
+  }
+ ],
+ "history": [
+  {
+   "occurred_at": "2026-12-05T16:30:05.714Z",
+   "actor_username": "manager",
+   "action": "package.pr_linked"
+  },
+  {
+   "occurred_at": "2026-12-05T16:30:05.668Z",
+   "actor_username": "manager",
+   "action": "package.pr_linked"
+  },
+  {
+   "occurred_at": "2026-12-05T16:30:05.627Z",
+   "actor_username": "manager",
+   "action": "package.plan_linked"
+  },
+  {
+   "occurred_at": "2026-12-05T16:30:05.588Z",
+   "actor_username": "manager",
+   "action": "package.created"
+  }
+ ]
+}

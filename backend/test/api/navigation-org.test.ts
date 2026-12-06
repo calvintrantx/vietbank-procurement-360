@@ -27,8 +27,8 @@ describe('Navigation (REQ-MN-002)', () => {
     const mgr = await ctx.api('manager', 'GET', N);
     expect(mgr.status).toBe(200);
     const codes = mgr.body.items.map((x: any) => x.code);
-    // M06 is PLANNED (procurement package entity not built yet), so it is not shown to end users.
-    expect(codes.slice(0, 7)).toEqual(['M01_OVERVIEW', 'M02_BUDGET', 'M03_PR', 'M04_RFX', 'M05_TTMS', 'M07_CONTRACT', 'M08_VENDOR']);
+    // M06 (Gói mua sắm) mở từ Phase MN-5a (migration 058): đủ 8 menu bắt buộc theo đúng thứ tự.
+    expect(codes.slice(0, 8)).toEqual(['M01_OVERVIEW', 'M02_BUDGET', 'M03_PR', 'M04_RFX', 'M05_TTMS', 'M06_PACKAGE', 'M07_CONTRACT', 'M08_VENDOR']);
     const cfg = await ctx.api('admin', 'GET', `${N}/config`);
     const planned = new Set(cfg.body.items.filter((x: any) => x.availability === 'PLANNED').map((x: any) => x.code));
     const all = mgr.body.items.flatMap((x: any) => [x.code, ...x.children.map((c: any) => c.code)]);
@@ -141,7 +141,7 @@ describe('Navigation (REQ-MN-002)', () => {
   it('every available menu route is a known application route', async () => {
     // Keep in sync with GoRouter in frontend/lib/main.dart.
     const known = ['/dashboard', '/analytics', '/analytics/reports', '/plans', '/org-structure', '/prs', '/rfqs', '/ttms', '/packages', '/contracts',
-      '/vendors', '/tasks', '/assignments', '/kpi', '/notifications', '/users', '/admin/menus', '/security', '/about', '/ai-admin', '/budgets', '/plan-import', '/studio'];
+      '/vendors', '/tasks', '/assignments', '/kpi', '/notifications', '/users', '/admin/menus', '/security', '/about', '/ai-admin', '/budgets', '/plan-import', '/studio', '/ttns', '/savings', '/benchmark', '/procurement-packages', '/package-overview', '/contracts/renewals', '/cash-flow'];
     const cfg = await ctx.api('admin', 'GET', `${N}/config`);
     const bad = cfg.body.items.filter((x: any) => x.availability === 'AVAILABLE' && x.route && !known.includes(x.route.split('?')[0]));
     expect(bad.map((x: any) => `${x.code} ${x.route}`)).toEqual([]);

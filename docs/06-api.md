@@ -92,6 +92,42 @@ Phạm vi theo quyền xem PR của hồ sơ gốc (ngoài phạm vi: 404). Mọ
 | GET | `/:id/ttms-draft` | `rfq.read` | Dữ liệu điền sẵn cho `POST /ttms` (dòng PR hoặc `pr_id` + giá NCC đã chọn) |
 | POST | `/:id/cancel` | `rfq.manage` | Huỷ (cần lý do; không huỷ khi đã chọn NCC) |
 
+**Phase MN-4a** (RFI, RFx độc lập, phiên bản báo giá, đánh giá, Savings). Phạm vi: RFx gắn PR theo quyền xem PR; RFx độc lập theo `rfq.read` (own = người tạo, team = người tạo cùng tổ, department = đơn vị của RFx, all); người tạo luôn thấy; RFx mật chỉ người tạo / `rfq.read` all / `pr.read_confidential` all.
+
+| Method | Đường dẫn | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/?kind&standalone&q` | `rfq.read` | Lọc thêm loại RFI / RFQ / RFP, RFx độc lập, tìm theo mã / tiêu đề |
+| POST | `/` | `rfq.manage` | `pr_id` tuỳ chọn; không có PR thì cần `items` (`422 ITEMS_REQUIRED`), `department_id` mặc định đơn vị người lập (đơn vị khác: `403 DEPARTMENT_OUT_OF_SCOPE` trừ `rfq.manage` all). Thêm `kind` RFI, `clarification_deadline` (`422 CLARIFICATION_AFTER_DUE`), `evaluation_method`, `technical_weight` + `commercial_weight` (`422 WEIGHTS_SUM`, `WEIGHTS_REQUIRED`; RFI không có trọng số: `422 RFI_NO_EVALUATION`), `is_confidential`, `category_id`; hạng mục thêm `specification`, `oem`, `brand`, `model`, `sku`, `compliance_requirement` |
+| PATCH | `/:id` | `rfq.manage` | Bắt buộc `version` (`409 VERSION_CONFLICT`); chỉ khi Nháp (`409 RFQ_NOT_DRAFT`): tiêu đề, mô tả, hạn, ngành hàng, phương pháp / trọng số, độ mật |
+| POST | `/:id/link-pr` | `rfq.manage` | `{pr_id, version}`; một lần (`409 RFQ_ALREADY_LINKED`), PR phải xem được và còn mở |
+| POST | `/:id/quotes` | `rfq.manage` | Thêm `other_costs`, `other_costs_note`, `quote_ref`, `quote_date`; báo giá đầu tiên là phiên bản 1 INITIAL |
+| POST | `/:id/quotes/:quoteId/revisions` | `rfq.manage` | `{kind: REVISED (khi ISSUED) / NEGOTIATED (khi CLOSED, không cho RFI), lines, ...}`; chỉ phiên bản hiện hành (`409 QUOTE_NOT_CURRENT`); phiên bản cũ giữ nguyên |
+| GET | `/:id/quotes/history` | `rfq.read` | Mọi phiên bản báo giá |
+| PUT | `/:id/evaluations/:vendorId` | `rfq.manage` | `{technical_score 0–100, note?}`; chỉ phương pháp WEIGHTED, khi ISSUED / CLOSED, NCC phải có báo giá |
+| GET | `/:id/comparison` | `rfq.read` | Chỉ phiên bản hiện hành; thêm `recommended_vendor_id` và `evaluation` {method, weights, complete, rows: tco, commercial_score, technical_score, weighted_score, rank} |
+| POST | `/:id/award` | `rfq.award` | `422 RFI_NO_AWARD`; WEIGHTED chưa chấm đủ `422 EVALUATION_INCOMPLETE`; lý do bắt buộc khi không chọn NCC được đề xuất hoặc dưới 3 báo giá |
+| POST | `/:id/close` | `rfq.manage` | RFI đóng được khi chưa có báo giá |
+| GET | `/:id/ttms-draft` | `rfq.read` | RFx độc lập phải liên kết PR trước (`409 RFQ_NO_PR`) |
+| GET | `/:id/savings` | `rfq.read` | Chỉ khi AWARDED: initial_quote, final_price, average_initial_quote, negotiated_savings (+%), cost_avoidance (+%), budget_variance (VND, không phải tiết giảm) |
+| GET | `/savings?from&to&kind` | `rfq.read` | RFx đã chọn NCC trong phạm vi + tổng theo tiền tệ |
+| GET | `/financial-dictionary` | `rfq.read` | Financial Calculation Dictionary (định nghĩa, công thức, nguồn, đơn vị) |
+
+**Phase MN-4b** (NCC theo ngành hàng, chính sách chi phí tránh được, báo giá Excel, mẫu văn bản, Price Benchmark).
+
+| Method | Đường dẫn | Quyền | Mô tả |
+|---|---|---|---|
+| POST | `/` , PATCH `/:id` | `rfq.manage` | Thêm `benchmark_amount` (> 0), `benchmark_source` (nội bộ, không gửi NCC). `vendor_ids` không đủ điều kiện ngành hàng: `422 VENDOR_NOT_ELIGIBLE` |
+| POST | `/:id/invitations` | `rfq.manage` | Thêm `exception_reason`: bắt buộc (≥ 10 ký tự) khi NCC chưa được duyệt ngành hàng của RFx hoặc ngành cha (`422 VENDOR_NOT_ELIGIBLE`); lời mời được đánh dấu `is_exception`, audit `rfq.vendor_invited_exception`. RFx không có ngành hàng: không kiểm tra |
+| GET | `/:id/quote-template?lang` | `rfq.manage` | File .xlsx mẫu báo giá (mã mẫu + mã RFx, hạng mục); không có ngân sách / benchmark / giá NCC khác. RFI: `422 RFI_NO_QUOTE` |
+| POST | `/:id/quotes/import` | `rfq.manage` | multipart `file` (.xlsx, quét mã độc, tối đa 10 MB), `dry_run=true` (chỉ xem trước), `revision_kind` (REVISED / NEGOTIATED, tuỳ chọn). Lỗi theo ô: `422 QUOTE_FILE_INVALID` `details.issues[{cell, code, message}]`; `409 FILE_ALREADY_IMPORTED`; ghi qua cùng luật với nhập tay (INITIAL khi ISSUED; REVISED / NEGOTIATED theo trạng thái) |
+| GET | `/document-templates?scope` | `rfq.read` (RFX_INVITATION) / `ttms.read` (TTMS) | Mẫu văn bản đang hiệu lực |
+| GET | `/:id/invitation-document?vendor_id&template_code` | `rfq.manage` | PDF thư mời cho NCC đã mời (`422 VENDOR_NOT_INVITED`); mẫu sai phạm vi / không có: 404; audit `rfq.invitation_document_generated` |
+| GET | `/benchmark?q` hoặc `?sku` | `rfq.read` | Đơn giá trúng thầu lịch sử trong phạm vi RFx (tối đa 200 dòng) + thống kê theo tiền tệ / ĐVT; `q` ≥ 2 ký tự, ký tự `%` `_` được coi là chữ |
+| GET | `/:id/benchmark` | `rfq.read` | Theo hạng mục RFx: số lần trúng, min / bình quân / max / gần nhất (khớp SKU hoặc mô tả, cùng tiền tệ và ĐVT, loại trừ chính RFx), `estimated_total` khi đủ dữ liệu |
+| GET | `/:id/savings`, `/savings`, `/financial-dictionary` | `rfq.read` | Thêm `cost_avoidance_basis`, `cost_avoidance_basis_used`, `cost_avoidance_baseline`, `cost_avoidance_finance_confirmed`; `cost_avoidance_policy` (mốc, nguồn `DEFAULT` hoặc `MÃ vN`) |
+
+Ngoài `/rfqs`: `PUT /vendors/:id/categories/:categoryId` (`vendor.manage`; `{status APPROVED|SUSPENDED, valid_until?, note?}`; tạm ngưng cần `note`; NCC phải ACTIVE), `GET /vendors/:id` trả thêm `categories[]` (`is_effective`), `GET /ttms/:id/document?template_code` (`ttms.read`, PDF theo mẫu TTMS, audit `ttms.document_generated`). Administration Studio nhận thêm kind `FINANCE_POLICY` (một chính sách / loại: `409 POLICY_EXISTS`) và `DOCUMENT_TEMPLATE`.
+
 ### PR `/api/v1/prs`
 | Method | Đường dẫn | Quyền | Mô tả |
 |---|---|---|---|
@@ -198,6 +234,49 @@ Số tiền ngân sách gốc là chuỗi số nguyên VND. Khả dụng = ngân
 | DELETE | `/plans/:id/lines/:lineId?version=` | `plan.update` | Xoá mềm |
 
 Lỗi trần ngân sách khi duyệt gói / điều chỉnh gói: `422 BUDGET_EXCEEDED` (kèm `allocatable_vnd`, `allocated_vnd`, `over_vnd`), `422 BUDGET_NOT_APPROVED`.
+
+### Sổ TTNS và trường PR mở rộng (`/ttns`, Phase MN-3)
+
+| Method | Path | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/ttns?q&status&department_id&linkable&page&page_size` | `pr.read` | Phạm vi: `pr.read` all, cán bộ mua sắm (`pr.transition`), người lập, cùng đơn vị (department), hoặc thấy được PR gắn TTNS. `approved_amount_vnd` = null nếu không có `pr.view_financial` trong phạm vi |
+| GET | `/ttns/:id` | `pr.read` | Chi tiết + PR gắn (PR ngoài phạm vi chỉ đếm) + `figures` {`linked_root_total_vnd`, `remaining_vnd`} (chỉ khi xem được tài chính); ngoài phạm vi 404 |
+| POST | `/ttns` | `pr.create` | `{ttns_no, title, department_id?, budget_id?, approved_amount_vnd?, created_date?, submitted_date?, unit_approved_date?, approved_date?, budget_approver_id?, status? (DRAFT/SUBMITTED/APPROVED), notes?}`; `409 TTNS_NO_EXISTS`, `403 DEPARTMENT_NOT_ALLOWED` |
+| PATCH | `/ttns/:id` | `pr.update` trong phạm vi | Bắt buộc `version`; đổi trạng thái theo máy trạng thái (`409 INVALID_TRANSITION`); APPROVED cần số tiền + ngày (`422 TTNS_APPROVAL_INCOMPLETE`), sau duyệt khoá số tiền / đơn vị (`409 TTNS_APPROVED_LOCKED`); huỷ khi còn PR mở `409 TTNS_HAS_OPEN_PRS`; hạ số tiền dưới phần đã dùng `422 TTNS_AMOUNT_EXCEEDED` |
+| DELETE | `/ttns/:id` | `pr.update` | Chỉ TTNS Nháp chưa gắn PR |
+
+PR (`/prs`): trường mới `ttns_id`, `pr_no`, `budget_id`, `beneficiary_department_id`, `technical_owner_id`, `contact_name`, `contact_email`, `contact_phone`; PATCH thêm `split_criteria`, `split_note` (chỉ PR con, `400 NOT_A_CHILD`). Chi tiết PR trả thêm `ttns_no`, `ttns_status`, `budget_code`, `inherited_fields`. Lỗi: `422 TTNS_AMOUNT_EXCEEDED`, `400 INVALID_TTNS`, `422 TTNS_CLOSED`, `409 TTNS_REF_FROM_TTNS`, `409 PR_NO_EXISTS`, `409 CHILD_FIELD_INHERITED`, `409 PROGRESS_FROM_CHILDREN`, `403 SOD_TTNS_BUDGET_APPROVER` (cả ở `/prs/:id/intake-decisions` và bàn giao `/assignments`). Danh sách: `ttns_id`, `pending` = docs / assignment / any, `partial=true`. `POST /prs/:id/children` thêm `split_criteria`, `split_note`, `pr_no`, `contact_*`. Dòng hàng (`/prs/:id/lines`) thêm `oem`, `brand`, `model`, `sku`, `license_term`, `warranty_term`, `support_term`, `delivery_requirement`, `acceptance_requirement`, `remarks` (dòng PR con: `409 CHILD_ITEM_FROM_PARENT`).
+
+### Gói mua sắm (`/procurement-packages`, Phase MN-5a, Menu 06)
+
+Gói chỉ lưu thông tin quản lý và liên kết gói kế hoạch / PR; số liệu PR, TTMS/PO, hợp đồng, thanh toán tính lúc đọc từ finance engine. Phạm vi `package.read`: all; department = đơn vị yêu cầu / tham gia / thụ hưởng; team = PIC / người tạo cùng tổ; own = người tạo, PIC, quản lý mua sắm, chuyên viên tham gia. Ngoài phạm vi 404. `financials` / `contingency_vnd` = null khi `pr.view_financial` không bao phủ gói.
+
+| Method | Path | Quyền | Ghi chú |
+|---|---|---|---|
+| GET | `/procurement-packages?q&nature&status&stage(ACTIVE/AWAITING)&delayed&department_id&category_id&project_id&package_type&pic_id&fiscal_year&risk_level&in_plan&sort&page&page_size` | `package.read` | Mỗi dòng có `is_delayed`, `plan_count`, `pr_count`, `financials`; `sort` theo danh sách trắng (code, name, status, planned_completion, golive, created, progress) |
+| GET | `/procurement-packages/:id` | `package.read` | Chi tiết + `financials` {approved_budget, contingency, allocated, unallocated, in_approval, committed, ordered, paid, remaining (`_vnd`), plan_count, pr_count, pr_counted}, `plans`, `prs` (PR liên kết + PR con / cháu; `linked`, `counted`, `via_pr_id`), `lines`, `rfx`, `ttms`, `contracts`, `payments`, `vendors`, `history`; hồ sơ ngoài quyền chỉ đếm (`hidden`) |
+| POST | `/procurement-packages` | `package.manage` | `{name, nature?, package_type?, fiscal_year?, project_id?, project_board?, requesting_department_id?, …}`; mã `PKG-YYYY-NNNN`; phạm vi own thì người tạo mặc định là PIC; `422 PROJECT_REQUIRED`, `INVALID_DATES`, `COMPLETION_DATE_REQUIRED`; đặt dự phòng cần `pr.view_financial` |
+| PATCH | `/procurement-packages/:id` | `package.manage` trong phạm vi (own = người tạo / PIC / quản lý mua sắm) | Bắt buộc `version` (`409 VERSION_CONFLICT`); gói huỷ khoá (`409 PACKAGE_LOCKED`) |
+| DELETE | `/procurement-packages/:id?version` | `package.manage` | Chỉ gói PLANNING chưa liên kết (`422 PACKAGE_IN_USE`), xoá mềm |
+| PUT / DELETE | `/procurement-packages/:id/plans/:planId` | `package.manage` | Một gói kế hoạch thuộc tối đa một gói (`422 PLAN_IN_OTHER_PACKAGE`); gói kế hoạch đóng `422 PLAN_CLOSED` |
+| PUT / DELETE | `/procurement-packages/:id/prs/:prId` | `package.manage` + xem được PR | PR chính và PR con không được ở hai gói khác nhau (`422 PR_TREE_IN_OTHER_PACKAGE`, khoá theo cây PR); PR huỷ `422 PR_CANCELLED`; trong cùng gói PR con có PR chính không cộng thêm |
+| GET | `/procurement-packages/overview?fiscal_year` | `package.read` | Phase MN-5b. `total`, `by_status`, `by_nature`, `by_department`, `by_risk`, `delayed`, `high_risk`, `over_allocated`, `financials` (chỉ gói có quyền tài chính; `remaining_vnd` chỉ cộng gói có gói kế hoạch, kèm `packages_with_plan`) |
+| GET | `/procurement-packages/:id` (bổ sung MN-5b) | `package.read` | Thêm `approvals` (PR + TTMS), `deliveries`, `acceptances`, `tasks` (theo phạm vi task), `documents` (chỉ metadata), `savings` (RFx đã trao thầu, chỉ khi có quyền tài chính), `milestones` {items, system, today}, `risks` {items có `score`, `level`, `open`, `high_open`} |
+| POST / PATCH / DELETE | `/procurement-packages/:id/milestones[/:itemId]` | `package.manage` trong phạm vi | Mốc tiến độ của gói `{name, planned_date, actual_date?, owner_id?, note?}`; PATCH bắt buộc `version` (409); xoá mềm; audit `package.milestone_*` |
+| POST / PATCH / DELETE | `/procurement-packages/:id/risks[/:itemId]` | `package.manage` trong phạm vi | `{title, likelihood 1-5, impact 1-5, description?, mitigation?, owner_id?, due_date?, status OPEN/MITIGATED/CLOSED/OCCURRED}`; điểm = khả năng x tác động (>= 15 nghiêm trọng, >= 8 cao, >= 4 trung bình); audit `package.risk_*` |
+
+### Hợp đồng: gia hạn, lịch thanh toán theo sự kiện, dòng tiền (`/contracts`, Phase MN-5b, migration 059)
+
+| Phương thức | Đường dẫn | Quyền | Ghi chú |
+|---|---|---|---|
+| POST / PATCH | `/contracts`, `/contracts/:id` | như cũ | Thêm `auto_renewal`, `initial_term_months`, `renewal_term_months`, `max_renewals`, `renewal_notice_days`, `termination_notice_days`, `renewal_conditions`, `renewal_decision` (PENDING/RENEW/NOT_RENEW/RENEGOTIATE), `renewal_decision_note`, `renewal_owner_id`, `planned_renewal_date`. `400 RENEWAL_TERM_REQUIRED` (tự gia hạn thiếu kỳ), `EXPIRY_REQUIRED`, `RENEWAL_CAP`, `NOTICE_BEFORE_EFFECTIVE`. Phản hồi có `renewal_notice_deadline`, `termination_notice_deadline` (cột sinh = hết hạn - số ngày báo trước), `days_to_notice`, `notice_missed`, `renewal_owner_name`, `renewals` (lịch sử) |
+| GET | `/contracts?notice_within_days&auto_renewal&notice_missed&renewal_decision&sort(created_at/expiry_date/renewal_notice_deadline)` | `contract.read` | Lọc theo hạn báo trước; `sort` qua danh sách trắng |
+| POST | `/contracts/:id/actions` `{action: "renew", version, reason?}` | người sửa được hợp đồng | Chỉ HĐ ACTIVE, không áp dụng phụ lục (`RENEWAL_NOT_APPLICABLE`); hết hạn mới = cũ + kỳ gia hạn, tăng `renewal_count`, ghi `contract_renewals`, audit `contract.renewed`. `RENEWAL_CAP`, `RENEWAL_DECLINED` (đã chốt không gia hạn), `RENEWAL_DECISION_REQUIRED` (HĐ không tự gia hạn cần quyết định RENEW) |
+| POST / PATCH | `/contracts/:id/milestones`, `/contracts/milestones/:id` | như cũ | Thêm `trigger_type` (10 loại), `due_basis` (FIXED_DATE/ACCEPTANCE/INVOICE/DOCUMENTS_COMPLETE/GO_LIVE/DELIVERY), `due_days` 0-365, `invoice_date`, `documents_complete_date`, `go_live_date`. Ngày cố định thiếu `planned_date` › `422 PLANNED_DATE_REQUIRED`. Ngày nghiệm thu / giao hàng lấy từ biên bản / phiếu đã ghi nhận (view `payment_milestone_schedule`). Trạng thái mới `AWAITING_TRIGGER` khi chưa có ngày căn cứ |
+| POST | `/contracts/payments/:id/actions` `mark_paid` | `payment.confirm` | Như cũ: bắt buộc `actual_date`, `payment_ref`, `evidence_document_id` là tài liệu tải lên chính đề nghị đó (`422 PAYMENT_EVIDENCE_REQUIRED`, `INVALID_EVIDENCE`); giao diện kiểm tra trước và mở hộp chứng từ |
+| GET | `/contracts/cash-flow?from=YYYY-MM&months=1-36&contract_id&vendor_id&package_id` | `contract.read`; chỉ gồm HĐ xem được thanh toán + giá | `months[{month, planned, actual, forecast, variance, is_past}]`, `unscheduled`, `totals{planned, actual, outstanding}`, `overdue`, `awaiting_trigger`, `contracts`, `schedule[]`. Tiền là chuỗi VND (BigInt). Kế hoạch theo tháng đến hạn, thực tế theo ngày trả, dự báo = phần còn phải trả (đợt quá hạn dồn vào tháng hiện tại). `package_id` ngoài phạm vi › 404, không có quyền tài chính gói › `403 FINANCIAL_HIDDEN` |
+
+Thông báo mới `CONTRACT_NOTICE_DEADLINE` (mốc cấu hình `notification.contract_notice_days`, mặc định 30/14/7 ngày trước HẠN BÁO TRƯỚC, chỉ HĐ đang hiệu lực chưa có quyết định; gửi người phụ trách gia hạn và chủ HĐ, chống gửi trùng theo hạn + mốc). Nhắc thanh toán sắp đến hạn / quá hạn dùng ngày đến hạn theo sự kiện.
 
 ### Excel Template & Import kế hoạch năm (`/plan-imports`, Phase MN-2b)
 

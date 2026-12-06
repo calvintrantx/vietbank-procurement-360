@@ -355,15 +355,38 @@ export async function runReminders(pool: pg.Pool, now: string = today()) {
     }
   });
 
-  // 5) Thanh toán sắp đến hạn / quá hạn (chưa trả đủ, không tạm dừng / huỷ)
+  // 4b) Hạn báo trước gia hạn / chấm dứt (AT-MN-21): cảnh báo trước HẠN BÁO TRƯỚC, không chỉ trước ngày hết hạn.
+  // Chỉ hợp đồng còn hiệu lực và chưa chốt quyết định (PENDING / chưa có). Mỗi mốc một lần.
+  await withTx(pool, async (c) => {
+    const windows = (await getSetting<number[]>(c, 'notification.contract_notice_days', [30, 14, 7])).slice().sort((a, b) => a - b);
+    const max = windows[windows.length - 1] ?? 0;
+    const rows = (await c.query(
+      `SELECT id, code, title, auto_renewal, renewal_notice_deadline, is_confidential, owner_id, renewal_owner_id, created_by FROM contracts
+        WHERE deleted_at IS NULL AND status = 'ACTIVE' AND COALESCE(renewal_decision, 'PENDING') = 'PENDING'
+          AND renewal_notice_deadline BETWEEN $1::date AND $2::date`, [now, addDays(now, max)])).rows;
+    for (const r of rows) {
+      const left = daysBetween(now, r.renewal_notice_deadline);
+      const w = windows.find((x) => left <= x);
+      if (w === undefined) continue;
+      out.contract += count(await emit(c, {
+        event: 'CONTRACT_NOTICE_DEADLINE', entity: 'contract', entityId: r.id,
+        vars: { code: r.code, title: r.title, status: r.auto_renewal ? 'AUTO' : 'MANUAL', deadline: r.renewal_notice_deadline, days_left: left },
+        dyn: { owner: [r.renewal_owner_id, r.owner_id].filter(Boolean) as string[], creator: r.created_by },
+        dedupe: `${r.id}:notice:${r.renewal_notice_deadline}:${w}`, confidential: !!r.is_confidential,
+      }));
+    }
+  });
+
+  // 5) Thanh toán sắp đến hạn / quá hạn (chưa trả đủ, không tạm dừng / huỷ). Ngày đến hạn theo lịch sự kiện (payment_milestone_schedule).
+  //    Đợt theo sự kiện chưa xảy ra (chưa có ngày căn cứ) không cảnh báo.
   await withTx(pool, async (c) => {
     const upcoming = await getSetting<number>(c, 'notification.payment_upcoming_days', 7);
     const rows = (await c.query(
-      `SELECT m.id, m.code, m.description, m.planned_date, m.owner_id, ct.id AS contract_id, ct.code AS contract_code, ct.title, ct.owner_id AS contract_owner,
+      `SELECT m.id, m.code, m.description, s.due_date AS planned_date, m.owner_id, ct.id AS contract_id, ct.code AS contract_code, ct.title, ct.owner_id AS contract_owner,
               ct.is_confidential, ct.created_by
-         FROM payment_milestones m JOIN contracts ct ON ct.id = m.contract_id
-        WHERE NOT m.is_cancelled AND NOT m.is_on_hold AND ct.deleted_at IS NULL AND ct.status = 'ACTIVE' AND m.planned_date IS NOT NULL
-          AND m.planned_date <= $1::date
+         FROM payment_milestones m JOIN contracts ct ON ct.id = m.contract_id JOIN payment_milestone_schedule s ON s.milestone_id = m.id
+        WHERE NOT m.is_cancelled AND NOT m.is_on_hold AND ct.deleted_at IS NULL AND ct.status = 'ACTIVE' AND s.due_date IS NOT NULL
+          AND s.due_date <= $1::date
           AND m.planned_total_vnd > COALESCE((SELECT SUM(CASE WHEN p.payment_type = 'REFUND' THEN -p.amount_vnd ELSE p.amount_vnd END) FROM payments p
                                               WHERE p.milestone_id = m.id AND p.status = 'PAID'), 0)`, [addDays(now, upcoming)])).rows;
     for (const r of rows) {

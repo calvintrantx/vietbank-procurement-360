@@ -1,0 +1,88 @@
+{
+ "total": 3,
+ "by_status": [
+  {
+   "key": "PLANNING",
+   "count": 1
+  },
+  {
+   "key": "IN_PROGRESS",
+   "count": 2
+  },
+  {
+   "key": "ON_HOLD",
+   "count": 0
+  },
+  {
+   "key": "AWAITING_CONTRACT",
+   "count": 0
+  },
+  {
+   "key": "AWAITING_PAYMENT",
+   "count": 0
+  },
+  {
+   "key": "COMPLETED",
+   "count": 0
+  },
+  {
+   "key": "CANCELLED",
+   "count": 0
+  }
+ ],
+ "by_nature": [
+  {
+   "key": "STANDARD",
+   "count": 2
+  },
+  {
+   "key": "PROJECT",
+   "count": 1
+  }
+ ],
+ "by_department": [
+  {
+   "key": "IT",
+   "count": 3
+  }
+ ],
+ "by_risk": [
+  {
+   "key": "LOW",
+   "count": 2
+  },
+  {
+   "key": "HIGH",
+   "count": 1
+  }
+ ],
+ "delayed": [
+  {
+   "id": "5e841b91-35c5-4194-9a74-b56fd6583122",
+   "code": "PKG-2027-0001",
+   "name": "Hiện đại hoá Core Banking",
+   "planned_completion_date": "2026-12-05",
+   "status": "IN_PROGRESS"
+  }
+ ],
+ "high_risk": [
+  {
+   "id": "80458636-4908-4b75-8dfc-80f84f2fb2f2",
+   "code": "PKG-2027-0002",
+   "name": "Gói hạ tầng tab MN-5b",
+   "high_risks": 1
+  }
+ ],
+ "over_allocated": [],
+ "financials": {
+  "packages_counted": 3,
+  "hidden": 0,
+  "packages_with_plan": 1,
+  "approved_budget_vnd": "2000000000",
+  "allocated_vnd": "1500000000",
+  "committed_vnd": "930000000",
+  "ordered_vnd": "930000000",
+  "paid_vnd": "150000000",
+  "remaining_vnd": "1350000000"
+ }
+}

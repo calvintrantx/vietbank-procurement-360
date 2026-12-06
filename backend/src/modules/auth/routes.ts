@@ -104,7 +104,7 @@ const routes: FastifyPluginAsync = async (app) => {
     // Phát hiện dùng lại token: thu hồi được COMMIT trước khi trả lỗi (không bị rollback).
     const result = await withTx(db, async (c) => {
       const r = await c.query(
-        'SELECT id, user_id, family_id, revoked_at, expires_at < now() AS expired FROM refresh_tokens WHERE token_hash = $1 FOR UPDATE',
+        'SELECT id, user_id, family_id, auth_method, revoked_at, expires_at < now() AS expired FROM refresh_tokens WHERE token_hash = $1 FOR UPDATE',
         [hash],
       );
       const row = r.rows[0];
@@ -118,9 +118,11 @@ const routes: FastifyPluginAsync = async (app) => {
       if (row.expired) return { error: 'Refresh token expired' } as const;
       const principal = await loadPrincipal(c, row.user_id);
       if (!principal) return { error: 'Account is not active' } as const;
-      const next = await issueRefreshToken(c, config, row.user_id, { ip: req.ip, userAgent: ctx.userAgent }, row.family_id);
+      // SSO không áp dụng cho SUPER_ADMIN (D-22): nếu vai trò thay đổi sau khi đăng nhập SSO thì buộc đăng nhập lại.
+      if (row.auth_method === 'sso_entra' && principal.roles.includes('SUPER_ADMIN')) return { error: 'Super administrators must sign in with password and MFA' } as const;
+      const next = await issueRefreshToken(c, config, row.user_id, { ip: req.ip, userAgent: ctx.userAgent }, row.family_id, row.auth_method);
       await c.query('UPDATE refresh_tokens SET revoked_at = now(), replaced_by = $2 WHERE id = $1', [row.id, next.id]);
-      return { tokens: { accessToken: await signAccessToken(config, row.user_id), refreshToken: next.token, expiresIn: config.accessTokenTtlSec, tokenType: 'Bearer' } } as const;
+      return { tokens: { accessToken: await signAccessToken(config, row.user_id, row.auth_method), refreshToken: next.token, expiresIn: config.accessTokenTtlSec, tokenType: 'Bearer' } } as const;
     });
     if ('error' in result) throw unauthorized(result.error);
     return result.tokens;

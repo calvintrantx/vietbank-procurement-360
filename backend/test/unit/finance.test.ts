@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocate, computeChain, rootOf } from '../../src/modules/finance/engine.js';
+import { allocate, computeChain, rootOf, figuresForPrSet, topmostOf } from '../../src/modules/finance/engine.js';
 import { fromCents, toCents } from '../../src/core/money.js';
 import { buildCommitteeSteps, nextAfterApproval, selectInternalSteps, type RuleRow } from '../../src/modules/ttms/approval.js';
 import { milestoneFigures } from '../../src/modules/contracts/service.js';
@@ -130,6 +130,15 @@ describe('payment milestone figures', () => {
     expect(refund).toMatchObject({ paid_to_date: '250.00', derived_status: 'PARTIALLY_PAID', delay_days: 0 });
     expect(milestoneFigures({ ...m, planned_date: '2026-12-31' }, [], '2026-01-05').derived_status).toBe('NOT_DUE');
   });
+
+  it('uses the event-based due date (basis + N days); an event not yet happened is awaiting trigger, not overdue (MN-5b)', () => {
+    const ev = { ...m, due_basis: 'ACCEPTANCE', planned_date: '2026-01-01' };
+    expect(milestoneFigures({ ...ev, due_date: null }, [], '2026-02-01')).toMatchObject({ derived_status: 'AWAITING_TRIGGER', due_date: null, forecast_date: '2026-01-01', delay_days: 0 });
+    expect(milestoneFigures({ ...ev, due_date: '2026-01-25' }, [], '2026-02-01')).toMatchObject({ derived_status: 'OVERDUE', due_date: '2026-01-25', delay_days: 7 });
+    expect(milestoneFigures({ ...ev, due_date: '2026-02-10' }, [], '2026-02-01')).toMatchObject({ derived_status: 'NOT_DUE', forecast_date: '2026-02-10' });
+    // Đợt ngày cố định: view trả due_date = planned_date; dữ liệu cũ không có due_date vẫn dùng planned_date.
+    expect(milestoneFigures({ ...m, due_basis: 'FIXED_DATE', due_date: '2026-01-10' }, [], '2026-01-20').delay_days).toBe(10);
+  });
 });
 
 describe('export & upload hardening', () => {
@@ -144,5 +153,26 @@ describe('export & upload hardening', () => {
     expect(detectMime('a.pdf', Buffer.from('MZ\x90\x00'))).toBeNull();
     expect(detectMime('evil.exe', Buffer.from('%PDF-1.7'))).toBeNull();
     expect(detectMime('x.png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]))).toBe('image/png');
+  });
+});
+
+describe('Package aggregation over a PR set (MN-5a)', () => {
+  // R gốc › C1 con › G cháu; C2 con khác; X PR gốc khác.
+  const prParent = new Map<string, string | null>([['R', null], ['C1', 'R'], ['G', 'C1'], ['C2', 'R'], ['X', null]]);
+  const f = (n: number) => ({ inApproval: 0n, committed: BigInt(n), ordered: 0n, paid: 0n });
+  const own = new Map([['R', f(100)], ['C1', f(40)], ['G', f(10)], ['C2', f(30)], ['X', f(7)]]);
+
+  it('keeps only the topmost PRs of the set', () => {
+    expect([...topmostOf(prParent, ['G', 'R', 'C1'])]).toEqual(['R']);
+    expect([...topmostOf(prParent, ['G', 'C2'])].sort()).toEqual(['C2', 'G']);
+  });
+
+  it('counts each PR once, with its whole subtree, whatever children are linked too', () => {
+    expect(figuresForPrSet(prParent, own, ['R', 'C1', 'G']).total.committed).toBe(180n);
+    expect(figuresForPrSet(prParent, own, ['C1']).total.committed).toBe(50n);
+    const r = figuresForPrSet(prParent, own, ['C1', 'X']);
+    expect(r.total.committed).toBe(57n);
+    expect(r.byPr.get('C1')!.committed).toBe(50n);
+    expect(figuresForPrSet(prParent, own, []).total.committed).toBe(0n);
   });
 });

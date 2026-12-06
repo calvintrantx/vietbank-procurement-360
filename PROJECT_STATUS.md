@@ -13,6 +13,7 @@
 
 - Backend trên nhánh đã gộp đủ: **308/308 test đạt** (PostgreSQL 16 cục bộ). Flutter chỉ chạy qua CI GitHub (`flutter analyze`, `flutter test`, `flutter build web`): xanh trên từng PR. E2E trình duyệt chưa chạy lại sau khi gộp.
 - D-22 (01/12): SUPER_ADMIN bắt buộc MFA + break-glass hồ sơ mật (migration 016, `POST /break-glass`), backend 335/335, Flutter 62/62 chạy cục bộ; **chưa có màn hình nhập lý do break-glass**, chưa chạy E2E trình duyệt.
+- Microsoft 365 Copilot cách B + SSO Entra ID (05/12, nhánh `feature/m365-copilot`, migration 034): đã chạy với IdP giả lập; **chưa chạy trên tenant thật** (cần app registration, license Copilot, API qua DMZ, ATTT duyệt). Xem `docs/17-m365-copilot-sso.md`.
 - Migration trên main: 001–016 (Core; 015 đề xuất cấu hình kiểm soát, 016 break-glass), 030 (AI), 040 (Studio), 050–052 (Menu). Core mới dùng 015–029; Menu tiếp từ 053.
 - Quyết định giữ nguyên: TTMS và PO là một (D-01); ADR-001 giữ Modular Monolith (D-16).
 
@@ -37,7 +38,12 @@
 | MN-1 | Menu động (8 menu bắt buộc + 10 menu, 46 submenu), Cấu hình Menu, Cơ cấu tổ chức động | **Xong, đã test** (backend 244/244, Flutter 29/29, E2E trình duyệt 13/13, nâng cấp DB có dữ liệu OK) |
 | MN-2a | Ngân sách gốc (Budget Master), gói gắn ngân sách gốc với trần phân bổ, chi tiết hạng mục gói (migration 053) | **Xong, đã test** (backend 315/315, Flutter 62/62). Chưa chạy E2E trình duyệt. Nhánh `feature/menu-mn2-budget` |
 | MN-2b | Excel Template 8 sheet, Import chuẩn / thông minh (rule-based), Mapping Profile, đối chiếu tổng (migration 054) | **Xong, đã test** (backend 347/347, Flutter 66/66). Chưa chạy E2E trình duyệt. AI gợi ý mapping chờ duyệt AI provider. Nhánh `feature/menu-mn2-budget` |
-| MN-3 … MN-8 | PR › RFx/Savings › Gói/HĐ/Thanh toán › Vendor › Dashboard › Regression/Build | Chưa bắt đầu. Kế hoạch và Gap: `docs/14-menu-restructure-gap-analysis.md` |
+| MN-3 | Sổ TTNS ↔ nhiều PR (trần số tiền), Số PR / Budget ID / thụ hưởng / Technical Owner / đầu mối, line OEM–SKU–bảo hành, PR con kế thừa / riêng + tiêu chí tách, tiến độ PR gốc tự tính, SoD người duyệt ngân sách, 3 submenu mới (migration 055) | **Xong, đã test** (backend 369/369, Flutter 76/76). Chưa chạy E2E trình duyệt. Nhánh `feature/menu-mn3-pr` (xếp chồng trên MN-2) |
+| MN-4a | RFI + RFx độc lập (liên kết PR sau), RFx Master / Item mở rộng, phiên bản báo giá, đánh giá TCO / trọng số kỹ thuật–thương mại, Savings / Cost Avoidance, Financial Calculation Dictionary, màn hình Savings (migration 056) | **Xong, đã test** (backend 378/378, Flutter 81/81). Chưa chạy E2E trình duyệt. Nhánh `feature/menu-mn4-rfx` (xếp chồng trên MN-3) |
+| MN-4b | NCC đủ điều kiện theo ngành hàng + mời ngoại lệ, chính sách chi phí tránh được (Studio, chờ Tài chính xác nhận), giá benchmark, mẫu báo giá Excel + nhập file, mẫu thư mời RFx / TTMS (PDF), Price Benchmark (migration 057) | **Xong, đã test** (backend 393/393, Flutter 91/91, E2E trình duyệt MN-2 › MN-4: 35/35 + 42/42, `docs/test-reports/menu-e2e-mn2-mn4.md`). Nhánh `feature/menu-mn4b-sourcing` (xếp chồng trên MN-4a) |
+| MN-5a | Gói mua sắm (Menu 06): thực thể gói + liên kết gói kế hoạch / PR, tài chính tự tổng hợp không cộng trùng, phạm vi + quyền `package.read` / `package.manage`, 10 submenu, danh sách / nhóm / Kanban, chi tiết 9 tab (migration 058) | **Xong, đã test** (backend 400/400, Flutter 96/96, E2E trình duyệt 34/34, `docs/test-reports/menu-mn5a.md`). Nhánh `feature/menu-mn5-package` (xếp chồng trên MN-4b) |
+| MN-5b | HĐ tự gia hạn + hạn báo trước (cảnh báo, màn hình Gia hạn), lịch thanh toán theo sự kiện, chứng từ bắt buộc trước Đã thanh toán, dòng tiền kế hoạch / thực tế / dự báo, 7 tab gói còn lại, Tổng quan gói (migration 059) | **Xong, đã test** (backend 409/409, Flutter 104/104, E2E trình duyệt 40/40, `docs/test-reports/menu-mn5b.md`). Nhánh `feature/menu-mn5b-contract-payment` (xếp chồng trên MN-5a) |
+| MN-6 … MN-8 | Vendor › Dashboard (gồm Package Dashboard) › Regression/Build | Chưa bắt đầu. Kế hoạch và Gap: `docs/14-menu-restructure-gap-analysis.md` |
 
 ## 0. Tiến độ v0.2 (đang làm, chưa phát hành)
 
