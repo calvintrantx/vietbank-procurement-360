@@ -119,7 +119,7 @@ void main() {
     await tester.pumpAndSettle();
     final post = calls.lastWhere((x) => x.$1 == 'POST' && x.$2 == '/vendors/$id/status-requests').$3!;
     expect(post, {'to_status': 'SUSPENDED', 'reason': 'Chậm giao hàng 3 lần'});
-    expect(tester.widget<Text>(find.byKey(const Key('mn6b-error'))).data, 'NCC đang có đề nghị đổi trạng thái chờ duyệt.');
+    expect(tester.widget<Text>(find.byKey(const Key('error-dialog-text'))).data, 'NCC đang có đề nghị đổi trạng thái chờ duyệt.');
     expect(calls.where((x) => x.$1 == 'PATCH'), isEmpty); // không còn đổi trạng thái trực tiếp
   });
 

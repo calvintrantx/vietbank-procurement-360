@@ -4,6 +4,14 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Nghiệm thu Menu: bằng chứng Web cho các AT-MN còn thiếu (06/12, cùng nhánh MN-8)
+- **Xem trước PDF trong ứng dụng** (AT-MN-22, vd. hợp đồng đã ký): `GET /documents/:id/preview` cùng quyền với tải về, chỉ PDF, luôn đóng dấu người xem + thời điểm, `inline` + `no-store`, nhật ký `document.previewed`, không đóng dấu được thì không trả. Nút "Xem trước" cho tệp PDF trong mọi khung Tài liệu (Web mở tab xem của trình duyệt, không lưu tệp).
+- Drill-down "Xem hồ sơ gốc" của Kế hoạch / TTMS / Hợp đồng nay mở được hồ sơ (`/plans`, `/ttms`, `/contracts` nhận `?open=<id>`).
+- Sửa: lỗi khi phê duyệt TTMS (vd. chưa tải bản PDF đã duyệt) bị snackbar che sau hộp thoại, nay hiện trong hộp thoại kèm thông báo tiếng Việt / Anh.
+- Sửa: lập TTMS không chọn được NCC "Có điều kiện".
+- Đổi tên nút "Đóng" hạng mục kế hoạch thành "Đóng hạng mục" (trùng chữ với nút đóng hộp thoại).
+- E2E mới `e2e/acceptance-mn8.mjs` 59/59 (AT-MN-02, 07, 15, 16, 17, 22, 30, 34); script `sourcing-mn4.mjs` cuộn menu ổn định hơn. Báo cáo `docs/test-reports/menu-acceptance-mn8.md`.
+
 ### Regression, build và bộ cài LAN, Phase MN-8 (06/12, nhánh `feature/menu-mn8-lan-regression`)
 - **Bộ cài LAN offline** (`deploy/lan/`): `build-bundle.sh` (máy build) đóng gói ảnh Docker API / Web / PostgreSQL + compose + script; `install.sh` / `install.ps1` trên máy văn phòng tự nạp ảnh, tạo `.env` với secret ngẫu nhiên, ghi địa chỉ LAN, khởi động, chờ sẵn sàng, tạo admin ban đầu, (Windows) mở tường lửa Domain / Private; chạy lại để cập nhật mà giữ dữ liệu. `backup.sh` / `backup.ps1` sao lưu CSDL + tài liệu + `.env` kèm SHA256. Hướng dẫn người vận hành `deploy/lan/README-LAN.md`.
 - Sửa: nút AI Copilot nổi che nút Lưu / Huỷ ở cuối form (khung ứng dụng chừa chỗ khi nút hiện).

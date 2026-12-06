@@ -262,6 +262,15 @@ class MaskedValue extends StatelessWidget {
   }
 }
 
+/// Lỗi trong hộp thoại (snackbar nằm sau lớp phủ hộp thoại nên không đọc được).
+Future<void> showErrorDialog(BuildContext context, Object e) => showDialog<void>(
+  context: context,
+  builder: (ctx) => AlertDialog(
+    content: Text(context.errorText(e), key: const Key('error-dialog-text')),
+    actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.tr('common.close')))],
+  ),
+);
+
 void showSnack(BuildContext context, String msg, {bool error = false}) {
   ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(msg), backgroundColor: error ? Colors.red.shade700 : null, behavior: SnackBarBehavior.floating));

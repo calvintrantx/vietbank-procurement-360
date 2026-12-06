@@ -22,3 +22,23 @@ Future<String?> _save(String fileName, Uint8List bytes, String type) async {
   web.URL.revokeObjectURL(url);
   return null;
 }
+
+Future<String?> previewPdf(String fileName, Future<Uint8List> Function() load) async {
+  // Mở tab trước khi chờ mạng: trình duyệt chỉ cho mở cửa sổ trong chính thao tác bấm của người dùng.
+  final win = web.window.open('', '_blank');
+  try {
+    final bytes = await load();
+    final url = web.URL.createObjectURL(web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: 'application/pdf')));
+    if (win != null) {
+      win.location.href = url;
+    } else {
+      web.window.open(url, '_blank');
+    }
+    // Giữ URL đủ lâu để trình xem PDF đọc xong rồi thu hồi (không để bản sao trong bộ nhớ trình duyệt).
+    Future<void>.delayed(const Duration(minutes: 2), () => web.URL.revokeObjectURL(url));
+    return null;
+  } catch (_) {
+    win?.close();
+    rethrow;
+  }
+}

@@ -29,3 +29,5 @@ Future<String?> _save(String fileName, Uint8List bytes) async {
   await file.writeAsBytes(bytes, flush: true);
   return file.path;
 }
+
+Future<String?> previewPdf(String fileName, Future<Uint8List> Function() load) async => _save(fileName, await load());

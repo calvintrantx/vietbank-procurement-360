@@ -82,6 +82,17 @@ class _DocumentsPanelState extends State<DocumentsPanel> {
     }
   }
 
+  /// Xem trước PDF đã đóng dấu người xem (AT-MN-22): cùng quyền với tải về, mỗi lần xem được ghi nhật ký.
+  Future<void> _preview(Map<String, dynamic> d) async {
+    final api = context.read<AppState>().api;
+    try {
+      final saved = await previewPdf(d['filename'] as String, () => api.getBytes('/documents/${d['id']}/preview'));
+      if (mounted && saved != null) showSnack(context, '${context.tr('doc.saved_to')} $saved');
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+    }
+  }
+
   Future<void> _download(Map<String, dynamic> d) async {
     setState(() => _busy = true);
     try {
@@ -214,6 +225,8 @@ class _DocumentsPanelState extends State<DocumentsPanel> {
                           subtitle: Text('${context.label(d['doc_kind'] as String)} · ${d['uploaded_by_name']} · ${formatDateTime(d['uploaded_at'] as String?)}'
                               '${d['scan_status'] == 'CLEAN' ? ' · ${context.tr('doc.scan_clean')}' : ''}${d['is_confidential'] == true ? ' · ${context.tr('doc.confidential')}' : ''}'),
                           trailing: Wrap(spacing: 0, children: [
+                            if (_canDownload && d['mime_type'] == 'application/pdf')
+                              IconButton(key: Key('doc-preview-${d['id']}'), tooltip: context.tr('doc.preview'), icon: const Icon(Icons.visibility_outlined), onPressed: () => _preview(d)),
                             if (_canDownload) IconButton(tooltip: context.tr('doc.download'), icon: const Icon(Icons.download), onPressed: _busy ? null : () => _download(d)),
                             if (_canDownload && widget.canUpload && d['mime_type'] == 'application/pdf') ...[
                               IconButton(key: Key('doc-share-${d['id']}'), tooltip: context.tr('doc.share'), icon: const Icon(Icons.link), onPressed: () => _share(d)),

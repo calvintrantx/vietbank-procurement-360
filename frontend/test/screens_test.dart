@@ -37,7 +37,9 @@ class Fake {
     if (h == null) {
       return http.Response(jsonEncode({'error': {'code': 'NOT_FOUND', 'message': 'nf $path'}}), 404);
     }
-    return http.Response.bytes(utf8.encode(jsonEncode(h(body, req.url.queryParameters))), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+    final out = h(body, req.url.queryParameters);
+    if (out is http.Response) return out; // kịch bản lỗi (4xx) dựng sẵn
+    return http.Response.bytes(utf8.encode(jsonEncode(out)), 200, headers: {'content-type': 'application/json; charset=utf-8'});
   });
 
   Iterable<(String, String, Map<String, dynamic>?)> where(String method, String path) => calls.where((c) => c.$1 == method && c.$2 == path);
@@ -213,6 +215,49 @@ void main() {
     expect(line['unit_price'], '800000000.00');
     expect(find.text('TTMS-2026-0001 · TTMS hạ tầng'), findsWidgets); // mở chi tiết sau khi tạo
     expect(find.byKey(const Key('ttms-act-submit')), findsOneWidget);
+  });
+
+  testWidgets('TTMS: opens from a drill-down link and shows a blocked final approval in a readable dialog (not behind the barrier)', (tester) async {
+    Map<String, dynamic> t() => {'id': 't1', 'code': 'TTMS-2026-0001', 'title': 'TTMS hạ tầng', 'status': 'INTERNAL_REVIEW', 'version': 3, 'total_vnd': '110000000',
+      'prepared_by_name': 'Người lập', 'lines': [], 'approvals': [], 'comments': [], 'can_update': false, 'allowed_actions': ['approve', 'reject', 'return']};
+    final f = Fake({
+      'GET /ttms': (_, _) => {'items': [t()], 'total': 1},
+      'GET /ttms/t1': (_, _) => t(),
+      'GET /documents': (_, _) => {'items': [], 'can_download': true},
+      'POST /ttms/t1/decision': (_, _) => http.Response(jsonEncode({'error': {'code': 'FINAL_DOCUMENT_REQUIRED', 'message': 'Upload the approved TTMS PDF'}}), 422,
+          headers: {'content-type': 'application/json'}),
+    });
+    await pumpScreen(tester, stateFor(f, ['ttms.read', 'ttms.approve']), const TtmsListScreen(openId: 't1'));
+    expect(find.text('TTMS-2026-0001 · TTMS hạ tầng'), findsWidgets); // mở sẵn chi tiết (?open=)
+    await tester.tap(find.byKey(const Key('ttms-act-approve')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Xác nhận'));
+    await tester.pumpAndSettle();
+    expect(f.where('POST', '/ttms/t1/decision').single.$3, {'action': 'approve', 'version': 3});
+    expect(tester.widget<Text>(find.byKey(const Key('error-dialog-text'))).data, 'Cần tải lên bản TTMS đã duyệt (PDF) hoặc bản đã ký trước khi phê duyệt bước cuối.');
+  });
+
+  testWidgets('TTMS: vendor list offers ACTIVE and CONDITIONAL vendors once each', (tester) async {
+    final f = Fake({
+      'GET /ttms': (_, _) => {'items': [], 'total': 0},
+      'GET /prs': (_, _) => {'items': [{'id': 'pr1', 'code': 'PR-2026-0001', 'title': 'Gói mạng', 'budget_amount': '100000000.00'}]},
+      'GET /prs/pr1': (_, _) => {'id': 'pr1', 'lines': []},
+      'GET /vendors': (_, q) => {'items': q['status'] == 'CONDITIONAL'
+          ? [{'id': 'v2', 'code': 'NCC-00002', 'name': 'Công ty Có điều kiện'}]
+          : [{'id': 'v1', 'code': 'NCC-00001', 'name': 'Công ty ABC'}]},
+    });
+    await pumpScreen(tester, stateFor(f, ['ttms.read', 'ttms.create']), const TtmsListScreen());
+    await tester.tap(find.byKey(const Key('ttms-create')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ttms-add-line')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pick-pr-PR-2026-0001')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ttms-vendor')));
+    await tester.pumpAndSettle();
+    expect(find.text('NCC-00001 · Công ty ABC'), findsWidgets);
+    expect(find.text('NCC-00002 · Công ty Có điều kiện'), findsWidgets);
+    expect(f.calls.where((c) => c.$2 == '/vendors').length, 2);
   });
 
   testWidgets('Contracts: hides values the viewer may not see and offers payment actions by status', (tester) async {
@@ -668,6 +713,9 @@ void main() {
     expect(find.byKey(const Key('doc-upload')), findsOneWidget);
     expect(find.byKey(const Key('doc-share-d1')), findsOneWidget);
     expect(find.byKey(const Key('doc-share-d2')), findsNothing);
+    // AT-MN-22: xem trước chỉ cho PDF (ảnh / tệp khác chỉ tải về)
+    expect(find.byKey(const Key('doc-preview-d1')), findsOneWidget);
+    expect(find.byKey(const Key('doc-preview-d2')), findsNothing);
     await tester.tap(find.byKey(const Key('doc-share-d1')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lưu'));
@@ -684,6 +732,7 @@ void main() {
     await pumpScreen(tester, stateFor(f2, []), const DocumentsPanel(entity: 'contract', entityId: 'c1', canUpload: false));
     expect(find.byKey(const Key('doc-upload')), findsNothing);
     expect(find.byKey(const Key('doc-share-d1')), findsNothing);
+    expect(find.byKey(const Key('doc-preview-d1')), findsOneWidget); // xem trước theo quyền tải, không cần quyền đính kèm
   });
 
   testWidgets('Delivery panel: maker cannot decide own acceptance, another user can; actions hidden unless contract is ACTIVE', (tester) async {

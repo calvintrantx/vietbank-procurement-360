@@ -50,15 +50,6 @@ Map<String, dynamic> dueDiligenceBody(Map<String, String> v) => {
   'ai_assisted': v['ai_assisted'] == 'true',
 };
 
-/// Lỗi trong hộp thoại (snackbar nằm sau lớp phủ hộp thoại nên không đọc được).
-Future<void> showErrorDialog(BuildContext context, Object e) => showDialog<void>(
-  context: context,
-  builder: (ctx) => AlertDialog(
-    content: Text(context.errorText(e), key: const Key('mn6b-error')),
-    actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.tr('common.close')))],
-  ),
-);
-
 String ddSubtitle(BuildContext context, Map d) => [
   if (d['source'] != null) '${context.tr('dd.source')}: ${d['source']}${d['source_ref'] != null ? ' (${d['source_ref']})' : ''}',
   if (d['source_date'] != null) '${context.tr('dd.source_date')}: ${formatDate(d['source_date'] as String)}',
