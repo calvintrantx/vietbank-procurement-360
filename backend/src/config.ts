@@ -24,6 +24,27 @@ export interface AppConfig {
   maxUploadMb: number;
   /** ClamAV (tuỳ chọn): nếu có thì mọi file upload được quét qua clamd; nếu không kết nối được thì từ chối upload. */
   clamav: { host: string; port: number } | null;
+  /** Microsoft Entra ID (OIDC SSO + token cho Microsoft 365 Copilot). null = tắt. Xem docs/16. */
+  entra: EntraConfig | null;
+}
+
+export interface EntraConfig {
+  /** Tenant ID (GUID) của Vietbank. Chỉ chấp nhận token của đúng tenant này. */
+  tenantId: string;
+  /** Application (client) ID của app registration dùng cho đăng nhập web. */
+  clientId: string;
+  /** Client secret: chỉ lấy từ biến môi trường ENTRA_CLIENT_SECRET (không bao giờ ghi DB/log). */
+  clientSecret: string;
+  /** Mặc định https://login.microsoftonline.com. Đổi khi dùng cloud riêng hoặc IdP giả lập khi kiểm thử. */
+  authority: string;
+  /** URL callback đã đăng ký trong Entra. Mặc định APP_BASE_URL + /api/v1/auth/sso/entra/callback. */
+  redirectUri: string;
+  /** Tự liên kết lần đầu theo email/UPN khi tài khoản chưa có entra_oid (chỉ trong tenant đã ghim). */
+  autoLinkByEmail: boolean;
+  /** Audience hợp lệ của access token Copilot gọi API (vd. api://<client-id>). Rỗng = tắt API Copilot. */
+  apiAudiences: string[];
+  /** Scope bắt buộc trong claim scp của token Copilot. */
+  copilotScope: string;
 }
 
 function required(name: string, value: string | undefined): string {
@@ -60,5 +81,32 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     documentStorageDir: env.DOCUMENT_STORAGE_DIR ?? './data/documents',
     maxUploadMb: Number(env.MAX_UPLOAD_MB ?? 25),
     clamav: env.CLAMAV_HOST?.trim() ? { host: env.CLAMAV_HOST.trim(), port: Number(env.CLAMAV_PORT ?? 3310) } : null,
+    entra: loadEntra(env, nodeEnv),
+  };
+}
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** SSO Entra chỉ bật khi đủ ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET. Thiếu một phần -> báo lỗi rõ thay vì chạy nửa vời. */
+function loadEntra(env: NodeJS.ProcessEnv, nodeEnv: AppConfig['env']): EntraConfig | null {
+  const tenantId = env.ENTRA_TENANT_ID?.trim();
+  const clientId = env.ENTRA_CLIENT_ID?.trim();
+  const clientSecret = env.ENTRA_CLIENT_SECRET?.trim();
+  if (!tenantId && !clientId && !clientSecret) return null;
+  if (!tenantId || !clientId || !clientSecret) {
+    throw new Error('Entra SSO needs ENTRA_TENANT_ID, ENTRA_CLIENT_ID and ENTRA_CLIENT_SECRET together');
+  }
+  if (!GUID.test(tenantId)) throw new Error('ENTRA_TENANT_ID must be the tenant GUID (not "common" or "organizations")');
+  if (!GUID.test(clientId)) throw new Error('ENTRA_CLIENT_ID must be a GUID');
+  const authority = (env.ENTRA_AUTHORITY?.trim() || 'https://login.microsoftonline.com').replace(/\/+$/, '');
+  if (nodeEnv === 'production' && !authority.startsWith('https://')) throw new Error('ENTRA_AUTHORITY must use https in production');
+  const base = (env.APP_BASE_URL ?? 'http://localhost').replace(/\/+$/, '');
+  const redirectUri = env.ENTRA_REDIRECT_URI?.trim() || `${base}/api/v1/auth/sso/entra/callback`;
+  if (nodeEnv === 'production' && !redirectUri.startsWith('https://')) throw new Error('ENTRA_REDIRECT_URI must use https in production');
+  return {
+    tenantId: tenantId.toLowerCase(), clientId: clientId.toLowerCase(), clientSecret, authority, redirectUri,
+    autoLinkByEmail: (env.SSO_ENTRA_AUTO_LINK_EMAIL ?? 'true') === 'true',
+    apiAudiences: (env.ENTRA_API_AUDIENCE ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+    copilotScope: env.ENTRA_COPILOT_SCOPE?.trim() || 'Procurement.Read',
   };
 }

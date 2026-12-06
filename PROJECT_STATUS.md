@@ -13,6 +13,7 @@
 
 - Backend trên nhánh đã gộp đủ: **308/308 test đạt** (PostgreSQL 16 cục bộ). Flutter chỉ chạy qua CI GitHub (`flutter analyze`, `flutter test`, `flutter build web`): xanh trên từng PR. E2E trình duyệt chưa chạy lại sau khi gộp.
 - D-22 (01/12): SUPER_ADMIN bắt buộc MFA + break-glass hồ sơ mật (migration 016, `POST /break-glass`), backend 335/335, Flutter 62/62 chạy cục bộ; **chưa có màn hình nhập lý do break-glass**, chưa chạy E2E trình duyệt.
+- Microsoft 365 Copilot cách B + SSO Entra ID (05/12, nhánh `feature/m365-copilot`, migration 034): đã chạy với IdP giả lập; **chưa chạy trên tenant thật** (cần app registration, license Copilot, API qua DMZ, ATTT duyệt). Xem `docs/17-m365-copilot-sso.md`.
 - Migration trên main: 001–016 (Core; 015 đề xuất cấu hình kiểm soát, 016 break-glass), 030 (AI), 040 (Studio), 050–052 (Menu). Core mới dùng 015–029; Menu tiếp từ 053.
 - Quyết định giữ nguyên: TTMS và PO là một (D-01); ADR-001 giữ Modular Monolith (D-16).
 
@@ -22,7 +23,7 @@
 - Register: **251 yêu cầu** (1 Superseded), trong đó 55 yêu cầu Menu Restructuring `REQ-MN-001…055` (ID cũ R-080…R-133), 16 yêu cầu Verified. WBS 243 task, effort còn lại **811–1674 ngày công** (range, không phải deadline).
 - Báo cáo: pmo/output/ (7 xlsx: Master_Requirements_Register, Project_Master_Tracker, Requirements_Traceability_Matrix, Development_Roadmap, Quality_Assurance_and_Test_Tracker, Risk_and_Issue_Register, Final_Release_Checklist; 2 docx: Project_Status_and_Execution_Plan, Master_Software_Description_and_System_Specification).
 - Lỗi mở: 6 defect (1 High: DEF-002; DEF-001 đã sửa trên main 9b5c86d). Release checklist Must đạt 2/26. Mức hiện tại: **Development In Progress**, chưa Release Candidate.
-- Câu hỏi chờ Calvin: 10 mục (Q-01, Q-02, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-11, Q-15). Q-03 đã quyết (D-16), Q-13 đã xong (PR #1…#5 đã merge), Q-17 đã quyết (TTMS và PO là một, D-01), xem `DECISION_LOG.md` mục "Câu hỏi chờ quyết định".
+- Câu hỏi chờ Calvin: 0 mục. Ngày 29/11 Calvin ủy quyền "làm theo khuyến nghị nếu hợp lý": chốt D-22…D-30 (xem `DECISION_LOG.md`). Còn chờ **dữ liệu/hành động** (không phải quyết định): Q-01 quy chế thẩm quyền, Q-11 KPI do Phòng Mua sắm xác nhận, hạ tầng/chứng thư/hộp thư/thông số tích hợp do CNTT/Vietbank cung cấp (BLK-001…009).
 
 **Cập nhật:** 27/11/2026  |  **Phiên bản:** 0.1.0 (v0.2 đang làm, xem mục 0)  |  **Giai đoạn:** 1 xong, 2 xong phần lõi (theo lộ trình 7 giai đoạn)
 
@@ -57,6 +58,7 @@
 | Giao diện còn thiếu | Quản trị thông báo, cấp quyền hồ sơ, chứng từ thanh toán (tải lên), cổng NCC |
 | Ma trận phân quyền | Đã sinh lại từ mã nguồn: 66 quyền (gồm 4 quyền AI, 3 quyền giao hàng), 19 vai trò |
 | AI Copilot (đã merge vào main qua PR #2, 28/11) | Phase 1 + lõi Phase 2 đã lập trình: gateway, KB có phiên bản, AI Search, tra cứu dữ liệu qua Reporting Engine, Admin Console, Monitoring. Backend 253/253 test, Flutter 26/26, E2E trình duyệt 20/20. **Chưa gọi LLM thật** (chưa có provider được duyệt / khoá API), đang chạy chế độ tra cứu KB. Phase 3–5 chưa làm. Xem `docs/10-ai-copilot.md` |
+| LLM nội bộ + thiết kế M365 Copilot (nhánh `feature/ai-onprem-llm`, 01/12) | Gói Docker tuỳ chọn Ollama / vLLM, hướng dẫn `docs/15-onprem-llm.md`, lọc khối `<think>`. Thiết kế kết nối Microsoft 365 Copilot `docs/16` chờ duyệt. **Chưa chạy với model thật** |
 | AI Copilot vòng 2 (nhánh `feature/ai-copilot-2`, 28/11) | Thêm adapter Bedrock / Vertex AI; khung đánh giá Giai đoạn 5 (tab Đánh giá, bộ 16 câu khởi tạo, chế độ tra cứu 14/14 đạt, 2 bỏ qua); khung đề xuất hành động Giai đoạn 4 (Level 2/3, người dùng xác nhận mới chạy, mặc định tắt). Backend 280/280, Flutter 31/31, E2E 25/25. **Vẫn chưa gọi LLM thật**; Giai đoạn 3 và AI tạo báo cáo chưa làm |
 | Stamp + phiếu trình ký PDF (PR) | Đã làm, đã test backend và xem PDF; chưa cho TTMS |
 | Chặn yêu cầu thanh toán đợt khi mốc chưa nghiệm thu | Đã làm (backend, test, thông báo); chưa thử trên giao diện |

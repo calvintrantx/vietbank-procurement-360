@@ -6,7 +6,7 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPublicKey, createVerify, generateKeyPairSync } from 'node:crypto';
-import { callProvider, clearProviderTokenCache, parseServiceAccount, ProviderError, type ChatRequest, type ProviderConfig } from '../../src/modules/ai/providers.js';
+import { callProvider, clearProviderTokenCache, stripReasoning, parseServiceAccount, ProviderError, type ChatRequest, type ProviderConfig } from '../../src/modules/ai/providers.js';
 
 interface Seen { method: string; url: string; headers: IncomingMessage['headers']; body: any }
 let server: Server; let base = ''; let seen: Seen[] = [];
@@ -64,6 +64,25 @@ describe('AI provider adapters (local contract tests)', () => {
     expect(seen[0].headers.authorization).toBeUndefined();
     expect(r.text).toBe('OK');
     expect(r.usage).toBeNull();
+  });
+
+  it('open reasoning models (Ollama / vLLM): <think> blocks never reach the user; object tool arguments accepted', async () => {
+    seen = [];
+    reply = () => ({ status: 200, body: { choices: [{ finish_reason: 'tool_calls', message: {
+      content: '<think>Người dùng hỏi về PR-2026-0001 giá 1.2 tỷ...</think>',
+      reasoning_content: 'internal chain of thought',
+      tool_calls: [{ id: 'o1', type: 'function', function: { name: 'query_data', arguments: { dataset: 'pr', measures: ['pr_count'] } } }],
+    } }] } });
+    const r = await callProvider(cfg('openai_compatible', { api_key_env: null, endpoint: `${base}/v1` }), req, { env });
+    expect(seen[0].url).toBe('/v1/chat/completions');
+    expect(r.text).toBe('');
+    expect(r.toolCalls).toEqual([{ id: 'o1', name: 'query_data', args: { dataset: 'pr', measures: ['pr_count'] } }]);
+
+    expect(stripReasoning('<think>a\nb</think>\n\nCâu trả lời')).toBe('Câu trả lời');
+    expect(stripReasoning('Trước <THINKING>x</THINKING> sau')).toBe('Trước  sau');
+    expect(stripReasoning('suy nghĩ dở dang</think>Kết quả')).toBe('Kết quả');
+    expect(stripReasoning('Trả lời <think>bị cắt do max_tokens')).toBe('Trả lời');
+    expect(stripReasoning('Không có thẻ')).toBe('Không có thẻ');
   });
 
   it('azure_openai: deployment URL, api-key header, max_completion_tokens', async () => {
