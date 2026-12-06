@@ -50,7 +50,14 @@ async function session(user) {
   const field = (label) => page.getByRole('textbox', { name: label });
   const select = async (label, option) => {
     await page.getByRole('button', { name: label }).first().click(); await page.waitForTimeout(600);
-    await page.getByRole('menuitem', { name: option }).first().click(); await page.waitForTimeout(500);
+    // Menu thả xuống chỉ dựng phần đang hiển thị: DB E2E chạy nhiều lượt có nhiều PR, cuộn trong menu tới khi thấy mục.
+    const item = page.getByRole('menuitem', { name: option }).first();
+    for (let i = 0; i < 25 && !(await item.isVisible().catch(() => false)); i++) {
+      const box = await page.getByRole('menuitem').first().boundingBox();
+      if (box) await page.mouse.move(box.x + box.width / 2, box.y + 200);
+      await page.mouse.wheel(0, 400); await page.waitForTimeout(250);
+    }
+    await item.click(); await page.waitForTimeout(500);
   };
   const button = async (name) => { await page.getByRole('button', { name, exact: false }).first().click(); await page.waitForTimeout(900); };
   const waitResp = (re, timeout = 20000) => page.waitForResponse((r) => re.test(`${r.request().method()} ${new URL(r.url()).pathname}`), { timeout });

@@ -54,6 +54,17 @@ class _CopilotFabState extends State<CopilotFab> {
   }
 }
 
+/// Khoảng trống phía dưới vùng nội dung khi nút Copilot nổi đang hiện, để nút không che nút Lưu / Huỷ ở cuối form.
+class CopilotFabSpacer extends StatelessWidget {
+  const CopilotFabSpacer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ctl = context.watch<CopilotController>();
+    return SizedBox(key: const Key('copilot-fab-spacer'), height: ctl.available && !ctl.open ? 72 : 0);
+  }
+}
+
 /// Khung Copilot: bên phải (màn hình rộng, 400px) hoặc phủ toàn bộ vùng nội dung (màn hình hẹp). Thu gọn được.
 class CopilotSidePanel extends StatelessWidget {
   const CopilotSidePanel({super.key, required this.location, this.fullWidth = false});

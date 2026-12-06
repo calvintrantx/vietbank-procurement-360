@@ -4,6 +4,12 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Regression, build và bộ cài LAN, Phase MN-8 (06/12, nhánh `feature/menu-mn8-lan-regression`)
+- **Bộ cài LAN offline** (`deploy/lan/`): `build-bundle.sh` (máy build) đóng gói ảnh Docker API / Web / PostgreSQL + compose + script; `install.sh` / `install.ps1` trên máy văn phòng tự nạp ảnh, tạo `.env` với secret ngẫu nhiên, ghi địa chỉ LAN, khởi động, chờ sẵn sàng, tạo admin ban đầu, (Windows) mở tường lửa Domain / Private; chạy lại để cập nhật mà giữ dữ liệu. `backup.sh` / `backup.ps1` sao lưu CSDL + tài liệu + `.env` kèm SHA256. Hướng dẫn người vận hành `deploy/lan/README-LAN.md`.
+- Sửa: nút AI Copilot nổi che nút Lưu / Huỷ ở cuối form (khung ứng dụng chừa chỗ khi nút hiện).
+- Sửa: tài khoản phải đổi mật khẩu / bật MFA không còn gọi API dữ liệu chủ và menu (bị máy chủ chặn 403).
+- E2E mới `e2e/lan-smoke.mjs` (truy cập qua địa chỉ LAN); cập nhật 4 script E2E cũ theo tính năng mới (Menu 06 đã hiện, menu AI trùng chữ, chi tiết PR dài hơn, menu chọn PR dài hơn).
+
 ### Package Dashboard và tuỳ chỉnh dashboard, Phase MN-7 (06/12, nhánh `feature/menu-mn7-dashboard`)
 - **Package Dashboard** (REQ-MN-029–034, Menu 06 › `/package-dashboard`): dataset mới `package` (số gói, đang thực hiện, chậm tiến độ, hoàn thành, % đúng hạn, tiến độ bình quân, mốc quá hạn, rủi ro mở / rủi ro cao, ngân sách kế hoạch liên kết, dự phòng; chiều trạng thái, tình trạng tiến độ, loại gói, đơn vị đề xuất, người phụ trách, mức rủi ro…). Phạm vi theo quyền `package.read` như danh sách gói; số tiền theo phạm vi `pr.view_financial` (người không có quyền thấy số gói nhưng tiền là null). Mẫu hệ thống `PACKAGE_DASHBOARD` 10 widget, drill-down tới chi tiết gói.
 - **Dashboard tuỳ chỉnh** (REQ-MN-003 §3.9, AT-MN-28/29): hộp thoại "Sắp xếp & ẩn / hiện" kéo-thả đổi thứ tự (hoặc nút lên / xuống), đổi rộng (3/4/6/8/12 cột) và cao, công tắc ẩn / hiện; bố cục tự xếp lại trên lưới 12 cột. Widget ẩn không truy vấn (`status: HIDDEN`), khi sửa vẫn hiện mờ kèm nút "Hiện lại". Mẫu hệ thống không bị đổi (lưu thành dashboard của mình rồi tuỳ chỉnh).

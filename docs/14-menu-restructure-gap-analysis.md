@@ -175,7 +175,7 @@ MN-1 Menu + Cơ cấu tổ chức (XONG)
 | MN-5 | Thực thể Gói mua sắm + 17 tab, HĐ auto-renewal + notice deadline, Payment Schedule theo sự kiện, Cash Flow | 029–040 | Phối hợp thread Core (thanh toán / nghiệm thu) | Lớn |
 | MN-6 | Vendor contacts, người ký / uỷ quyền, lịch sử quan hệ tự tổng hợp, kho tài liệu tập trung | 041–045, 037 | — | Vừa |
 | MN-7 | Dashboard Tổng quan theo §3 (global filter, Show/Hide, kéo thả, resize, saved views), Advanced Table, Record Detail chuẩn | 003, 046, 047 | — | Lớn |
-| MN-8 | Regression, E2E trình duyệt, build Web/Windows/Android, cập nhật toàn bộ tài liệu §54 | 054, 055 | Keystore, chứng chỉ | Vừa |
+| MN-8 | Regression, E2E trình duyệt, build Web/Windows/Android, cập nhật toàn bộ tài liệu §54 | 054, 055 | Keystore, chứng chỉ | Vừa. **Xong 06/12** (Web qua LAN): regression 13 E2E + backend + Flutter, bộ cài LAN offline, diễn tập sao lưu / khôi phục; Windows / Android native và iOS chưa build |
 
 **Critical Path:** MN-2 → MN-3 → MN-4 → MN-5 (dữ liệu ngân sách và liên kết line item là nền cho mọi tổng hợp phía sau). MN-6 và MN-7 có thể chạy song song một phần sau MN-4.
 

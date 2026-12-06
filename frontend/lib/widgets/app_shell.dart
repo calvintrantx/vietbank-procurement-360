@@ -181,6 +181,8 @@ class AppShell extends StatelessWidget {
                   child: Column(
                     children: [
                       Expanded(child: child),
+                      // Chừa chỗ cho nút AI Copilot nổi để nút không che nút Lưu / Huỷ ở cuối form (E2E MN-8 phát hiện).
+                      if (user != null) const CopilotFabSpacer(),
                       const _Footer(),
                     ],
                   ),

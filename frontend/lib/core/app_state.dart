@@ -64,12 +64,16 @@ class AppState extends ChangeNotifier {
     user = CurrentUser((data['user'] as Map).cast<String, dynamic>());
     final lang = user!.json['preferredLanguage'] as String?;
     if (lang == 'en' || lang == 'vi') locale = Locale(lang!);
-    try {
-      if (user!.can('master.read')) master = (await api.get('/master/all') as Map).cast<String, dynamic>();
-    } catch (e) {
-      debugPrint('master data load failed: $e');
+    // Phải đổi mật khẩu / bật MFA trước: máy chủ chặn mọi API nghiệp vụ (403), nên chưa tải dữ liệu chủ và menu.
+    // Đổi mật khẩu xong người dùng đăng nhập lại; bật MFA xong gọi reloadAfterMfa().
+    if (!user!.mustChangePassword && !user!.mfaEnrollmentRequired) {
+      try {
+        if (user!.can('master.read')) master = (await api.get('/master/all') as Map).cast<String, dynamic>();
+      } catch (e) {
+        debugPrint('master data load failed: $e');
+      }
+      await loadNavigation(notify: false);
     }
-    await loadNavigation(notify: false);
     notifyListeners();
   }
 

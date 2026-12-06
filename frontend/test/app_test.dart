@@ -165,6 +165,9 @@ void main() {
 
     expect(find.byKey(const Key('pwd-forced')), findsOneWidget);
     expect(find.text('PR đang xử lý'), findsNothing); // không vào được Dashboard
+    // Chưa đổi mật khẩu thì máy chủ chặn API nghiệp vụ (403): client không gọi dữ liệu chủ / menu (MN-8, bộ cài LAN).
+    expect(calls, isNot(contains('GET /api/v1/master/all')));
+    expect(calls, isNot(contains('GET /api/v1/navigation')));
 
     // Client kiểm tra chính sách và xác nhận
     await tester.enterText(find.byKey(const Key('pwd-current')), 'Demo@Vbp360!2026');

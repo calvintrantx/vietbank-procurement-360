@@ -39,9 +39,10 @@ const y = async (page, label) => (await page.getByText(label, { exact: true }).f
   const { ctx, page, httpErrors, navStatus, navBody } = await session('manager');
   check('manager: GET /navigation 200', navStatus === 200);
   const codes = navBody.items.map((x) => x.code);
-  check('manager: API trả 7 menu bắt buộc khả dụng đúng thứ tự (M06 PLANNED bị ẩn)',
-    JSON.stringify(codes.slice(0, 7)) === JSON.stringify(['M01_OVERVIEW', 'M02_BUDGET', 'M03_PR', 'M04_RFX', 'M05_TTMS', 'M07_CONTRACT', 'M08_VENDOR']), codes.slice(0, 8).join(','));
-  const labels = ['Tổng quan', 'Ngân sách / Kế hoạch', 'Yêu cầu mua sắm (YCMS) – TTNS/PR', 'Báo giá RFx – RFI/RFP/RFQ', 'Tờ trình mua sắm (TTMS) – PO', 'Hợp đồng & Thanh toán', 'Nhà cung cấp'];
+  // Từ MN-5a, Menu 06 (Gói mua sắm) đã AVAILABLE: đủ 8 menu bắt buộc đúng thứ tự.
+  check('manager: API trả 8 menu bắt buộc khả dụng đúng thứ tự',
+    JSON.stringify(codes.slice(0, 8)) === JSON.stringify(['M01_OVERVIEW', 'M02_BUDGET', 'M03_PR', 'M04_RFX', 'M05_TTMS', 'M06_PACKAGE', 'M07_CONTRACT', 'M08_VENDOR']), codes.slice(0, 8).join(','));
+  const labels = ['Tổng quan', 'Ngân sách / Kế hoạch', 'Yêu cầu mua sắm (YCMS) – TTNS/PR', 'Báo giá RFx – RFI/RFP/RFQ', 'Tờ trình mua sắm (TTMS) – PO', 'Gói mua sắm', 'Hợp đồng & Thanh toán', 'Nhà cung cấp'];
   const ys = [];
   for (const l of labels) ys.push(await y(page, l));
   check('manager: sidebar hiển thị đúng thứ tự từ trên xuống', ys.every((v, i) => v > 0 && (i === 0 || v > ys[i - 1])), ys.map(Math.round).join(','));
