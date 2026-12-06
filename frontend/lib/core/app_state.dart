@@ -59,6 +59,16 @@ class AppState extends ChangeNotifier {
       'password': password,
       if (otp != null && otp.isNotEmpty) 'otp': otp.trim(),
     }) as Map<String, dynamic>;
+    await _applySession(data);
+  }
+
+  /// Đăng nhập Microsoft Entra (SSO): đổi vé một lần (từ #/sso?ticket=...) lấy phiên như đăng nhập thường.
+  Future<void> loginWithSsoTicket(String ticket) async {
+    final data = await api.post('/auth/sso/exchange', {'ticket': ticket}) as Map<String, dynamic>;
+    await _applySession(data);
+  }
+
+  Future<void> _applySession(Map<String, dynamic> data) async {
     api.accessToken = data['accessToken'] as String;
     api.refreshToken = data['refreshToken'] as String;
     user = CurrentUser((data['user'] as Map).cast<String, dynamic>());
