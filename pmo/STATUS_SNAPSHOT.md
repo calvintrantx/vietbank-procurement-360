@@ -6,18 +6,18 @@
 | Chỉ số | Giá trị |
 |---|---|
 | Yêu cầu (tổng / hiện hành) | 251 / 250 |
-| Implemented (Dev) | 104 (41.6%) |
-| Partially Implemented | 96 |
+| Implemented (Dev) | 107 (42.8%) |
+| Partially Implemented | 93 |
 | Integrated | 103 (41.2%) |
-| Có test chạy đạt (Testing + Verified) | 168 (67.2%) |
+| Có test chạy đạt (Testing + Verified) | 170 (68.0%) |
 | Verified | 16 (6.4%) |
 | Completed (DoD) | 0 |
 | Blocked | 43 |
 | Not Started | 19 |
 | Defect mở (High+) | 6 (1) |
-| Test case Passed / Not Run / Blocked | 162 / 191 / 43 |
+| Test case Passed / Not Run / Blocked | 164 / 191 / 43 |
 | Release checklist Must đạt | 2/26 |
-| Effort còn lại (ngày công) | 779–1609 |
+| Effort còn lại (ngày công) | 773–1600 |
 
 ## Module Status Summary
 
@@ -31,7 +31,7 @@
 | M06 | PR/TTNS & Intake | 10 | 7 | 2 | 6 | 9 | 1 | 9 | 0 | 10% |
 | M07 | SLA Engine & Milestones | 5 | 4 | 1 | 4 | 5 | 0 | 5 | 0 | 0% |
 | M08 | Assignment, Workload & Capacity | 3 | 2 | 1 | 2 | 3 | 0 | 3 | 0 | 0% |
-| M09 | Vendor Management | 8 | 4 | 4 | 3 | 6 | 0 | 8 | 0 | 0% |
+| M09 | Vendor Management | 8 | 7 | 1 | 3 | 8 | 0 | 8 | 0 | 0% |
 | M10 | RFQ, Quotation & Negotiation | 13 | 4 | 8 | 3 | 12 | 0 | 13 | 1 | 0% |
 | M11 | TTMS/PO & Approval | 17 | 10 | 7 | 4 | 13 | 0 | 17 | 2 | 0% |
 | M12 | Contract & Appendix | 7 | 1 | 4 | 2 | 4 | 0 | 7 | 0 | 0% |
