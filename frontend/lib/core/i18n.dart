@@ -10,6 +10,7 @@ import 'i18n_package.dart';
 import 'i18n_mn5b.dart';
 import 'i18n_mn6.dart';
 import 'i18n_mn6b.dart';
+import 'i18n_mn7.dart';
 import 'i18n_ttns.dart';
 import 'i18n_studio.dart';
 
@@ -23,6 +24,7 @@ const Map<String, Map<String, String>> _strings = {
     ...mn5bVi,
     ...mn6Vi,
     ...mn6bVi,
+    ...mn7Vi,
     ...rfxVi,
     'app.tagline': 'Hệ thống Quản trị Mua sắm',
     'login.title': 'Đăng nhập',
@@ -1033,6 +1035,7 @@ const Map<String, Map<String, String>> _strings = {
     ...mn5bEn,
     ...mn6En,
     ...mn6bEn,
+    ...mn7En,
     ...rfxEn,
     'app.tagline': 'Procurement Management System',
     'login.title': 'Sign in',
@@ -2130,6 +2133,10 @@ const Map<String, Map<String, String>> _enumLabels = {
     'OK': 'Bình thường',
     'FAILED': 'Thất bại',
     'ON_TRACK': 'Đúng tiến độ',
+    'PLANNING': 'Lập kế hoạch',
+    'IN_PROGRESS': 'Đang triển khai',
+    'AWAITING_CONTRACT': 'Chờ hợp đồng',
+    'AWAITING_PAYMENT': 'Chờ thanh toán',
     'AT_RISK': 'Có nguy cơ trễ',
     'OVERDUE': 'Quá hạn',
     'DUE_7D': 'Đến hạn trong 7 ngày',
@@ -2323,6 +2330,10 @@ const Map<String, Map<String, String>> _enumLabels = {
     'OK': 'OK',
     'FAILED': 'Failed',
     'ON_TRACK': 'On track',
+    'PLANNING': 'Planning',
+    'IN_PROGRESS': 'In progress',
+    'AWAITING_CONTRACT': 'Awaiting contract',
+    'AWAITING_PAYMENT': 'Awaiting payment',
     'AT_RISK': 'At risk',
     'OVERDUE': 'Overdue',
     'DUE_7D': 'Due in 7 days',

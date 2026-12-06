@@ -1,0 +1,3079 @@
+{
+  "items": [
+    {
+      "key": "pr",
+      "label": [
+        "PR / TTNS",
+        "Purchase requests"
+      ],
+      "description": "Danh mục PR / TTNS theo phạm vi người xem; hồ sơ mật chỉ hiện với người có quyền.",
+      "source": "purchase_requests, pr_plan_links, categories, departments, projects, users, teams, vendors",
+      "permission": "pr.read",
+      "drill_entity": "pr",
+      "dimensions": [
+        {
+          "key": "code",
+          "label": [
+            "Mã PR",
+            "PR code"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "status",
+          "label": [
+            "Trạng thái",
+            "Status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "priority",
+          "label": [
+            "Mức ưu tiên",
+            "Priority"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "pr_type",
+          "label": [
+            "Loại PR",
+            "PR type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "purchase_type",
+          "label": [
+            "Loại mua sắm",
+            "Purchase type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "expense_type",
+          "label": [
+            "CAPEX / OPEX",
+            "CAPEX / OPEX"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "category",
+          "label": [
+            "Mảng mua sắm",
+            "Procurement category"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "department",
+          "label": [
+            "Đơn vị yêu cầu",
+            "Requesting unit"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "project",
+          "label": [
+            "Dự án",
+            "Project"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "pic",
+          "label": [
+            "Người phụ trách",
+            "PIC"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "team",
+          "label": [
+            "Team",
+            "Team"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "vendor",
+          "label": [
+            "Nhà cung cấp",
+            "Vendor"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "hierarchy",
+          "label": [
+            "Cha / con",
+            "Parent / child"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "plan_link",
+          "label": [
+            "Trong / ngoài kế hoạch",
+            "Planned / unplanned"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "delay_responsibility",
+          "label": [
+            "Trách nhiệm chậm",
+            "Delay responsibility"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "deadline_status",
+          "label": [
+            "Tình trạng hạn",
+            "Deadline status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "aging_bucket",
+          "label": [
+            "Tuổi PR (ngày làm việc)",
+            "Aging (business days)"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "created_at",
+          "label": [
+            "Ngày tạo",
+            "Created"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "ttns_approved_date",
+          "label": [
+            "Ngày TTNS được duyệt",
+            "TTNS approved"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "received_date",
+          "label": [
+            "Ngày Procurement nhận",
+            "Received"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "accepted_date",
+          "label": [
+            "Ngày chấp nhận PR",
+            "Accepted"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "deadline",
+          "label": [
+            "Hạn hoàn thành",
+            "Deadline"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "closed_at",
+          "label": [
+            "Ngày đóng",
+            "Closed"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "pr_count",
+          "label": [
+            "Số PR (gồm cha và con)",
+            "PRs (parent + child)"
+          ],
+          "unit": "COUNT",
+          "definition": "Tổng số bản ghi PR trong phạm vi, gồm cả PR cha và PR con.",
+          "formula": "count(PR)",
+          "financial": false
+        },
+        {
+          "key": "work_items",
+          "label": [
+            "Số đầu việc PR",
+            "PR work items"
+          ],
+          "unit": "COUNT",
+          "definition": "Số PR lá: PR cha đã tách PR con không được đếm, để không tính trùng Parent / Child.",
+          "formula": "count(PR không có PR con)",
+          "financial": false
+        },
+        {
+          "key": "active",
+          "label": [
+            "PR đang xử lý",
+            "Active PRs"
+          ],
+          "unit": "COUNT",
+          "definition": "PR lá chưa đóng / huỷ, không gồm nháp.",
+          "formula": "count(PR lá, trạng thái ∉ {DRAFT, CLOSED, CANCELLED})",
+          "financial": false
+        },
+        {
+          "key": "overdue",
+          "label": [
+            "PR quá hạn",
+            "Overdue PRs"
+          ],
+          "unit": "COUNT",
+          "definition": "PR lá đang xử lý có hạn hoàn thành trước hôm nay.",
+          "formula": "count(PR đang xử lý, deadline < hôm nay)",
+          "financial": false
+        },
+        {
+          "key": "closed",
+          "label": [
+            "PR đã đóng",
+            "Closed PRs"
+          ],
+          "unit": "COUNT",
+          "definition": "PR lá đã đóng.",
+          "formula": "count(PR lá, CLOSED)",
+          "financial": false
+        },
+        {
+          "key": "completion_rate_pct",
+          "label": [
+            "Tỷ lệ hoàn thành đúng hạn",
+            "On-time completion rate"
+          ],
+          "unit": "PERCENT",
+          "definition": "Trong các PR lá có hạn (trừ PR huỷ), tỷ lệ PR đã đóng không muộn hơn hạn. Lọc theo \"Hạn hoàn thành\" trong kỳ sẽ ra đúng KPI PR_COMPLETION_RATE.",
+          "formula": "PR lá đóng ≤ hạn ÷ PR lá có hạn (trừ huỷ) × 100",
+          "financial": false
+        },
+        {
+          "key": "avg_processing_days",
+          "label": [
+            "Thời gian xử lý TB (ngày LV)",
+            "Avg processing time (business days)"
+          ],
+          "unit": "DAYS",
+          "definition": "Số ngày làm việc trung bình từ ngày chấp nhận PR đến ngày đóng, với PR lá đã đóng (cùng công thức KPI AVG_PROCESSING_DAYS).",
+          "formula": "Σ ngày LV (accepted_date → closed_at) ÷ số PR",
+          "financial": false
+        },
+        {
+          "key": "avg_aging_days",
+          "label": [
+            "Tuổi TB PR đang xử lý (ngày LV)",
+            "Avg age of active PRs (business days)"
+          ],
+          "unit": "DAYS",
+          "definition": "Số ngày làm việc từ ngày Procurement nhận PR (hoặc ngày gửi / tạo) đến hôm nay, với PR đang xử lý.",
+          "formula": "Σ ngày LV (received_date → hôm nay) ÷ số PR đang xử lý",
+          "financial": false
+        },
+        {
+          "key": "avg_receive_wait_days",
+          "label": [
+            "TTNS duyệt → Procurement nhận (ngày LV)",
+            "TTNS approval → received (business days)"
+          ],
+          "unit": "DAYS",
+          "definition": "Thời gian chờ từ ngày TTNS được duyệt đến ngày Procurement nhận hồ sơ lần đầu (không thuộc thời gian xử lý của Procurement). Chỉ tính PR gốc.",
+          "formula": "Σ ngày LV (ttns_approved_date → received_date) ÷ số PR gốc",
+          "financial": false
+        },
+        {
+          "key": "avg_doc_completion_days",
+          "label": [
+            "Thời gian bổ sung hồ sơ (ngày LV)",
+            "Document completion time (business days)"
+          ],
+          "unit": "DAYS",
+          "definition": "Từ ngày nhận PR lần đầu đến ngày nhận đủ hồ sơ hợp lệ. Chỉ tính PR gốc.",
+          "formula": "Σ ngày LV (received_date → docs_complete_date) ÷ số PR gốc",
+          "financial": false
+        },
+        {
+          "key": "budget_vnd",
+          "label": [
+            "Ngân sách PR (VND)",
+            "PR budget (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Ngân sách được duyệt của PR gốc (không cộng PR con vì PR con là phần tách từ ngân sách PR cha), trừ PR huỷ.",
+          "formula": "Σ budget_amount_vnd (PR gốc, ≠ CANCELLED)",
+          "financial": true
+        },
+        {
+          "key": "unplanned_pct",
+          "label": [
+            "Tỷ lệ mua sắm ngoài kế hoạch",
+            "Unplanned procurement ratio"
+          ],
+          "unit": "PERCENT",
+          "definition": "Tỷ lệ PR gốc (trừ huỷ) không liên kết hạng mục kế hoạch nào.",
+          "formula": "PR gốc không có liên kết kế hoạch ÷ PR gốc × 100",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "pr_line",
+      "label": [
+        "Dòng hàng PR → TTMS → Hợp đồng",
+        "PR lines → TTMS → contract"
+      ],
+      "description": "Mỗi dòng hàng của PR gốc và số lượng / giá trị đã đưa vào TTMS và hợp đồng (cộng cả dòng của PR con trỏ về dòng gốc).",
+      "source": "pr_line_items, ttms_lines, ttms, contract_lines, contracts",
+      "permission": "pr.read",
+      "drill_entity": "pr",
+      "dimensions": [
+        {
+          "key": "pr",
+          "label": [
+            "PR gốc",
+            "Root PR"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "item",
+          "label": [
+            "Hàng hoá / dịch vụ",
+            "Item"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "category",
+          "label": [
+            "Mảng mua sắm",
+            "Category"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "department",
+          "label": [
+            "Đơn vị yêu cầu",
+            "Requesting unit"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "mapping_status",
+          "label": [
+            "Tình trạng đặt hàng",
+            "Ordering status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "contract_status",
+          "label": [
+            "Tình trạng hợp đồng",
+            "Contract status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "created_at",
+          "label": [
+            "Ngày tạo dòng",
+            "Line created"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "lines",
+          "label": [
+            "Số dòng hàng",
+            "Lines"
+          ],
+          "unit": "COUNT",
+          "definition": "Số dòng hàng của PR gốc (phạm vi mua sắm gốc).",
+          "formula": "count(dòng PR gốc)",
+          "financial": false
+        },
+        {
+          "key": "quantity",
+          "label": [
+            "Số lượng yêu cầu",
+            "Requested qty"
+          ],
+          "unit": "NUMBER",
+          "definition": "Tổng số lượng yêu cầu trên dòng gốc.",
+          "formula": "Σ quantity",
+          "financial": false
+        },
+        {
+          "key": "split_qty",
+          "label": [
+            "Số lượng đã tách PR con",
+            "Qty split to child PRs"
+          ],
+          "unit": "NUMBER",
+          "definition": "Tổng số lượng đã chuyển sang các dòng PR con.",
+          "formula": "Σ quantity dòng con",
+          "financial": false
+        },
+        {
+          "key": "ordered_qty",
+          "label": [
+            "Số lượng đã đưa vào TTMS",
+            "Qty in TTMS"
+          ],
+          "unit": "NUMBER",
+          "definition": "Số lượng trên các TTMS chưa huỷ / từ chối, của dòng gốc và dòng con.",
+          "formula": "Σ ttms_lines.quantity",
+          "financial": false
+        },
+        {
+          "key": "remaining_qty",
+          "label": [
+            "Số lượng còn lại",
+            "Remaining qty"
+          ],
+          "unit": "NUMBER",
+          "definition": "Số lượng yêu cầu chưa đưa vào TTMS.",
+          "formula": "Σ max(quantity − đã đặt, 0)",
+          "financial": false
+        },
+        {
+          "key": "contracted_qty",
+          "label": [
+            "Số lượng đã ký hợp đồng",
+            "Contracted qty"
+          ],
+          "unit": "NUMBER",
+          "definition": "Số lượng trên dòng hợp đồng chưa huỷ.",
+          "formula": "Σ contract_lines.quantity",
+          "financial": false
+        },
+        {
+          "key": "ttms_count",
+          "label": [
+            "Số TTMS liên quan",
+            "Linked TTMS"
+          ],
+          "unit": "COUNT",
+          "definition": "Tổng số lượt TTMS gắn với từng dòng (1 TTMS gom nhiều dòng sẽ được đếm theo từng dòng).",
+          "formula": "Σ số TTMS của dòng",
+          "financial": false
+        },
+        {
+          "key": "est_vnd",
+          "label": [
+            "Dự toán (VND)",
+            "Estimate (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Dự toán dòng gốc.",
+          "formula": "Σ est_amount_vnd",
+          "financial": true
+        },
+        {
+          "key": "awarded_vnd",
+          "label": [
+            "Giá trị TTMS (VND)",
+            "TTMS value (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Giá trị (gồm VAT) trên TTMS chưa huỷ.",
+          "formula": "Σ ttms_lines.total_vnd",
+          "financial": true
+        },
+        {
+          "key": "contracted_vnd",
+          "label": [
+            "Giá trị hợp đồng (VND)",
+            "Contracted value (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Giá trị dòng hợp đồng chưa huỷ.",
+          "formula": "Σ contract_lines.total_vnd",
+          "financial": true
+        }
+      ]
+    },
+    {
+      "key": "checklist",
+      "label": [
+        "Checklist hồ sơ PR",
+        "PR document checklist"
+      ],
+      "description": "Từng hồ sơ trong checklist tiếp nhận của PR.",
+      "source": "pr_checklist_items, purchase_requests",
+      "permission": "pr.read",
+      "drill_entity": "pr",
+      "dimensions": [
+        {
+          "key": "status",
+          "label": [
+            "Trạng thái hồ sơ",
+            "Document status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "requirement",
+          "label": [
+            "Bắt buộc / tuỳ chọn",
+            "Requirement"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "document",
+          "label": [
+            "Hồ sơ",
+            "Document"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "category",
+          "label": [
+            "Mảng mua sắm",
+            "Category"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "department",
+          "label": [
+            "Đơn vị yêu cầu",
+            "Requesting unit"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "pr_status",
+          "label": [
+            "Trạng thái PR",
+            "PR status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "updated_at",
+          "label": [
+            "Ngày cập nhật",
+            "Updated"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "items",
+          "label": [
+            "Số hồ sơ",
+            "Documents"
+          ],
+          "unit": "COUNT",
+          "definition": "Số mục checklist.",
+          "formula": "count(mục)",
+          "financial": false
+        },
+        {
+          "key": "missing_mandatory",
+          "label": [
+            "Hồ sơ bắt buộc còn thiếu",
+            "Missing mandatory"
+          ],
+          "unit": "COUNT",
+          "definition": "Mục bắt buộc đang thiếu hoặc phải bổ sung.",
+          "formula": "count(MANDATORY, status ∈ {MISSING, NEED_REVISION})",
+          "financial": false
+        },
+        {
+          "key": "readiness_pct",
+          "label": [
+            "Mức sẵn sàng hồ sơ",
+            "Document readiness"
+          ],
+          "unit": "PERCENT",
+          "definition": "Tỷ lệ mục đã được chấp nhận, miễn hoặc không áp dụng.",
+          "formula": "mục ACCEPTED / WAIVED / NOT_APPLICABLE ÷ tổng mục × 100",
+          "financial": false
+        },
+        {
+          "key": "prs",
+          "label": [
+            "Số PR",
+            "PRs"
+          ],
+          "unit": "COUNT",
+          "definition": "Số PR có mục checklist.",
+          "formula": "count(distinct PR)",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "intake_decision",
+      "label": [
+        "Quyết định tiếp nhận PR",
+        "PR intake decisions"
+      ],
+      "description": "Các quyết định Accept / Accept with Conditions / Return / Reject.",
+      "source": "pr_intake_decisions, purchase_requests",
+      "permission": "pr.read",
+      "drill_entity": "pr",
+      "dimensions": [
+        {
+          "key": "decision",
+          "label": [
+            "Quyết định",
+            "Decision"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "decided_by",
+          "label": [
+            "Người quyết định",
+            "Decided by"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "department",
+          "label": [
+            "Đơn vị yêu cầu",
+            "Requesting unit"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "decided_at",
+          "label": [
+            "Ngày quyết định",
+            "Decided"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "decisions",
+          "label": [
+            "Số quyết định",
+            "Decisions"
+          ],
+          "unit": "COUNT",
+          "definition": "Số lượt quyết định tiếp nhận.",
+          "formula": "count(quyết định)",
+          "financial": false
+        },
+        {
+          "key": "prs",
+          "label": [
+            "Số PR",
+            "PRs"
+          ],
+          "unit": "COUNT",
+          "definition": "Số PR có quyết định.",
+          "formula": "count(distinct PR)",
+          "financial": false
+        },
+        {
+          "key": "avg_missing",
+          "label": [
+            "Hồ sơ bắt buộc thiếu TB",
+            "Avg missing mandatory"
+          ],
+          "unit": "NUMBER",
+          "definition": "Số hồ sơ bắt buộc còn thiếu trung bình tại thời điểm quyết định.",
+          "formula": "Σ missing_mandatory ÷ số quyết định",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "sla",
+      "label": [
+        "SLA & Milestone",
+        "SLA & milestones"
+      ],
+      "description": "Từng mốc SLA của PR: số ngày làm việc đã dùng (đã trừ tạm dừng được duyệt), chênh lệch so với mục tiêu và trạng thái tại hôm nay.",
+      "source": "v_pr_sla (pr_sla_milestones, sla_pauses, lịch làm việc), purchase_requests",
+      "permission": "pr.read",
+      "drill_entity": "pr",
+      "dimensions": [
+        {
+          "key": "milestone",
+          "label": [
+            "Mốc",
+            "Milestone"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "milestone_code",
+          "label": [
+            "Mã mốc",
+            "Milestone code"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "state",
+          "label": [
+            "Trạng thái SLA",
+            "SLA state"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "owner",
+          "label": [
+            "Người thực hiện",
+            "Owner"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "team",
+          "label": [
+            "Team",
+            "Team"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "priority",
+          "label": [
+            "Mức ưu tiên",
+            "Priority"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "purchase_type",
+          "label": [
+            "Loại mua sắm",
+            "Purchase type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "category",
+          "label": [
+            "Mảng mua sắm",
+            "Category"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "actual_end",
+          "label": [
+            "Ngày hoàn thành mốc",
+            "Milestone completed"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "planned_end",
+          "label": [
+            "Ngày kết thúc kế hoạch",
+            "Planned end"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "milestones",
+          "label": [
+            "Số mốc",
+            "Milestones"
+          ],
+          "unit": "COUNT",
+          "definition": "Số mốc SLA (không gồm mốc bỏ qua).",
+          "formula": "count(mốc ≠ SKIPPED)",
+          "financial": false
+        },
+        {
+          "key": "done",
+          "label": [
+            "Mốc hoàn thành",
+            "Completed"
+          ],
+          "unit": "COUNT",
+          "definition": "Mốc đã có ngày hoàn thành.",
+          "formula": "count(DONE_ON_TIME + DONE_LATE)",
+          "financial": false
+        },
+        {
+          "key": "compliance_pct",
+          "label": [
+            "Tuân thủ SLA",
+            "SLA compliance"
+          ],
+          "unit": "PERCENT",
+          "definition": "Tỷ lệ mốc hoàn thành trong số ngày làm việc mục tiêu, đã trừ tạm dừng được duyệt (lọc \"Ngày hoàn thành mốc\" theo kỳ sẽ ra đúng KPI SLA_COMPLIANCE).",
+          "formula": "mốc đúng hạn ÷ mốc hoàn thành × 100",
+          "financial": false
+        },
+        {
+          "key": "overdue",
+          "label": [
+            "Mốc quá hạn đang mở",
+            "Open overdue"
+          ],
+          "unit": "COUNT",
+          "definition": "Mốc đang thực hiện đã vượt số ngày mục tiêu.",
+          "formula": "count(OVERDUE)",
+          "financial": false
+        },
+        {
+          "key": "at_risk",
+          "label": [
+            "Mốc có nguy cơ trễ",
+            "At risk"
+          ],
+          "unit": "COUNT",
+          "definition": "Mốc đang thực hiện đã dùng ≥ ngưỡng cảnh báo (sla.at_risk_ratio) số ngày mục tiêu.",
+          "formula": "count(AT_RISK)",
+          "financial": false
+        },
+        {
+          "key": "avg_elapsed_days",
+          "label": [
+            "Ngày thực hiện TB",
+            "Avg elapsed days"
+          ],
+          "unit": "DAYS",
+          "definition": "Số ngày làm việc đã dùng trung bình (trừ tạm dừng).",
+          "formula": "Σ elapsed_days ÷ số mốc đã bắt đầu",
+          "financial": false
+        },
+        {
+          "key": "avg_variance_days",
+          "label": [
+            "Chênh lệch TB so với mục tiêu",
+            "Avg variance vs target"
+          ],
+          "unit": "DAYS",
+          "definition": "Ngày đã dùng trừ ngày mục tiêu; dương là chậm.",
+          "formula": "Σ (elapsed − target) ÷ số mốc đã bắt đầu",
+          "financial": false
+        },
+        {
+          "key": "paused_days",
+          "label": [
+            "Ngày tạm dừng",
+            "Paused days"
+          ],
+          "unit": "DAYS",
+          "definition": "Tổng ngày làm việc tạm dừng SLA đã được duyệt (chờ đơn vị yêu cầu, nhà cung cấp...).",
+          "formula": "Σ paused_days",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "sla_pause",
+      "label": [
+        "Tạm dừng SLA / nguyên nhân chờ",
+        "SLA pauses / waiting causes"
+      ],
+      "description": "Các yêu cầu tạm dừng SLA theo bên phải chờ; dùng phân tích điểm nghẽn và nguyên nhân gốc.",
+      "source": "sla_pauses, purchase_requests",
+      "permission": "pr.read",
+      "drill_entity": "pr",
+      "dimensions": [
+        {
+          "key": "waiting_party",
+          "label": [
+            "Bên phải chờ",
+            "Waiting party"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "milestone_code",
+          "label": [
+            "Mốc",
+            "Milestone"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "status",
+          "label": [
+            "Trạng thái duyệt",
+            "Approval status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "start_date",
+          "label": [
+            "Ngày bắt đầu",
+            "Start"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "pauses",
+          "label": [
+            "Số lần tạm dừng",
+            "Pauses"
+          ],
+          "unit": "COUNT",
+          "definition": "Số yêu cầu tạm dừng SLA.",
+          "formula": "count(tạm dừng)",
+          "financial": false
+        },
+        {
+          "key": "approved_days",
+          "label": [
+            "Ngày chờ được duyệt (ngày LV)",
+            "Approved waiting days"
+          ],
+          "unit": "DAYS",
+          "definition": "Tổng ngày làm việc của các khoảng tạm dừng đã duyệt (khoảng chưa kết thúc tính đến hôm nay).",
+          "formula": "Σ ngày LV (start_date → end_date)",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "task",
+      "label": [
+        "Công việc (Task)",
+        "Tasks"
+      ],
+      "description": "Mọi công việc (gắn PR hoặc hành chính / báo cáo / thanh toán...), theo phạm vi người xem.",
+      "source": "tasks, users, teams",
+      "permission": "task.read",
+      "drill_entity": "task",
+      "dimensions": [
+        {
+          "key": "status",
+          "label": [
+            "Trạng thái",
+            "Status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "priority",
+          "label": [
+            "Mức ưu tiên",
+            "Priority"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "assignee",
+          "label": [
+            "Người thực hiện",
+            "Assignee"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "team",
+          "label": [
+            "Team",
+            "Team"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "work_type",
+          "label": [
+            "Gắn PR / việc khác",
+            "PR-related / other"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "deadline_status",
+          "label": [
+            "Tình trạng hạn",
+            "Deadline status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "deadline",
+          "label": [
+            "Hạn",
+            "Deadline"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "completed_date",
+          "label": [
+            "Ngày hoàn thành",
+            "Completed"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "created_at",
+          "label": [
+            "Ngày tạo",
+            "Created"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "tasks",
+          "label": [
+            "Số task",
+            "Tasks"
+          ],
+          "unit": "COUNT",
+          "definition": "Số task trong phạm vi.",
+          "formula": "count(task)",
+          "financial": false
+        },
+        {
+          "key": "active",
+          "label": [
+            "Task đang mở",
+            "Open tasks"
+          ],
+          "unit": "COUNT",
+          "definition": "Task chưa hoàn thành / huỷ.",
+          "formula": "count(status ∉ {done, cancelled})",
+          "financial": false
+        },
+        {
+          "key": "overdue",
+          "label": [
+            "Task quá hạn",
+            "Overdue tasks"
+          ],
+          "unit": "COUNT",
+          "definition": "Task đang mở có hạn trước hôm nay.",
+          "formula": "count(đang mở, deadline < hôm nay)",
+          "financial": false
+        },
+        {
+          "key": "done",
+          "label": [
+            "Task hoàn thành",
+            "Completed tasks"
+          ],
+          "unit": "COUNT",
+          "definition": "Task đã hoàn thành.",
+          "formula": "count(done)",
+          "financial": false
+        },
+        {
+          "key": "on_time_pct",
+          "label": [
+            "Hoàn thành đúng hạn",
+            "On-time completion"
+          ],
+          "unit": "PERCENT",
+          "definition": "Trong các task có hạn (trừ huỷ), tỷ lệ đã hoàn thành không muộn hơn hạn (lọc \"Hạn\" theo kỳ sẽ ra đúng KPI TASK_ON_TIME).",
+          "formula": "task done ≤ hạn ÷ task có hạn × 100",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "ttms",
+      "label": [
+        "TTMS / PO",
+        "TTMS / PO"
+      ],
+      "description": "Tờ trình mua sắm: giá trị, thời gian duyệt nội bộ và HĐQLMS, tiết kiệm.",
+      "source": "ttms, ttms_lines, ttms_approvals, pr_line_items",
+      "permission": "ttms.read",
+      "drill_entity": "ttms",
+      "dimensions": [
+        {
+          "key": "status",
+          "label": [
+            "Trạng thái",
+            "Status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "route",
+          "label": [
+            "Cấp duyệt",
+            "Approval route"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "prepared_by",
+          "label": [
+            "Người lập",
+            "Prepared by"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "team",
+          "label": [
+            "Team",
+            "Team"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "submitted_at",
+          "label": [
+            "Ngày trình",
+            "Submitted"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "internal_approved_at",
+          "label": [
+            "Ngày duyệt nội bộ",
+            "Internal approval"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "approved_at",
+          "label": [
+            "Ngày duyệt cuối",
+            "Final approval"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "ttms",
+          "label": [
+            "Số TTMS",
+            "TTMS"
+          ],
+          "unit": "COUNT",
+          "definition": "Số tờ trình mua sắm.",
+          "formula": "count(TTMS)",
+          "financial": false
+        },
+        {
+          "key": "approved",
+          "label": [
+            "TTMS đã duyệt",
+            "Approved TTMS"
+          ],
+          "unit": "COUNT",
+          "definition": "TTMS đã được duyệt cuối.",
+          "formula": "count(APPROVED)",
+          "financial": false
+        },
+        {
+          "key": "value_vnd",
+          "label": [
+            "Giá trị TTMS (VND)",
+            "TTMS value (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Giá trị gồm VAT của TTMS chưa huỷ / từ chối.",
+          "formula": "Σ ttms.total_vnd",
+          "financial": true
+        },
+        {
+          "key": "savings_vnd",
+          "label": [
+            "Tiết kiệm (VND)",
+            "Savings (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Dự toán phần số lượng đưa vào TTMS trừ giá trị TTMS được duyệt (cùng công thức KPI SAVINGS_VND).",
+          "formula": "Σ (dự toán × SL TTMS ÷ SL dòng − giá trị TTMS)",
+          "financial": true
+        },
+        {
+          "key": "savings_pct",
+          "label": [
+            "Tỷ lệ tiết kiệm",
+            "Savings rate"
+          ],
+          "unit": "PERCENT",
+          "definition": "Tiết kiệm ÷ dự toán tương ứng.",
+          "formula": "Σ tiết kiệm ÷ Σ dự toán × 100",
+          "financial": true
+        },
+        {
+          "key": "avg_cycle_days",
+          "label": [
+            "Thời gian trình → duyệt cuối (ngày LV)",
+            "Submit → final approval (business days)"
+          ],
+          "unit": "DAYS",
+          "definition": "Ngày làm việc từ ngày trình đến ngày duyệt cuối.",
+          "formula": "Σ ngày LV ÷ số TTMS đã duyệt",
+          "financial": false
+        },
+        {
+          "key": "avg_internal_days",
+          "label": [
+            "Thời gian duyệt nội bộ (ngày LV)",
+            "Internal approval time (business days)"
+          ],
+          "unit": "DAYS",
+          "definition": "Ngày làm việc từ ngày trình đến khi Procurement duyệt nội bộ xong.",
+          "formula": "Σ ngày LV ÷ số TTMS",
+          "financial": false
+        },
+        {
+          "key": "avg_committee_days",
+          "label": [
+            "Thời gian duyệt HĐQLMS (ngày LV)",
+            "Committee approval time (business days)"
+          ],
+          "unit": "DAYS",
+          "definition": "Ngày làm việc từ duyệt nội bộ đến duyệt cuối của HĐQLMS.",
+          "formula": "Σ ngày LV ÷ số TTMS cấp HĐQLMS",
+          "financial": false
+        },
+        {
+          "key": "rework_pct",
+          "label": [
+            "Tỷ lệ bị trả lại / từ chối",
+            "Rework rate"
+          ],
+          "unit": "PERCENT",
+          "definition": "Tỷ lệ TTMS đã trình có ít nhất 1 lần bị trả lại hoặc từ chối.",
+          "formula": "TTMS bị trả lại / từ chối ÷ TTMS đã trình × 100",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "approval",
+      "label": [
+        "Lượt phê duyệt TTMS",
+        "TTMS approval steps"
+      ],
+      "description": "Từng bước duyệt nội bộ và HĐQLMS: người duyệt, kết quả, thời gian xử lý.",
+      "source": "ttms_approvals, ttms, users",
+      "permission": "ttms.read",
+      "drill_entity": "ttms",
+      "dimensions": [
+        {
+          "key": "stage",
+          "label": [
+            "Cấp duyệt",
+            "Stage"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "level",
+          "label": [
+            "Bước / ghế",
+            "Step / seat"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "approver",
+          "label": [
+            "Người duyệt",
+            "Approver"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "status",
+          "label": [
+            "Kết quả",
+            "Result"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "decided_at",
+          "label": [
+            "Ngày quyết định",
+            "Decided"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "activated_at",
+          "label": [
+            "Ngày nhận hồ sơ duyệt",
+            "Activated"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "steps",
+          "label": [
+            "Số lượt duyệt",
+            "Approval steps"
+          ],
+          "unit": "COUNT",
+          "definition": "Số bước duyệt (không gồm bước bị thay thế khi trình lại).",
+          "formula": "count(bước)",
+          "financial": false
+        },
+        {
+          "key": "decided",
+          "label": [
+            "Đã quyết định",
+            "Decided"
+          ],
+          "unit": "COUNT",
+          "definition": "Bước đã có quyết định.",
+          "formula": "count(decided_at ≠ ∅)",
+          "financial": false
+        },
+        {
+          "key": "pending",
+          "label": [
+            "Đang chờ duyệt",
+            "Pending"
+          ],
+          "unit": "COUNT",
+          "definition": "Bước đang chờ người duyệt.",
+          "formula": "count(pending)",
+          "financial": false
+        },
+        {
+          "key": "returned",
+          "label": [
+            "Trả lại / từ chối",
+            "Returned / rejected"
+          ],
+          "unit": "COUNT",
+          "definition": "Bước có quyết định trả lại hoặc từ chối.",
+          "formula": "count(returned + rejected)",
+          "financial": false
+        },
+        {
+          "key": "avg_turnaround_hours",
+          "label": [
+            "Thời gian duyệt TB (giờ)",
+            "Avg turnaround (hours)"
+          ],
+          "unit": "HOURS",
+          "definition": "Số giờ trung bình từ khi bước duyệt được kích hoạt đến khi có quyết định (cùng công thức KPI APPROVAL_TURNAROUND_HOURS).",
+          "formula": "Σ (decided_at − activated_at) ÷ số bước",
+          "financial": false
+        },
+        {
+          "key": "avg_pending_hours",
+          "label": [
+            "Thời gian đang chờ TB (giờ)",
+            "Avg waiting (hours)"
+          ],
+          "unit": "HOURS",
+          "definition": "Số giờ trung bình các bước đang chờ đã nằm ở người duyệt.",
+          "formula": "Σ (hiện tại − activated_at) ÷ số bước đang chờ",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "spend",
+      "label": [
+        "Chi tiêu theo TTMS được duyệt",
+        "Approved spend"
+      ],
+      "description": "Từng dòng của TTMS đã duyệt cuối: nhà cung cấp, mảng, đơn vị, đơn giá; dùng phân tích chi tiêu, tiết kiệm và lịch sử giá.",
+      "source": "ttms_lines, ttms, pr_line_items, purchase_requests, vendors, catalog_items",
+      "permission": "ttms.read",
+      "drill_entity": "ttms",
+      "dimensions": [
+        {
+          "key": "vendor",
+          "label": [
+            "Nhà cung cấp",
+            "Vendor"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "vendor_type",
+          "label": [
+            "Loại NCC (OEM / NPP / SI...)",
+            "Vendor type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "vendor_status",
+          "label": [
+            "Tình trạng NCC",
+            "Vendor status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "category",
+          "label": [
+            "Mảng mua sắm",
+            "Category"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "department",
+          "label": [
+            "Đơn vị yêu cầu",
+            "Requesting unit"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "project",
+          "label": [
+            "Dự án",
+            "Project"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "expense_type",
+          "label": [
+            "CAPEX / OPEX",
+            "CAPEX / OPEX"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "item",
+          "label": [
+            "Hàng hoá / dịch vụ",
+            "Item"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "approved_at",
+          "label": [
+            "Ngày duyệt TTMS",
+            "TTMS approved"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "lines",
+          "label": [
+            "Số dòng",
+            "Lines"
+          ],
+          "unit": "COUNT",
+          "definition": "Số dòng TTMS đã duyệt.",
+          "formula": "count(dòng)",
+          "financial": false
+        },
+        {
+          "key": "ttms",
+          "label": [
+            "Số TTMS",
+            "TTMS"
+          ],
+          "unit": "COUNT",
+          "definition": "Số TTMS đã duyệt.",
+          "formula": "count(distinct TTMS)",
+          "financial": false
+        },
+        {
+          "key": "spend_vnd",
+          "label": [
+            "Chi tiêu (VND)",
+            "Spend (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Giá trị gồm VAT của dòng TTMS được duyệt.",
+          "formula": "Σ ttms_lines.total_vnd",
+          "financial": true
+        },
+        {
+          "key": "baseline_vnd",
+          "label": [
+            "Dự toán tương ứng (VND)",
+            "Baseline (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Dự toán của phần số lượng đưa vào TTMS.",
+          "formula": "Σ est_amount_vnd × SL TTMS ÷ SL dòng",
+          "financial": true
+        },
+        {
+          "key": "savings_vnd",
+          "label": [
+            "Tiết kiệm (VND)",
+            "Savings (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Dự toán tương ứng trừ giá trị TTMS (cùng công thức KPI SAVINGS_VND).",
+          "formula": "Σ (dự toán tương ứng − giá trị TTMS)",
+          "financial": true
+        },
+        {
+          "key": "avg_unit_price_vnd",
+          "label": [
+            "Đơn giá TB (VND)",
+            "Avg unit price (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Đơn giá trước VAT quy đổi VND, trung bình theo dòng.",
+          "formula": "Σ unit_price × tỷ giá ÷ số dòng",
+          "financial": true
+        },
+        {
+          "key": "min_unit_price_vnd",
+          "label": [
+            "Đơn giá thấp nhất (VND)",
+            "Min unit price (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Đơn giá thấp nhất đã mua.",
+          "formula": "min(unit_price × tỷ giá)",
+          "financial": true
+        },
+        {
+          "key": "max_unit_price_vnd",
+          "label": [
+            "Đơn giá cao nhất (VND)",
+            "Max unit price (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Đơn giá cao nhất đã mua.",
+          "formula": "max(unit_price × tỷ giá)",
+          "financial": true
+        },
+        {
+          "key": "reference_price_vnd",
+          "label": [
+            "Giá tham chiếu danh mục (VND)",
+            "Catalogue reference price (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Giá tham chiếu của hàng hoá trong danh mục chuẩn (benchmark).",
+          "formula": "avg(catalog_items.reference_price)",
+          "financial": true
+        }
+      ]
+    },
+    {
+      "key": "plan",
+      "label": [
+        "Kế hoạch ngân sách & mua sắm",
+        "Budget & procurement plan"
+      ],
+      "description": "Hạng mục kế hoạch năm và mức thực hiện: ngân sách duyệt, đã phân bổ cho PR, còn lại, tiến độ nộp PR.",
+      "source": "plan_items, pr_plan_links, purchase_requests",
+      "permission": "plan.read",
+      "drill_entity": "plan",
+      "dimensions": [
+        {
+          "key": "fiscal_year",
+          "label": [
+            "Năm ngân sách",
+            "Fiscal year"
+          ],
+          "type": "number"
+        },
+        {
+          "key": "status",
+          "label": [
+            "Trạng thái",
+            "Status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "plan_type",
+          "label": [
+            "Loại kế hoạch",
+            "Plan type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "department",
+          "label": [
+            "Đơn vị",
+            "Unit"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "category",
+          "label": [
+            "Mảng mua sắm",
+            "Category"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "project",
+          "label": [
+            "Dự án",
+            "Project"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "expense_type",
+          "label": [
+            "CAPEX / OPEX",
+            "CAPEX / OPEX"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "purchase_type",
+          "label": [
+            "Loại mua sắm",
+            "Purchase type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "priority",
+          "label": [
+            "Mức ưu tiên",
+            "Priority"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "pic",
+          "label": [
+            "Người phụ trách",
+            "PIC"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "planned_quarter",
+          "label": [
+            "Quý dự kiến trình",
+            "Planned quarter"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "progress",
+          "label": [
+            "Tiến độ nộp PR",
+            "PR submission progress"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "planned_pr_receive_date",
+          "label": [
+            "Ngày dự kiến nhận PR",
+            "Planned PR receipt"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "planned_completion_date",
+          "label": [
+            "Ngày dự kiến hoàn thành",
+            "Planned completion"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "items",
+          "label": [
+            "Số hạng mục",
+            "Plan items"
+          ],
+          "unit": "COUNT",
+          "definition": "Số hạng mục kế hoạch.",
+          "formula": "count(hạng mục)",
+          "financial": false
+        },
+        {
+          "key": "approved_vnd",
+          "label": [
+            "Ngân sách được duyệt (VND)",
+            "Approved budget (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Ngân sách được duyệt hiện hành của hạng mục đã duyệt.",
+          "formula": "Σ approved_amount_vnd (APPROVED, CLOSED)",
+          "financial": false
+        },
+        {
+          "key": "original_vnd",
+          "label": [
+            "Ngân sách duyệt ban đầu (VND)",
+            "Original approved (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Ngân sách duyệt lần đầu (Original plan), trước các lần điều chỉnh.",
+          "formula": "Σ original_approved_vnd",
+          "financial": false
+        },
+        {
+          "key": "allocated_vnd",
+          "label": [
+            "Đã phân bổ cho PR (VND)",
+            "Allocated to PRs (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Tổng số tiền phân bổ từ hạng mục cho PR gốc chưa huỷ (không cộng PR con).",
+          "formula": "Σ pr_plan_links.allocated_amount_vnd",
+          "financial": false
+        },
+        {
+          "key": "remaining_vnd",
+          "label": [
+            "Ngân sách còn lại (VND)",
+            "Remaining budget (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Ngân sách duyệt trừ số đã phân bổ.",
+          "formula": "Σ (approved − allocated)",
+          "financial": false
+        },
+        {
+          "key": "utilization_pct",
+          "label": [
+            "Sử dụng ngân sách",
+            "Budget utilization"
+          ],
+          "unit": "PERCENT",
+          "definition": "Đã phân bổ ÷ ngân sách duyệt (cùng công thức KPI BUDGET_UTILIZATION).",
+          "formula": "Σ allocated ÷ Σ approved × 100",
+          "financial": false
+        },
+        {
+          "key": "completion_pct",
+          "label": [
+            "Hoàn thành kế hoạch (đã có PR)",
+            "Plan completion (PR submitted)"
+          ],
+          "unit": "PERCENT",
+          "definition": "Tỷ lệ hạng mục đã duyệt có PR được nộp (cùng ý nghĩa KPI PLAN_COMPLETION).",
+          "formula": "hạng mục có PR ÷ hạng mục đã duyệt × 100",
+          "financial": false
+        },
+        {
+          "key": "delayed_items",
+          "label": [
+            "Hạng mục chậm nộp PR",
+            "Delayed / unsubmitted items"
+          ],
+          "unit": "COUNT",
+          "definition": "Hạng mục đã duyệt, quá ngày dự kiến nhận PR mà chưa có PR.",
+          "formula": "count(APPROVED, chưa có PR, planned_pr_receive_date < hôm nay)",
+          "financial": false
+        },
+        {
+          "key": "forecast_vnd",
+          "label": [
+            "Dự báo chi tiêu cuối năm (VND)",
+            "Year-end spending forecast (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Đã phân bổ của hạng mục có PR + ngân sách duyệt của hạng mục chưa có PR nhưng còn dự kiến thực hiện trong năm.",
+          "formula": "Σ allocated (có PR) + Σ approved (chưa có PR, hoàn thành dự kiến trong năm)",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "package",
+      "label": [
+        "Gói mua sắm",
+        "Procurement packages"
+      ],
+      "description": "Gói mua sắm theo phạm vi xem gói (Menu 06): trạng thái, tiến độ, chậm, mốc quá hạn, rủi ro; ngân sách kế hoạch liên kết và dự phòng chỉ cộng gói người xem được xem tài chính (pr.view_financial).",
+      "source": "procurement_packages, package_plan_links, plan_items, package_milestones, package_risks",
+      "permission": "package.read",
+      "drill_entity": "package",
+      "dimensions": [
+        {
+          "key": "code",
+          "label": [
+            "Mã gói",
+            "Package code"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "status",
+          "label": [
+            "Trạng thái",
+            "Status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "nature",
+          "label": [
+            "Tính chất gói",
+            "Nature"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "package_type",
+          "label": [
+            "Loại gói",
+            "Package type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "fiscal_year",
+          "label": [
+            "Năm ngân sách",
+            "Fiscal year"
+          ],
+          "type": "number"
+        },
+        {
+          "key": "department",
+          "label": [
+            "Đơn vị đề xuất",
+            "Requesting unit"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "pic",
+          "label": [
+            "Người phụ trách",
+            "PIC"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "risk_level",
+          "label": [
+            "Mức rủi ro",
+            "Risk level"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "expense_type",
+          "label": [
+            "CAPEX / OPEX",
+            "CAPEX / OPEX"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "schedule",
+          "label": [
+            "Tình trạng tiến độ",
+            "Schedule state"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "planned_completion_date",
+          "label": [
+            "Ngày dự kiến hoàn thành",
+            "Planned completion"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "packages",
+          "label": [
+            "Số gói",
+            "Packages"
+          ],
+          "unit": "COUNT",
+          "definition": "Số gói mua sắm xem được (không gồm gói đã xoá).",
+          "formula": "count(gói)",
+          "financial": false
+        },
+        {
+          "key": "active",
+          "label": [
+            "Gói đang thực hiện",
+            "Open packages"
+          ],
+          "unit": "COUNT",
+          "definition": "Gói chưa hoàn thành và chưa huỷ.",
+          "formula": "count(status ∉ {COMPLETED, CANCELLED})",
+          "financial": false
+        },
+        {
+          "key": "delayed",
+          "label": [
+            "Gói chậm tiến độ",
+            "Delayed packages"
+          ],
+          "unit": "COUNT",
+          "definition": "Gói chưa xong đã quá ngày dự kiến hoàn thành hoặc ngày go-live yêu cầu (cùng quy tắc danh sách gói).",
+          "formula": "count(chưa xong, planned_completion < hôm nay hoặc golive < hôm nay)",
+          "financial": false
+        },
+        {
+          "key": "completed",
+          "label": [
+            "Gói hoàn thành",
+            "Completed packages"
+          ],
+          "unit": "COUNT",
+          "definition": "Gói trạng thái COMPLETED.",
+          "formula": "count(COMPLETED)",
+          "financial": false
+        },
+        {
+          "key": "on_time_pct",
+          "label": [
+            "Hoàn thành đúng hạn",
+            "Completed on time"
+          ],
+          "unit": "PERCENT",
+          "definition": "Tỷ lệ gói hoàn thành không muộn hơn ngày dự kiến (gói không có ngày dự kiến tính là đúng hạn).",
+          "formula": "hoàn thành ≤ dự kiến ÷ hoàn thành × 100",
+          "financial": false
+        },
+        {
+          "key": "avg_progress",
+          "label": [
+            "Tiến độ bình quân",
+            "Average progress"
+          ],
+          "unit": "PERCENT",
+          "definition": "Bình quân % tiến độ khai báo của gói đang thực hiện.",
+          "formula": "AVG(progress_pct) gói chưa xong",
+          "financial": false
+        },
+        {
+          "key": "overdue_milestones",
+          "label": [
+            "Mốc quá hạn",
+            "Overdue milestones"
+          ],
+          "unit": "COUNT",
+          "definition": "Mốc tiến độ của gói chưa có ngày thực tế mà đã qua ngày kế hoạch.",
+          "formula": "Σ mốc (actual_date trống, planned_date < hôm nay)",
+          "financial": false
+        },
+        {
+          "key": "open_risks",
+          "label": [
+            "Rủi ro đang mở",
+            "Open risks"
+          ],
+          "unit": "COUNT",
+          "definition": "Rủi ro trạng thái OPEN của gói.",
+          "formula": "Σ rủi ro OPEN",
+          "financial": false
+        },
+        {
+          "key": "high_risks",
+          "label": [
+            "Rủi ro cao đang mở",
+            "Open high risks"
+          ],
+          "unit": "COUNT",
+          "definition": "Rủi ro OPEN có điểm (khả năng × tác động) từ 8 trở lên, tức mức Cao / Nghiêm trọng như tab Rủi ro.",
+          "formula": "Σ rủi ro OPEN, likelihood × impact ≥ 8",
+          "financial": false
+        },
+        {
+          "key": "plan_budget_vnd",
+          "label": [
+            "Ngân sách kế hoạch liên kết (VND)",
+            "Linked plan budget (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Ngân sách duyệt của các gói kế hoạch liên kết với gói (mỗi gói kế hoạch thuộc tối đa một gói nên không cộng trùng); chỉ cộng gói người xem được xem tài chính.",
+          "formula": "Σ approved_amount_vnd (gói kế hoạch APPROVED / CLOSED liên kết)",
+          "financial": true
+        },
+        {
+          "key": "contingency_vnd",
+          "label": [
+            "Dự phòng của gói (VND)",
+            "Package contingency (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Dự phòng khai báo trên gói chưa huỷ; chỉ cộng gói người xem được xem tài chính.",
+          "formula": "Σ contingency_vnd (≠ CANCELLED)",
+          "financial": true
+        }
+      ]
+    },
+    {
+      "key": "contract",
+      "label": [
+        "Hợp đồng / phụ lục",
+        "Contracts / appendices"
+      ],
+      "description": "Danh mục hợp đồng, phụ lục theo quyền xem (gồm quyền được cấp theo hồ sơ); giá trị chỉ cộng khi người xem được xem giá.",
+      "source": "contracts, vendors, v_payment_milestones",
+      "permission": "contract.read",
+      "drill_entity": "contract",
+      "dimensions": [
+        {
+          "key": "status",
+          "label": [
+            "Trạng thái",
+            "Status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "doc_type",
+          "label": [
+            "Loại hồ sơ",
+            "Document type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "vendor",
+          "label": [
+            "Nhà cung cấp",
+            "Vendor"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "vendor_type",
+          "label": [
+            "Loại NCC",
+            "Vendor type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "vendor_status",
+          "label": [
+            "Tình trạng NCC",
+            "Vendor status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "owner",
+          "label": [
+            "Người quản lý",
+            "Owner"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "expiry_bucket",
+          "label": [
+            "Thời hạn còn lại",
+            "Time to expiry"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "signed_date",
+          "label": [
+            "Ngày ký",
+            "Signed"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "expiry_date",
+          "label": [
+            "Ngày hết hạn",
+            "Expiry"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "contracts",
+          "label": [
+            "Số hợp đồng / phụ lục",
+            "Contracts / appendices"
+          ],
+          "unit": "COUNT",
+          "definition": "Số hồ sơ hợp đồng và phụ lục xem được.",
+          "formula": "count(hồ sơ)",
+          "financial": false
+        },
+        {
+          "key": "active",
+          "label": [
+            "Đang hiệu lực",
+            "Active"
+          ],
+          "unit": "COUNT",
+          "definition": "Hồ sơ trạng thái ACTIVE.",
+          "formula": "count(ACTIVE)",
+          "financial": false
+        },
+        {
+          "key": "expiring_90",
+          "label": [
+            "Sắp hết hạn (≤90 ngày)",
+            "Expiring ≤90 days"
+          ],
+          "unit": "COUNT",
+          "definition": "Hợp đồng đang hiệu lực hết hạn trong 90 ngày tới.",
+          "formula": "count(ACTIVE, hôm nay ≤ expiry ≤ hôm nay + 90)",
+          "financial": false
+        },
+        {
+          "key": "value_vnd",
+          "label": [
+            "Giá trị (VND)",
+            "Value (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Giá trị gồm VAT; hợp đồng chính và phụ lục là các giá trị riêng (phụ lục là phần bổ sung), chỉ cộng hồ sơ người xem được xem giá.",
+          "formula": "Σ total_vnd (≠ CANCELLED)",
+          "financial": true
+        },
+        {
+          "key": "paid_vnd",
+          "label": [
+            "Đã thanh toán (VND)",
+            "Paid (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Số đã trả ròng (trừ hoàn tiền) trên các đợt thanh toán của hồ sơ.",
+          "formula": "Σ paid_vnd",
+          "financial": true
+        },
+        {
+          "key": "outstanding_vnd",
+          "label": [
+            "Giá trị còn lại (VND)",
+            "Outstanding (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Giá trị hồ sơ trừ số đã trả.",
+          "formula": "Σ (total_vnd − paid_vnd)",
+          "financial": true
+        }
+      ]
+    },
+    {
+      "key": "payment_milestone",
+      "label": [
+        "Đợt thanh toán (kế hoạch vs thực tế)",
+        "Payment milestones (planned vs actual)"
+      ],
+      "description": "Đợt thanh toán theo hợp đồng: kế hoạch, đã trả ròng, còn lại, trễ hạn, dự báo dòng tiền.",
+      "source": "v_payment_milestones (payment_milestones, payments), contracts, vendors",
+      "permission": "payment.read",
+      "drill_entity": "contract",
+      "dimensions": [
+        {
+          "key": "status",
+          "label": [
+            "Trạng thái thanh toán",
+            "Payment status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "contract",
+          "label": [
+            "Hợp đồng",
+            "Contract"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "vendor",
+          "label": [
+            "Nhà cung cấp",
+            "Vendor"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "owner",
+          "label": [
+            "Người phụ trách thanh toán",
+            "Payment owner"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "planned_date",
+          "label": [
+            "Ngày thanh toán dự kiến",
+            "Planned date"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "forecast_month",
+          "label": [
+            "Tháng dự báo chi",
+            "Forecast month"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "last_paid_date",
+          "label": [
+            "Ngày trả gần nhất",
+            "Last paid"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "milestones",
+          "label": [
+            "Số đợt thanh toán",
+            "Milestones"
+          ],
+          "unit": "COUNT",
+          "definition": "Số đợt chưa huỷ.",
+          "formula": "count(đợt ≠ huỷ)",
+          "financial": false
+        },
+        {
+          "key": "planned_vnd",
+          "label": [
+            "Kế hoạch (VND)",
+            "Planned (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Số tiền dự kiến (gồm VAT) của các đợt chưa huỷ.",
+          "formula": "Σ planned_total_vnd",
+          "financial": true
+        },
+        {
+          "key": "paid_vnd",
+          "label": [
+            "Thực tế đã trả (VND)",
+            "Actual paid (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Đã trả ròng = chi − hoàn tiền, chỉ tính khoản đã xác nhận PAID.",
+          "formula": "Σ paid_vnd",
+          "financial": true
+        },
+        {
+          "key": "outstanding_vnd",
+          "label": [
+            "Còn phải trả (VND)",
+            "Outstanding (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Kế hoạch trừ đã trả của các đợt chưa huỷ.",
+          "formula": "Σ (planned − paid)",
+          "financial": true
+        },
+        {
+          "key": "variance_vnd",
+          "label": [
+            "Chênh lệch thực tế − kế hoạch (VND)",
+            "Variance (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Đã trả trừ kế hoạch.",
+          "formula": "Σ (paid − planned)",
+          "financial": true
+        },
+        {
+          "key": "overdue",
+          "label": [
+            "Đợt quá hạn",
+            "Overdue milestones"
+          ],
+          "unit": "COUNT",
+          "definition": "Đợt đã qua ngày dự kiến mà chưa trả đủ.",
+          "formula": "count(OVERDUE)",
+          "financial": false
+        },
+        {
+          "key": "overdue_vnd",
+          "label": [
+            "Số tiền quá hạn (VND)",
+            "Overdue amount (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Còn phải trả của các đợt quá hạn.",
+          "formula": "Σ outstanding (OVERDUE)",
+          "financial": true
+        },
+        {
+          "key": "upcoming_30",
+          "label": [
+            "Sắp đến hạn 30 ngày",
+            "Due in 30 days"
+          ],
+          "unit": "COUNT",
+          "definition": "Đợt chưa trả đủ, đến hạn trong 30 ngày tới.",
+          "formula": "count(chưa đủ, planned_date ≤ hôm nay + 30)",
+          "financial": false
+        },
+        {
+          "key": "avg_delay_days",
+          "label": [
+            "Số ngày trễ TB",
+            "Avg delay days"
+          ],
+          "unit": "DAYS",
+          "definition": "Ngày trả cuối (hoặc hôm nay nếu chưa trả đủ) trừ ngày dự kiến, không âm.",
+          "formula": "Σ delay_days ÷ số đợt",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "payment",
+      "label": [
+        "Khoản thanh toán",
+        "Payments"
+      ],
+      "description": "Từng đề nghị / khoản thanh toán (gồm tạm ứng, giữ lại, hoàn tiền, điều chỉnh).",
+      "source": "payments, payment_milestones, contracts",
+      "permission": "payment.read",
+      "drill_entity": "contract",
+      "dimensions": [
+        {
+          "key": "status",
+          "label": [
+            "Trạng thái",
+            "Status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "payment_type",
+          "label": [
+            "Loại thanh toán",
+            "Payment type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "vendor",
+          "label": [
+            "Nhà cung cấp",
+            "Vendor"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "requested_by",
+          "label": [
+            "Người lập đề nghị",
+            "Requested by"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "request_date",
+          "label": [
+            "Ngày đề nghị",
+            "Request date"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        },
+        {
+          "key": "actual_date",
+          "label": [
+            "Ngày chi thực tế",
+            "Paid date"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "payments",
+          "label": [
+            "Số khoản",
+            "Payments"
+          ],
+          "unit": "COUNT",
+          "definition": "Số đề nghị / khoản thanh toán.",
+          "formula": "count(khoản)",
+          "financial": false
+        },
+        {
+          "key": "paid",
+          "label": [
+            "Khoản đã chi",
+            "Paid"
+          ],
+          "unit": "COUNT",
+          "definition": "Khoản đã xác nhận chi (PAID).",
+          "formula": "count(PAID)",
+          "financial": false
+        },
+        {
+          "key": "amount_vnd",
+          "label": [
+            "Số tiền (VND)",
+            "Amount (VND)"
+          ],
+          "unit": "VND",
+          "definition": "Số đã chi ròng (hoàn tiền mang dấu âm) của khoản PAID.",
+          "formula": "Σ amount_vnd (PAID, hoàn tiền âm)",
+          "financial": true
+        },
+        {
+          "key": "on_time_pct",
+          "label": [
+            "Chi đúng hạn",
+            "Paid on time"
+          ],
+          "unit": "PERCENT",
+          "definition": "Trong các khoản đã chi (trừ hoàn tiền), tỷ lệ chi không muộn hơn ngày dự kiến của đợt (cùng công thức KPI PAYMENT_ON_TIME).",
+          "formula": "khoản chi ≤ ngày dự kiến ÷ khoản đã chi × 100",
+          "financial": false
+        },
+        {
+          "key": "avg_processing_days",
+          "label": [
+            "Đề nghị → chi (ngày LV)",
+            "Request → paid (business days)"
+          ],
+          "unit": "DAYS",
+          "definition": "Ngày làm việc từ ngày đề nghị đến ngày chi.",
+          "formula": "Σ ngày LV ÷ số khoản đã chi",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "kpi",
+      "label": [
+        "Kết quả KPI",
+        "KPI results"
+      ],
+      "description": "Kết quả từng KPI theo kỳ và đối tượng (Phòng / Team / nhân viên) trong phạm vi được xem.",
+      "source": "kpi_results, kpi_evaluations, kpi_definitions, kpi_periods",
+      "permission": "kpi.read",
+      "drill_entity": "kpi_evaluation",
+      "dimensions": [
+        {
+          "key": "period",
+          "label": [
+            "Kỳ",
+            "Period"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "period_type",
+          "label": [
+            "Loại kỳ",
+            "Period type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "kpi",
+          "label": [
+            "KPI",
+            "KPI"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "kpi_code",
+          "label": [
+            "Mã KPI",
+            "KPI code"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "subject_type",
+          "label": [
+            "Loại đối tượng",
+            "Subject type"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "subject",
+          "label": [
+            "Đối tượng",
+            "Subject"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "scorecard",
+          "label": [
+            "Bộ chỉ tiêu",
+            "Scorecard"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "status",
+          "label": [
+            "Trạng thái đánh giá",
+            "Evaluation status"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "rating",
+          "label": [
+            "Xếp loại",
+            "Rating"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "period_start",
+          "label": [
+            "Ngày bắt đầu kỳ",
+            "Period start"
+          ],
+          "type": "date",
+          "grains": [
+            "year",
+            "quarter",
+            "month",
+            "week",
+            "day"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "key": "results",
+          "label": [
+            "Số kết quả KPI",
+            "KPI results"
+          ],
+          "unit": "COUNT",
+          "definition": "Số dòng kết quả (1 KPI × 1 đối tượng × 1 kỳ).",
+          "formula": "count(kết quả)",
+          "financial": false
+        },
+        {
+          "key": "evaluations",
+          "label": [
+            "Số đánh giá",
+            "Evaluations"
+          ],
+          "unit": "COUNT",
+          "definition": "Số bản đánh giá (đối tượng × kỳ).",
+          "formula": "count(distinct đánh giá)",
+          "financial": false
+        },
+        {
+          "key": "avg_total_score",
+          "label": [
+            "Tổng điểm TB",
+            "Avg total score"
+          ],
+          "unit": "SCORE",
+          "definition": "Tổng điểm trung bình của các bản đánh giá (mỗi bản tính 1 lần).",
+          "formula": "Σ total_score ÷ số đánh giá",
+          "financial": false
+        },
+        {
+          "key": "avg_achievement",
+          "label": [
+            "% đạt TB",
+            "Avg achievement"
+          ],
+          "unit": "PERCENT",
+          "definition": "Mức đạt trung bình của các KPI có dữ liệu.",
+          "formula": "Σ achievement_pct ÷ số KPI có dữ liệu",
+          "financial": false
+        },
+        {
+          "key": "target",
+          "label": [
+            "Chỉ tiêu TB",
+            "Avg target"
+          ],
+          "unit": "NUMBER",
+          "definition": "Chỉ tiêu trung bình (đã quy đổi theo số tháng của kỳ với đơn vị đếm / VND).",
+          "formula": "avg(target)",
+          "financial": false
+        },
+        {
+          "key": "actual",
+          "label": [
+            "Thực tế TB",
+            "Avg actual"
+          ],
+          "unit": "NUMBER",
+          "definition": "Giá trị thực tế dùng chấm điểm (sau điều chỉnh / nhập tay).",
+          "formula": "avg(actual)",
+          "financial": false
+        },
+        {
+          "key": "score",
+          "label": [
+            "Điểm KPI",
+            "KPI score"
+          ],
+          "unit": "SCORE",
+          "definition": "Tổng điểm có trọng số của các KPI có dữ liệu.",
+          "formula": "Σ score",
+          "financial": false
+        },
+        {
+          "key": "adjusted",
+          "label": [
+            "KPI được điều chỉnh",
+            "Adjusted KPIs"
+          ],
+          "unit": "COUNT",
+          "definition": "Số KPI tự động đã được điều chỉnh tay (có lý do).",
+          "formula": "count(is_adjusted)",
+          "financial": false
+        }
+      ]
+    },
+    {
+      "key": "workload",
+      "label": [
+        "Khối lượng công việc & năng lực",
+        "Workload & capacity"
+      ],
+      "description": "Mỗi nhân sự Phòng Mua sắm trong phạm vi: PR / PR con đang xử lý, task đang mở / quá hạn, việc chờ duyệt, khối lượng theo độ phức tạp và năng lực còn trống.",
+      "source": "users, purchase_requests, tasks, ttms_approvals, system_settings",
+      "permission": "task.read",
+      "drill_entity": "user",
+      "dimensions": [
+        {
+          "key": "person",
+          "label": [
+            "Nhân sự",
+            "Person"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "team",
+          "label": [
+            "Team",
+            "Team"
+          ],
+          "type": "string"
+        },
+        {
+          "key": "load_level",
+          "label": [
+            "Mức tải",
+            "Load level"
+          ],
+          "type": "string"
+        }
+      ],
+      "measures": [
+        {
+          "key": "people",
+          "label": [
+            "Số nhân sự",
+            "People"
+          ],
+          "unit": "COUNT",
+          "definition": "Số nhân sự Phòng Mua sắm đang hoạt động.",
+          "formula": "count(nhân sự)",
+          "financial": false
+        },
+        {
+          "key": "active_prs",
+          "label": [
+            "PR / PR con đang xử lý",
+            "Active PRs / child PRs"
+          ],
+          "unit": "COUNT",
+          "definition": "PR lá đang xử lý mà nhân sự là PIC.",
+          "formula": "Σ PR lá đang xử lý",
+          "financial": false
+        },
+        {
+          "key": "overdue_prs",
+          "label": [
+            "PR quá hạn",
+            "Overdue PRs"
+          ],
+          "unit": "COUNT",
+          "definition": "PR lá đang xử lý đã quá hạn.",
+          "formula": "Σ PR quá hạn",
+          "financial": false
+        },
+        {
+          "key": "active_tasks",
+          "label": [
+            "Task đang mở",
+            "Active tasks"
+          ],
+          "unit": "COUNT",
+          "definition": "Task chưa xong / huỷ được giao.",
+          "formula": "Σ task đang mở",
+          "financial": false
+        },
+        {
+          "key": "overdue_tasks",
+          "label": [
+            "Task quá hạn",
+            "Overdue tasks"
+          ],
+          "unit": "COUNT",
+          "definition": "Task đang mở đã quá hạn.",
+          "formula": "Σ task quá hạn",
+          "financial": false
+        },
+        {
+          "key": "due_7d",
+          "label": [
+            "Hạn trong 7 ngày",
+            "Due in 7 days"
+          ],
+          "unit": "COUNT",
+          "definition": "Task đang mở có hạn trong 7 ngày tới.",
+          "formula": "Σ task hạn ≤ 7 ngày",
+          "financial": false
+        },
+        {
+          "key": "admin_tasks",
+          "label": [
+            "Việc hành chính / báo cáo / thanh toán",
+            "Admin / reporting / payment tasks"
+          ],
+          "unit": "COUNT",
+          "definition": "Task đang mở không gắn PR.",
+          "formula": "Σ task không gắn PR",
+          "financial": false
+        },
+        {
+          "key": "pending_approvals",
+          "label": [
+            "Việc chờ mình duyệt",
+            "Pending approvals"
+          ],
+          "unit": "COUNT",
+          "definition": "Bước duyệt TTMS đang chờ nhân sự.",
+          "formula": "Σ bước pending",
+          "financial": false
+        },
+        {
+          "key": "weighted_load",
+          "label": [
+            "Khối lượng theo độ phức tạp (điểm)",
+            "Complexity-weighted load (points)"
+          ],
+          "unit": "NUMBER",
+          "definition": "PR: khẩn 3, cao 2, trung bình 1, thấp 0,5 điểm; task: khẩn 1,5, cao 1, trung bình 0,5, thấp 0,25 điểm.",
+          "formula": "Σ điểm PR + Σ điểm task",
+          "financial": false
+        },
+        {
+          "key": "capacity",
+          "label": [
+            "Năng lực (điểm)",
+            "Capacity (points)"
+          ],
+          "unit": "NUMBER",
+          "definition": "Năng lực chuẩn mỗi người (cấu hình workload.capacity_points, mặc định 20).",
+          "formula": "Σ capacity",
+          "financial": false
+        },
+        {
+          "key": "available",
+          "label": [
+            "Năng lực còn trống (điểm)",
+            "Available capacity (points)"
+          ],
+          "unit": "NUMBER",
+          "definition": "Năng lực trừ khối lượng hiện tại, không âm.",
+          "formula": "Σ max(capacity − load, 0)",
+          "financial": false
+        }
+      ]
+    }
+  ],
+  "chart_types": [
+    "kpi_card",
+    "bar",
+    "stacked_bar",
+    "line",
+    "area",
+    "pie",
+    "donut",
+    "combo",
+    "waterfall",
+    "funnel",
+    "heatmap",
+    "treemap",
+    "scatter",
+    "gauge",
+    "pivot",
+    "table",
+    "gantt",
+    "kanban",
+    "calendar"
+  ],
+  "grains": [
+    "year",
+    "quarter",
+    "month",
+    "week",
+    "day"
+  ],
+  "filter_ops": [
+    "eq",
+    "neq",
+    "in",
+    "nin",
+    "gte",
+    "lte",
+    "between",
+    "contains"
+  ]
+}

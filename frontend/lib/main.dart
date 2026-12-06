@@ -137,6 +137,7 @@ class _VbpAppState extends State<VbpApp> {
             GoRoute(path: '/contracts/renewals', builder: (_, _) => const ContractRenewalsScreen()),
             GoRoute(path: '/cash-flow', builder: (_, _) => const CashFlowScreen()),
             GoRoute(path: '/package-overview', builder: (_, _) => const PackageOverviewScreen()),
+            GoRoute(path: '/package-dashboard', builder: (_, _) => const PackageDashboardScreen()),
             GoRoute(path: '/assignments', builder: (_, _) => const AssignmentsScreen()),
             GoRoute(path: '/rfqs', builder: (_, s) => RfqListScreen(key: ValueKey(s.uri.toString()), kind: s.uri.queryParameters['kind'])),
             GoRoute(path: '/savings', builder: (_, _) => const SavingsScreen()),

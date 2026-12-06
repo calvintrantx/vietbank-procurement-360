@@ -1,0 +1,265 @@
+{
+  "id": "5dbfb2c9-fa2a-4da7-983c-e59222cbbbb2",
+  "code": "PACKAGE_DASHBOARD",
+  "name_vi": "Package Dashboard",
+  "name_en": "Package dashboard",
+  "description": "Gói mua sắm: đang thực hiện, chậm, mốc quá hạn, rủi ro, tiến độ; ngân sách kế hoạch liên kết theo quyền xem tài chính (Menu 06, MN-7).",
+  "category": "package",
+  "is_template": true,
+  "owner_id": null,
+  "is_shared": false,
+  "widgets": [
+    {
+      "id": "w1",
+      "chart": "kpi_card",
+      "query": {
+        "dataset": "package",
+        "measures": [
+          "active"
+        ],
+        "dimensions": []
+      },
+      "layout": {
+        "h": 2,
+        "w": 3,
+        "x": 0,
+        "y": 0
+      },
+      "title_en": "Open packages",
+      "title_vi": "Gói đang thực hiện",
+      "accessible": true
+    },
+    {
+      "id": "w2",
+      "chart": "kpi_card",
+      "query": {
+        "dataset": "package",
+        "measures": [
+          "delayed"
+        ],
+        "dimensions": []
+      },
+      "layout": {
+        "h": 2,
+        "w": 3,
+        "x": 3,
+        "y": 0
+      },
+      "title_en": "Delayed packages",
+      "title_vi": "Gói chậm tiến độ",
+      "accessible": true
+    },
+    {
+      "id": "w3",
+      "chart": "kpi_card",
+      "query": {
+        "dataset": "package",
+        "measures": [
+          "overdue_milestones"
+        ],
+        "dimensions": []
+      },
+      "layout": {
+        "h": 2,
+        "w": 3,
+        "x": 6,
+        "y": 0
+      },
+      "title_en": "Overdue milestones",
+      "title_vi": "Mốc quá hạn",
+      "accessible": true
+    },
+    {
+      "id": "w4",
+      "chart": "kpi_card",
+      "query": {
+        "dataset": "package",
+        "measures": [
+          "high_risks"
+        ],
+        "dimensions": []
+      },
+      "layout": {
+        "h": 2,
+        "w": 3,
+        "x": 9,
+        "y": 0
+      },
+      "title_en": "Open high risks",
+      "title_vi": "Rủi ro cao đang mở",
+      "accessible": true
+    },
+    {
+      "id": "w5",
+      "chart": "donut",
+      "query": {
+        "dataset": "package",
+        "measures": [
+          "packages"
+        ],
+        "dimensions": [
+          {
+            "key": "status"
+          }
+        ]
+      },
+      "layout": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 2
+      },
+      "title_en": "Packages by status",
+      "title_vi": "Gói theo trạng thái",
+      "accessible": true
+    },
+    {
+      "id": "w6",
+      "chart": "bar",
+      "query": {
+        "dataset": "package",
+        "measures": [
+          "packages"
+        ],
+        "dimensions": [
+          {
+            "key": "schedule"
+          }
+        ]
+      },
+      "layout": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 2
+      },
+      "title_en": "Schedule state",
+      "title_vi": "Tình trạng tiến độ",
+      "accessible": true
+    },
+    {
+      "id": "w7",
+      "chart": "stacked_bar",
+      "query": {
+        "sort": [
+          {
+            "dir": "desc",
+            "field": "active"
+          }
+        ],
+        "limit": 15,
+        "dataset": "package",
+        "measures": [
+          "active",
+          "delayed"
+        ],
+        "dimensions": [
+          {
+            "key": "department"
+          }
+        ]
+      },
+      "layout": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 6
+      },
+      "title_en": "Packages by requesting unit",
+      "title_vi": "Gói theo đơn vị đề xuất",
+      "accessible": true
+    },
+    {
+      "id": "w8",
+      "chart": "bar",
+      "query": {
+        "dataset": "package",
+        "measures": [
+          "packages",
+          "open_risks"
+        ],
+        "dimensions": [
+          {
+            "key": "risk_level"
+          }
+        ]
+      },
+      "layout": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 6
+      },
+      "title_en": "Packages by risk level",
+      "title_vi": "Gói theo mức rủi ro",
+      "accessible": true
+    },
+    {
+      "id": "w9",
+      "chart": "bar",
+      "query": {
+        "dataset": "package",
+        "measures": [
+          "plan_budget_vnd",
+          "contingency_vnd"
+        ],
+        "dimensions": [
+          {
+            "key": "package_type"
+          }
+        ]
+      },
+      "layout": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 10
+      },
+      "title_en": "Linked plan budget by package type",
+      "title_vi": "Ngân sách kế hoạch liên kết theo loại gói",
+      "accessible": true
+    },
+    {
+      "id": "w10",
+      "chart": "table",
+      "query": {
+        "sort": [
+          {
+            "dir": "desc",
+            "field": "active"
+          }
+        ],
+        "limit": 50,
+        "dataset": "package",
+        "measures": [
+          "active",
+          "delayed",
+          "avg_progress",
+          "overdue_milestones",
+          "high_risks"
+        ],
+        "dimensions": [
+          {
+            "key": "pic"
+          }
+        ]
+      },
+      "layout": {
+        "h": 5,
+        "w": 12,
+        "x": 0,
+        "y": 14
+      },
+      "title_en": "Packages by PIC",
+      "title_vi": "Gói theo người phụ trách",
+      "accessible": true
+    }
+  ],
+  "filters": [],
+  "sort_order": 270,
+  "version": 1,
+  "created_at": "2026-12-06T04:45:14.320Z",
+  "updated_at": "2026-12-06T04:45:14.320Z",
+  "deleted_at": null,
+  "mine": false
+}

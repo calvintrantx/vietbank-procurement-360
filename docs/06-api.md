@@ -328,3 +328,8 @@ Hợp đồng (`/contracts`, MN-6): thêm `vendor_signatory_id` (POST / PATCH). 
 | GET / POST | `/plan-imports/profiles` | `plan.read` / `plan.create` | Mapping Profile: `{name, description?, config: {packages?, lines?, payments?: {sheet?, header_row?, columns: {field: "C" hoặc tiêu đề}}}}` |
 | PATCH / DELETE | `/plan-imports/profiles/:id` | người tạo hoặc `budget.manage` | Bắt buộc `version` |
 
+### Package Dashboard và bố cục dashboard (Phase MN-7, migration 062)
+
+- Dataset `package` trong `POST /analytics/query` và widget dashboard (quyền `package.read`, phạm vi như `GET /procurement-packages`; chỉ số tiền `plan_budget_vnd`, `contingency_vnd` trả `null` khi không có `pr.view_financial` trong phạm vi gói). Drill-down `entity: package`. Định nghĩa chỉ số: `docs/09-dashboards-reporting.md`.
+- Mẫu hệ thống `PACKAGE_DASHBOARD` (danh mục `package`), mở từ Menu 06 › Package Dashboard (`/package-dashboard`).
+- Widget nhận thêm `hidden: boolean` (tuỳ chọn) trong `POST/PATCH /analytics/dashboards`. Widget ẩn được lưu nhưng `POST /analytics/dashboards/:id/data` trả `{id, status: "HIDDEN"}` và không chạy truy vấn. Bố cục `layout {x, y, w, h}` vẫn kiểm tra trên lưới 12 cột (`422 INVALID_LAYOUT`).

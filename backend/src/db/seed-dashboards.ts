@@ -229,6 +229,18 @@ export const DASHBOARD_TEMPLATES: [string, string, string, string, string, WDef[
     ['Xu hướng đơn giá theo quý', 'Unit price trend by quarter', 'line', 'spend', ['avg_unit_price_vnd'], ['approved_at:quarter']],
     ['Đơn giá theo NCC', 'Unit price by vendor', 'scatter', 'spend', ['avg_unit_price_vnd', 'lines'], ['vendor']],
   ]],
+  ['PACKAGE_DASHBOARD', 'Package Dashboard', 'Package dashboard', 'package', 'Gói mua sắm: đang thực hiện, chậm, mốc quá hạn, rủi ro, tiến độ; ngân sách kế hoạch liên kết theo quyền xem tài chính (Menu 06, MN-7).', [
+    ['Gói đang thực hiện', 'Open packages', 'kpi_card', 'package', ['active'], []],
+    ['Gói chậm tiến độ', 'Delayed packages', 'kpi_card', 'package', ['delayed'], []],
+    ['Mốc quá hạn', 'Overdue milestones', 'kpi_card', 'package', ['overdue_milestones'], []],
+    ['Rủi ro cao đang mở', 'Open high risks', 'kpi_card', 'package', ['high_risks'], []],
+    ['Gói theo trạng thái', 'Packages by status', 'donut', 'package', ['packages'], ['status']],
+    ['Tình trạng tiến độ', 'Schedule state', 'bar', 'package', ['packages'], ['schedule']],
+    ['Gói theo đơn vị đề xuất', 'Packages by requesting unit', 'stacked_bar', 'package', ['active', 'delayed'], ['department'], top('active', 15)],
+    ['Gói theo mức rủi ro', 'Packages by risk level', 'bar', 'package', ['packages', 'open_risks'], ['risk_level']],
+    ['Ngân sách kế hoạch liên kết theo loại gói', 'Linked plan budget by package type', 'bar', 'package', ['plan_budget_vnd', 'contingency_vnd'], ['package_type']],
+    ['Gói theo người phụ trách', 'Packages by PIC', 'table', 'package', ['active', 'delayed', 'avg_progress', 'overdue_milestones', 'high_risks'], ['pic'], top('active', 50)],
+  ]],
   ['CONTRACT_PORTFOLIO', 'Danh mục hợp đồng', 'Contract portfolio', 'contract', 'Hợp đồng / phụ lục, giá trị, đã thanh toán, còn lại (chỉ cộng hồ sơ được xem giá).', [
     ['Hợp đồng / phụ lục', 'Contracts / appendices', 'kpi_card', 'contract', ['contracts'], []],
     ['Đang hiệu lực', 'Active', 'kpi_card', 'contract', ['active'], []],

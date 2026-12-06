@@ -210,6 +210,27 @@ Hạng mục kế hoạch năm và mức thực hiện: ngân sách duyệt, đ�
 | Hạng mục chậm nộp PR (`delayed_items`) | COUNT | Hạng mục đã duyệt, quá ngày dự kiến nhận PR mà chưa có PR. | count(APPROVED, chưa có PR, planned_pr_receive_date < hôm nay) |
 | Dự báo chi tiêu cuối năm (VND) (`forecast_vnd`) | VND | Đã phân bổ của hạng mục có PR + ngân sách duyệt của hạng mục chưa có PR nhưng còn dự kiến thực hiện trong năm. | Σ allocated (có PR) + Σ approved (chưa có PR, hoàn thành dự kiến trong năm) |
 
+### Gói mua sắm (`package`)
+
+Gói mua sắm theo phạm vi xem gói (Menu 06): trạng thái, tiến độ, chậm, mốc quá hạn, rủi ro; ngân sách kế hoạch liên kết và dự phòng chỉ cộng gói người xem được xem tài chính (pr.view_financial).
+
+- Quyền cần có: `package.read` (phạm vi theo vai trò). Nguồn: procurement_packages, package_plan_links, plan_items, package_milestones, package_risks. Drill-down tới: `package`.
+- Chiều phân tích: Mã gói (`code`); Trạng thái (`status`); Tính chất gói (`nature`); Loại gói (`package_type`); Năm ngân sách (`fiscal_year`); Đơn vị đề xuất (`department`); Người phụ trách (`pic`); Mức rủi ro (`risk_level`); CAPEX / OPEX (`expense_type`); Tình trạng tiến độ (`schedule`); Ngày dự kiến hoàn thành (`planned_completion_date`, theo năm/quý/tháng/tuần/ngày).
+
+| Chỉ số | Đơn vị | Định nghĩa | Công thức |
+|---|---|---|---|
+| Số gói (`packages`) | COUNT | Số gói mua sắm xem được (không gồm gói đã xoá). | count(gói) |
+| Gói đang thực hiện (`active`) | COUNT | Gói chưa hoàn thành và chưa huỷ. | count(status ∉ {COMPLETED, CANCELLED}) |
+| Gói chậm tiến độ (`delayed`) | COUNT | Gói chưa xong đã quá ngày dự kiến hoàn thành hoặc ngày go-live yêu cầu (cùng quy tắc danh sách gói). | count(chưa xong, planned_completion < hôm nay hoặc golive < hôm nay) |
+| Gói hoàn thành (`completed`) | COUNT | Gói trạng thái COMPLETED. | count(COMPLETED) |
+| Hoàn thành đúng hạn (`on_time_pct`) | PERCENT | Tỷ lệ gói hoàn thành không muộn hơn ngày dự kiến (gói không có ngày dự kiến tính là đúng hạn). | hoàn thành ≤ dự kiến ÷ hoàn thành × 100 |
+| Tiến độ bình quân (`avg_progress`) | PERCENT | Bình quân % tiến độ khai báo của gói đang thực hiện. | AVG(progress_pct) gói chưa xong |
+| Mốc quá hạn (`overdue_milestones`) | COUNT | Mốc tiến độ của gói chưa có ngày thực tế mà đã qua ngày kế hoạch. | Σ mốc (actual_date trống, planned_date < hôm nay) |
+| Rủi ro đang mở (`open_risks`) | COUNT | Rủi ro trạng thái OPEN của gói. | Σ rủi ro OPEN |
+| Rủi ro cao đang mở (`high_risks`) | COUNT | Rủi ro OPEN có điểm (khả năng × tác động) từ 8 trở lên, tức mức Cao / Nghiêm trọng như tab Rủi ro. | Σ rủi ro OPEN, likelihood × impact ≥ 8 |
+| Ngân sách kế hoạch liên kết (VND) (`plan_budget_vnd`) (tiền) | VND | Ngân sách duyệt của các gói kế hoạch liên kết với gói (mỗi gói kế hoạch thuộc tối đa một gói nên không cộng trùng); chỉ cộng gói người xem được xem tài chính. | Σ approved_amount_vnd (gói kế hoạch APPROVED / CLOSED liên kết) |
+| Dự phòng của gói (VND) (`contingency_vnd`) (tiền) | VND | Dự phòng khai báo trên gói chưa huỷ; chỉ cộng gói người xem được xem tài chính. | Σ contingency_vnd (≠ CANCELLED) |
+
 ### Hợp đồng / phụ lục (`contract`)
 
 Danh mục hợp đồng, phụ lục theo quyền xem (gồm quyền được cấp theo hồ sơ); giá trị chỉ cộng khi người xem được xem giá.
@@ -316,7 +337,7 @@ Mọi hoạt động được ghi nhận (đăng nhập, xem, tạo, sửa, duy�
 
 (tiền): chỉ số tiền, chỉ cộng bản ghi người xem được xem giá.
 
-## 4. 34 dashboard mẫu
+## 4. 35 dashboard mẫu
 
 | # | Mã | Dashboard | Mô tả | Widget (nguồn dữ liệu) |
 |---|---|---|---|---|
@@ -346,14 +367,15 @@ Mọi hoạt động được ghi nhận (đăng nhập, xem, tạo, sửa, duy�
 | 24 | `SPEND_ANALYSIS` | Phân tích chi tiêu | Chi tiêu theo thời gian, mảng, đơn vị, CAPEX/OPEX, loại nhà cung cấp. | Tổng chi tiêu (spend); Số TTMS đã duyệt (spend); Chi tiêu theo tháng (spend); Chi tiêu theo mảng (spend); CAPEX / OPEX (spend); Chi tiêu theo đơn vị (spend); Chi tiêu theo loại NCC (spend) |
 | 25 | `SAVINGS_COST_AVOIDANCE` | Tiết kiệm & Tránh chi phí | Tiết kiệm = dự toán tương ứng − giá trị TTMS được duyệt; ghi nhận cho người lập TTMS. | Tiết kiệm (spend); Tỷ lệ tiết kiệm (ttms); Tiết kiệm theo tháng (spend); Tiết kiệm theo mảng (spend); Tiết kiệm theo người lập TTMS (ttms) |
 | 26 | `HISTORICAL_PRICE_BENCHMARK` | Lịch sử giá & Benchmark | Đơn giá đã mua theo thời gian so với giá tham chiếu danh mục. | Đơn giá theo hàng hoá (spend); Xu hướng đơn giá theo quý (spend); Đơn giá theo NCC (spend) |
-| 27 | `CONTRACT_PORTFOLIO` | Danh mục hợp đồng | Hợp đồng / phụ lục, giá trị, đã thanh toán, còn lại (chỉ cộng hồ sơ được xem giá). | Hợp đồng / phụ lục (contract); Đang hiệu lực (contract); Giá trị (contract); Giá trị còn lại (contract); Theo trạng thái (contract); Giá trị theo NCC (Top 10) (contract); Hợp đồng chính / phụ lục (contract) |
-| 28 | `CONTRACT_EXPIRY_RENEWAL` | Hết hạn & Gia hạn hợp đồng | Hợp đồng đang hiệu lực sắp hết hạn để chủ động gia hạn / tái ký. | Sắp hết hạn (≤90 ngày) (contract); Thời hạn còn lại (contract); Hết hạn theo tháng (contract); Hợp đồng cần gia hạn (contract) |
-| 29 | `DELIVERY_ACCEPTANCE` | Giao hàng & Nghiệm thu | Mốc Giao hàng và Nghiệm thu: đúng hạn, đang trễ, người thực hiện. | Tuân thủ giao hàng / nghiệm thu (sla); Trạng thái (sla); Thời gian thực hiện TB (sla); Đang trễ theo người thực hiện (sla) |
-| 30 | `PAYMENT_PLANNED_VS_ACTUAL` | Thanh toán kế hoạch vs thực tế | Số tiền và thời điểm thanh toán so với kế hoạch theo hợp đồng. | Chênh lệch thực tế − kế hoạch (payment_milestone); Chi đúng hạn (payment); Số ngày trễ TB (payment_milestone); Đề nghị → chi (ngày LV) (payment); Kế hoạch vs thực tế theo tháng (payment_milestone); Theo nhà cung cấp (payment_milestone) |
-| 31 | `CASH_FLOW_FORECAST` | Dự báo dòng tiền | Số còn phải trả theo tháng / quý dự kiến (đợt quá hạn dồn vào tháng hiện tại). | Dự báo chi theo tháng (payment_milestone); Dự báo theo quý (payment_milestone); Dự báo theo năm (payment_milestone); Dự báo chi tiêu kế hoạch cuối năm (plan) |
-| 32 | `OUTSTANDING_OVERDUE_PAYMENT` | Thanh toán còn lại & quá hạn | Đợt thanh toán quá hạn, sắp đến hạn và còn phải trả. | Đợt quá hạn (payment_milestone); Số tiền quá hạn (payment_milestone); Đến hạn 30 ngày (payment_milestone); Còn phải trả theo trạng thái (payment_milestone); Đợt quá hạn theo hợp đồng (payment_milestone) |
-| 33 | `USER_ACTIVITY_SECURITY` | Hoạt động người dùng & Bảo mật | Đăng nhập, hoạt động, sự kiện bảo mật, IP. | Đăng nhập thất bại (audit); Sự kiện bảo mật (audit); Người dùng hoạt động (audit); Lượt xuất dữ liệu (audit); Hoạt động theo ngày (audit); Hoạt động theo người dùng (audit); Sự kiện bảo mật theo IP (audit) |
-| 34 | `AUDIT_COMPLIANCE` | Kiểm toán & Tuân thủ | Nhật ký thay đổi theo phân hệ, đơn vị, người thực hiện; truy xuất tới bản ghi. | Sự kiện theo phân hệ (audit); Sự kiện theo đơn vị (audit); Kết quả (audit); Hành động theo đối tượng (audit) |
+| 27 | `PACKAGE_DASHBOARD` | Package Dashboard | Gói mua sắm: đang thực hiện, chậm, mốc quá hạn, rủi ro, tiến độ; ngân sách kế hoạch liên kết theo quyền xem tài chính (Menu 06, MN-7). | Gói đang thực hiện (package); Gói chậm tiến độ (package); Mốc quá hạn (package); Rủi ro cao đang mở (package); Gói theo trạng thái (package); Tình trạng tiến độ (package); Gói theo đơn vị đề xuất (package); Gói theo mức rủi ro (package); Ngân sách kế hoạch liên kết theo loại gói (package); Gói theo người phụ trách (package) |
+| 28 | `CONTRACT_PORTFOLIO` | Danh mục hợp đồng | Hợp đồng / phụ lục, giá trị, đã thanh toán, còn lại (chỉ cộng hồ sơ được xem giá). | Hợp đồng / phụ lục (contract); Đang hiệu lực (contract); Giá trị (contract); Giá trị còn lại (contract); Theo trạng thái (contract); Giá trị theo NCC (Top 10) (contract); Hợp đồng chính / phụ lục (contract) |
+| 29 | `CONTRACT_EXPIRY_RENEWAL` | Hết hạn & Gia hạn hợp đồng | Hợp đồng đang hiệu lực sắp hết hạn để chủ động gia hạn / tái ký. | Sắp hết hạn (≤90 ngày) (contract); Thời hạn còn lại (contract); Hết hạn theo tháng (contract); Hợp đồng cần gia hạn (contract) |
+| 30 | `DELIVERY_ACCEPTANCE` | Giao hàng & Nghiệm thu | Mốc Giao hàng và Nghiệm thu: đúng hạn, đang trễ, người thực hiện. | Tuân thủ giao hàng / nghiệm thu (sla); Trạng thái (sla); Thời gian thực hiện TB (sla); Đang trễ theo người thực hiện (sla) |
+| 31 | `PAYMENT_PLANNED_VS_ACTUAL` | Thanh toán kế hoạch vs thực tế | Số tiền và thời điểm thanh toán so với kế hoạch theo hợp đồng. | Chênh lệch thực tế − kế hoạch (payment_milestone); Chi đúng hạn (payment); Số ngày trễ TB (payment_milestone); Đề nghị → chi (ngày LV) (payment); Kế hoạch vs thực tế theo tháng (payment_milestone); Theo nhà cung cấp (payment_milestone) |
+| 32 | `CASH_FLOW_FORECAST` | Dự báo dòng tiền | Số còn phải trả theo tháng / quý dự kiến (đợt quá hạn dồn vào tháng hiện tại). | Dự báo chi theo tháng (payment_milestone); Dự báo theo quý (payment_milestone); Dự báo theo năm (payment_milestone); Dự báo chi tiêu kế hoạch cuối năm (plan) |
+| 33 | `OUTSTANDING_OVERDUE_PAYMENT` | Thanh toán còn lại & quá hạn | Đợt thanh toán quá hạn, sắp đến hạn và còn phải trả. | Đợt quá hạn (payment_milestone); Số tiền quá hạn (payment_milestone); Đến hạn 30 ngày (payment_milestone); Còn phải trả theo trạng thái (payment_milestone); Đợt quá hạn theo hợp đồng (payment_milestone) |
+| 34 | `USER_ACTIVITY_SECURITY` | Hoạt động người dùng & Bảo mật | Đăng nhập, hoạt động, sự kiện bảo mật, IP. | Đăng nhập thất bại (audit); Sự kiện bảo mật (audit); Người dùng hoạt động (audit); Lượt xuất dữ liệu (audit); Hoạt động theo ngày (audit); Hoạt động theo người dùng (audit); Sự kiện bảo mật theo IP (audit) |
+| 35 | `AUDIT_COMPLIANCE` | Kiểm toán & Tuân thủ | Nhật ký thay đổi theo phân hệ, đơn vị, người thực hiện; truy xuất tới bản ghi. | Sự kiện theo phân hệ (audit); Sự kiện theo đơn vị (audit); Kết quả (audit); Hành động theo đối tượng (audit) |
 
 Loại biểu đồ hỗ trợ: KPI card, bar, stacked bar, line, area, pie, donut, combo, waterfall, funnel, heatmap, treemap, scatter, gauge, pivot, table, gantt, kanban, calendar (phần vẽ biểu đồ thuộc giao diện Flutter, giai đoạn J).
 

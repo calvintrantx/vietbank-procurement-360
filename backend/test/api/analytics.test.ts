@@ -205,10 +205,10 @@ describe('Dashboard accuracy (numbers come from the database, within the viewer\
 });
 
 describe('Dashboards', () => {
-  it('ships 34 templates and every widget runs without error for each role', { timeout: 120_000 }, async () => {
-    expect(DASHBOARD_TEMPLATES.length).toBe(34);
+  it('ships 35 templates and every widget runs without error for each role', { timeout: 120_000 }, async () => {
+    expect(DASHBOARD_TEMPLATES.length).toBe(35);
     const rows = (await ctx.pool.query('SELECT id, code FROM dashboards WHERE is_template ORDER BY sort_order')).rows;
-    expect(rows.length).toBe(34);
+    expect(rows.length).toBe(35);
     for (const user of ['director', 'manager', 'lead.it', 'buyer1', 'payment.admin', 'auditor', 'finance']) {
       const p = (await loadPrincipal(ctx.pool as any, await ctx.userId(user)))!;
       let ok = 0;

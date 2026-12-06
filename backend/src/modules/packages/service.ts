@@ -44,28 +44,8 @@ export const STAGES: Record<string, PackageStatus[]> = {
 export const DELAYED_SQL = (a: string) =>
   `(${a}.status NOT IN ('COMPLETED','CANCELLED') AND (${a}.planned_completion_date < CURRENT_DATE OR ${a}.required_golive_date < CURRENT_DATE))`;
 
-const ownCond = (a: string, me: string) =>
-  `(${a}.created_by = ${me} OR ${a}.pic_id = ${me} OR ${a}.procurement_manager_id = ${me} OR ${me} = ANY(${a}.purchaser_ids))`;
-
-/** Điều kiện phạm vi trên procurement_packages alias `a` cho quyền `perm`. */
-export function packageScopeCond(p: Principal, perm: string, a: string, params: SqlParams): string {
-  const scope = scopeOf(p, perm);
-  if (!scope) return 'FALSE';
-  if (scope === 'all') return 'TRUE';
-  const me = params.add(p.id);
-  // package.manage phạm vi own: chỉ người tạo, PIC, quản lý mua sắm (chuyên viên tham gia chỉ xem).
-  const parts = [perm === 'package.manage'
-    ? `(${a}.created_by = ${me} OR ${a}.pic_id = ${me} OR ${a}.procurement_manager_id = ${me})`
-    : ownCond(a, me)];
-  if ((scope === 'team' || scope === 'department') && p.teamId) {
-    parts.push(`EXISTS (SELECT 1 FROM users tu WHERE tu.id IN (${a}.pic_id, ${a}.created_by) AND tu.team_id = ${params.add(p.teamId)})`);
-  }
-  if (scope === 'department' && p.departmentId) {
-    const d = params.add(p.departmentId);
-    parts.push(`(${a}.requesting_department_id = ${d} OR ${d} = ANY(${a}.participating_department_ids) OR ${d} = ANY(${a}.beneficiary_department_ids))`);
-  }
-  return `(${parts.join(' OR ')})`;
-}
+import { ownCond, packageFinCond, packageScopeCond } from './access.js';
+export { packageFinCond, packageScopeCond };
 
 type Row = Record<string, any>;
 

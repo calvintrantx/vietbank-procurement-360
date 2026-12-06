@@ -16,6 +16,13 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Package Dashboard và tuỳ chỉnh dashboard, Phase MN-7 (06/12, nhánh `feature/menu-mn7-dashboard`)
+- **Package Dashboard** (REQ-MN-029–034, Menu 06 › `/package-dashboard`): dataset mới `package` (số gói, đang thực hiện, chậm tiến độ, hoàn thành, % đúng hạn, tiến độ bình quân, mốc quá hạn, rủi ro mở / rủi ro cao, ngân sách kế hoạch liên kết, dự phòng; chiều trạng thái, tình trạng tiến độ, loại gói, đơn vị đề xuất, người phụ trách, mức rủi ro…). Phạm vi theo quyền `package.read` như danh sách gói; số tiền theo phạm vi `pr.view_financial` (người không có quyền thấy số gói nhưng tiền là null). Mẫu hệ thống `PACKAGE_DASHBOARD` 10 widget, drill-down tới chi tiết gói.
+- **Dashboard tuỳ chỉnh** (REQ-MN-003 §3.9, AT-MN-28/29): hộp thoại "Sắp xếp & ẩn / hiện" kéo-thả đổi thứ tự (hoặc nút lên / xuống), đổi rộng (3/4/6/8/12 cột) và cao, công tắc ẩn / hiện; bố cục tự xếp lại trên lưới 12 cột. Widget ẩn không truy vấn (`status: HIDDEN`), khi sửa vẫn hiện mờ kèm nút "Hiện lại". Mẫu hệ thống không bị đổi (lưu thành dashboard của mình rồi tuỳ chỉnh).
+- Nhãn tiếng Việt / tiếng Anh cho trạng thái gói trên biểu đồ.
+- Tách điều kiện phạm vi gói sang module thuần `packages/access.ts` (tránh vòng import qua `app.ts` khi dataset dùng lại).
+- Migration `062_package_dashboard.sql`.
+
 ### Due Diligence, Scorecard cấu hình, trạng thái NCC, Phase MN-6b (06/12, nhánh `feature/menu-mn6b-vendor-dd`)
 - **Due Diligence có nguồn** (REQ-MN-044): nguồn thông tin, số / mã tra cứu, ngày của nguồn, cờ "Có AI hỗ trợ soạn"; trạng thái Chưa xác minh / Đã xác minh / Không xác minh được. Người xác minh phải khác người nhập (service + CHECK DB), xác minh cần nguồn và ngày nguồn. Màn hình "Due Diligence" (Menu 08) lọc trạng thái xác minh, sắp hết hạn 30 ngày.
 - **Scorecard theo tiêu chí cấu hình** (REQ-MN-045): loại cấu hình mới `VENDOR_SCORECARD` trong Administration Studio (tiêu chí, trọng số tổng 100, loại kỳ Q / H / FY, vai trò được chấm; Maker-Checker, phiên bản). Form chấm điểm lấy tiêu chí đang hiệu lực; mỗi lần chấm lưu ảnh chụp tiêu chí và trọng số nên điểm cũ không đổi khi cấu hình đổi. Màn hình "Đánh giá & Scorecard".

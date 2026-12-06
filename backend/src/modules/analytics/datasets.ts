@@ -14,6 +14,7 @@
  */
 import { scopeOf, prAccessCond, prScopeCond, taskAccessCond, planScopeCond, ttmsAccessCond, contractReadCond, contractScopeCond, type Principal, type SqlParams } from '../../core/rbac/policy.js';
 import { evalScope } from '../kpi/service.js';
+import { packageFinCond, packageScopeCond } from '../packages/access.js';
 
 export type DimType = 'string' | 'date' | 'number' | 'boolean';
 export type Unit = 'COUNT' | 'VND' | 'PERCENT' | 'DAYS' | 'HOURS' | 'NUMBER' | 'SCORE';
@@ -456,6 +457,58 @@ export const DATASETS: Record<string, Dataset> = {
         'Đã phân bổ của hạng mục có PR + ngân sách duyệt của hạng mục chưa có PR nhưng còn dự kiến thực hiện trong năm.', 'Σ allocated (có PR) + Σ approved (chưa có PR, hoàn thành dự kiến trong năm)'),
     },
     drill: { entity: 'plan', id: 'pi.id', code: 'pi.code', title: 'pi.name', status: 'pi.status', order: 'pi.code' },
+  },
+
+  package: {
+    key: 'package', label: ['Gói mua sắm', 'Procurement packages'], perm: 'package.read', source: 'procurement_packages, package_plan_links, plan_items, package_milestones, package_risks',
+    description: 'Gói mua sắm theo phạm vi xem gói (Menu 06): trạng thái, tiến độ, chậm, mốc quá hạn, rủi ro; ngân sách kế hoạch liên kết và dự phòng chỉ cộng gói người xem được xem tài chính (pr.view_financial).',
+    base: (p, ps) => ({
+      from: `procurement_packages g LEFT JOIN package_types pt ON pt.code = g.package_type LEFT JOIN departments dep ON dep.id = g.requesting_department_id
+        LEFT JOIN users pic ON pic.id = g.pic_id
+        LEFT JOIN LATERAL (SELECT COALESCE(SUM(pi.approved_amount_vnd) FILTER (WHERE pi.status IN ('APPROVED','CLOSED')), 0) AS plan_vnd
+                             FROM package_plan_links l JOIN plan_items pi ON pi.id = l.plan_item_id WHERE l.package_id = g.id AND pi.deleted_at IS NULL) pb ON true
+        LEFT JOIN LATERAL (SELECT count(*) FILTER (WHERE m.actual_date IS NULL AND m.planned_date < CURRENT_DATE) AS overdue
+                             FROM package_milestones m WHERE m.package_id = g.id AND m.deleted_at IS NULL) ms ON true
+        LEFT JOIN LATERAL (SELECT count(*) FILTER (WHERE r.status = 'OPEN') AS open, count(*) FILTER (WHERE r.status = 'OPEN' AND r.likelihood * r.impact >= 8) AS high_open
+                             FROM package_risks r WHERE r.package_id = g.id AND r.deleted_at IS NULL) rk ON true`,
+      where: `g.deleted_at IS NULL AND ${packageScopeCond(p, 'package.read', 'g', ps)}`, fin: () => packageFinCond(p, 'g', ps),
+    }),
+    dims: {
+      code: d('Mã gói', 'Package code', 'g.code'),
+      status: d('Trạng thái', 'Status', 'g.status'),
+      nature: d('Tính chất gói', 'Nature', 'g.nature'),
+      package_type: d('Loại gói', 'Package type', `COALESCE(pt.name_vi, g.package_type, '—')`),
+      fiscal_year: d('Năm ngân sách', 'Fiscal year', 'g.fiscal_year', 'number'),
+      department: d('Đơn vị đề xuất', 'Requesting unit', `COALESCE(dep.name_vi, '—')`),
+      pic: d('Người phụ trách', 'PIC', `COALESCE(pic.full_name, '—')`),
+      risk_level: d('Mức rủi ro', 'Risk level', 'g.risk_level'),
+      expense_type: d('CAPEX / OPEX', 'CAPEX / OPEX', `COALESCE(g.expense_type, '—')`),
+      schedule: d('Tình trạng tiến độ', 'Schedule state', `CASE WHEN g.status IN ('COMPLETED','CANCELLED') THEN g.status
+        WHEN g.planned_completion_date < CURRENT_DATE OR g.required_golive_date < CURRENT_DATE THEN 'DELAYED' ELSE 'ON_TRACK' END`),
+      planned_completion_date: d('Ngày dự kiến hoàn thành', 'Planned completion', 'g.planned_completion_date', 'date'),
+    },
+    measures: {
+      packages: m('Số gói', 'Packages', 'count(*)', 'COUNT', 'Số gói mua sắm xem được (không gồm gói đã xoá).', 'count(gói)'),
+      active: m('Gói đang thực hiện', 'Open packages', `count(*) FILTER (WHERE g.status NOT IN ('COMPLETED','CANCELLED'))`, 'COUNT',
+        'Gói chưa hoàn thành và chưa huỷ.', 'count(status ∉ {COMPLETED, CANCELLED})'),
+      delayed: m('Gói chậm tiến độ', 'Delayed packages', `count(*) FILTER (WHERE g.status NOT IN ('COMPLETED','CANCELLED') AND (g.planned_completion_date < CURRENT_DATE OR g.required_golive_date < CURRENT_DATE))`, 'COUNT',
+        'Gói chưa xong đã quá ngày dự kiến hoàn thành hoặc ngày go-live yêu cầu (cùng quy tắc danh sách gói).', 'count(chưa xong, planned_completion < hôm nay hoặc golive < hôm nay)'),
+      completed: m('Gói hoàn thành', 'Completed packages', `count(*) FILTER (WHERE g.status = 'COMPLETED')`, 'COUNT', 'Gói trạng thái COMPLETED.', 'count(COMPLETED)'),
+      on_time_pct: m('Hoàn thành đúng hạn', 'Completed on time', pct(`count(*) FILTER (WHERE g.status = 'COMPLETED' AND (g.planned_completion_date IS NULL OR g.actual_completion_date <= g.planned_completion_date))`, `count(*) FILTER (WHERE g.status = 'COMPLETED')`), 'PERCENT',
+        'Tỷ lệ gói hoàn thành không muộn hơn ngày dự kiến (gói không có ngày dự kiến tính là đúng hạn).', 'hoàn thành ≤ dự kiến ÷ hoàn thành × 100'),
+      avg_progress: m('Tiến độ bình quân', 'Average progress', avg('g.progress_pct', `g.status NOT IN ('COMPLETED','CANCELLED')`), 'PERCENT',
+        'Bình quân % tiến độ khai báo của gói đang thực hiện.', 'AVG(progress_pct) gói chưa xong'),
+      overdue_milestones: m('Mốc quá hạn', 'Overdue milestones', 'COALESCE(SUM(ms.overdue), 0)', 'COUNT',
+        'Mốc tiến độ của gói chưa có ngày thực tế mà đã qua ngày kế hoạch.', 'Σ mốc (actual_date trống, planned_date < hôm nay)'),
+      open_risks: m('Rủi ro đang mở', 'Open risks', 'COALESCE(SUM(rk.open), 0)', 'COUNT', 'Rủi ro trạng thái OPEN của gói.', 'Σ rủi ro OPEN'),
+      high_risks: m('Rủi ro cao đang mở', 'Open high risks', 'COALESCE(SUM(rk.high_open), 0)', 'COUNT',
+        'Rủi ro OPEN có điểm (khả năng × tác động) từ 8 trở lên, tức mức Cao / Nghiêm trọng như tab Rủi ro.', 'Σ rủi ro OPEN, likelihood × impact ≥ 8'),
+      plan_budget_vnd: m('Ngân sách kế hoạch liên kết (VND)', 'Linked plan budget (VND)', `COALESCE(SUM(pb.plan_vnd) FILTER (WHERE {FIN}), 0)`, 'VND',
+        'Ngân sách duyệt của các gói kế hoạch liên kết với gói (mỗi gói kế hoạch thuộc tối đa một gói nên không cộng trùng); chỉ cộng gói người xem được xem tài chính.', 'Σ approved_amount_vnd (gói kế hoạch APPROVED / CLOSED liên kết)', true),
+      contingency_vnd: m('Dự phòng của gói (VND)', 'Package contingency (VND)', `COALESCE(SUM(g.contingency_vnd) FILTER (WHERE {FIN} AND g.status <> 'CANCELLED'), 0)`, 'VND',
+        'Dự phòng khai báo trên gói chưa huỷ; chỉ cộng gói người xem được xem tài chính.', 'Σ contingency_vnd (≠ CANCELLED)', true),
+    },
+    drill: { entity: 'package', id: 'g.id', code: 'g.code', title: 'g.name', status: 'g.status', order: 'g.code' },
   },
 
   contract: {
