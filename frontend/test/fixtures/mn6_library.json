@@ -1,0 +1,51 @@
+{
+  "items": [
+    {
+      "id": "596c73e6-abb2-4f8c-b1e1-6fe13db73cab",
+      "entity": "contract",
+      "entity_id": "c060ad8f-f37d-4df0-9336-44a8d5615292",
+      "doc_kind": "CONTRACT_SIGNED",
+      "filename": "hop-dong-0APEBO.pdf",
+      "mime_type": "application/pdf",
+      "size_bytes": "15",
+      "uploaded_at": "2026-12-06T03:39:55.630Z",
+      "scan_status": "CLEAN",
+      "is_confidential": false,
+      "uploaded_by_name": "Trần Thị Bình",
+      "ref_code": "HD-6D-5T1GX8",
+      "ref_title": "Hợp đồng kho tài liệu MN-6",
+      "contract_id": null
+    }
+  ],
+  "total": 1,
+  "kinds": {
+    "pr": [
+      "TTNS",
+      "SPEC",
+      "QUOTATION",
+      "INTAKE_DOC",
+      "OTHER"
+    ],
+    "ttms": [
+      "TTMS_DRAFT",
+      "TTMS_APPROVED_PDF",
+      "TTMS_SIGNED",
+      "COMPARISON",
+      "OTHER"
+    ],
+    "contract": [
+      "CONTRACT_SIGNED",
+      "APPENDIX_SIGNED",
+      "PO_SIGNED",
+      "GUARANTEE",
+      "ACCEPTANCE",
+      "OTHER"
+    ],
+    "payment": [
+      "PAYMENT_EVIDENCE",
+      "INVOICE",
+      "ACCEPTANCE",
+      "OTHER"
+    ]
+  }
+}

@@ -6,7 +6,9 @@ import { badRequest, conflict, notFound } from '../../core/errors.js';
 import { requirePerm, SqlParams } from '../../core/rbac/policy.js';
 import { DateStr, lit, Paging, Uuid } from '../../core/schemas.js';
 import { withTx } from '../../db/pool.js';
+import { assertVendorType, registerVendorRelations, vendorContacts, vendorSignatories } from './relations.js';
 
+/** Loại NCC mặc định (seed). Từ MN-6 danh mục cấu hình trong bảng vendor_types (`/vendors/types`). */
 export const VENDOR_TYPES = ['OEM', 'DISTRIBUTOR', 'SI', 'SERVICE', 'CONTRACTOR', 'OTHER'] as const;
 export const DD_TYPES = ['LEGAL', 'FINANCIAL', 'TAX', 'REFERENCE', 'SECURITY', 'OTHER'] as const;
 export const DD_RESULTS = ['PASS', 'CONDITIONAL', 'FAIL'] as const;
@@ -21,15 +23,26 @@ export const VENDOR_STATUSES = ['ACTIVE', 'BLACKLISTED', 'INACTIVE'] as const;
 const fields = {
   name: Type.String({ minLength: 2, maxLength: 300 }),
   tax_code: Type.Optional(Type.Union([Type.Null(), Type.String({ pattern: '^[0-9]{10}(-[0-9]{3})?$' })])),
-  vendor_type: Type.Optional(lit(VENDOR_TYPES)),
+  vendor_type: Type.Optional(Type.String({ pattern: '^[A-Z][A-Z0-9_]{1,29}$' })),
   contact_name: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 200 })])),
   email: Type.Optional(Type.Union([Type.Null(), Type.String({ format: 'email', maxLength: 200 })])),
   phone: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 50 })])),
+  short_name: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 100 })])),
+  address: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 500 })])),
+  website: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 200 })])),
+  legal_representative: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 200 })])),
+  relationship_since: Type.Optional(Type.Union([Type.Null(), DateStr])),
+  relationship_note: Type.Optional(Type.Union([Type.Null(), Type.String({ maxLength: 1000 })])),
 };
+/** Trường tuỳ chọn cập nhật được bằng PATCH (null = xoá). */
+const OPTIONAL_FIELDS = ['tax_code', 'contact_name', 'email', 'phone', 'short_name', 'address', 'website', 'legal_representative', 'relationship_since', 'relationship_note'] as const;
+const VENDOR_COLS = `v.id, v.code, v.name, v.short_name, v.tax_code, v.vendor_type, vt.name_vi AS vendor_type_name_vi, vt.name_en AS vendor_type_name_en, v.status,
+  v.contact_name, v.email, v.phone, v.address, v.website, v.legal_representative, v.relationship_since, v.relationship_note, v.version, v.created_at`;
 
 const routes: FastifyPluginAsync = async (app) => {
   const { db } = app;
   app.addHook('onRequest', app.authenticate);
+  registerVendorRelations(app as any);
 
   app.get('/', {
     schema: {
@@ -44,17 +57,17 @@ const routes: FastifyPluginAsync = async (app) => {
     if (req.query.status) where.push(`v.status = ${params.add(req.query.status)}`);
     const size = req.query.page_size ?? 50;
     const r = await db.query(
-      `SELECT v.id, v.code, v.name, v.tax_code, v.vendor_type, v.status, v.contact_name, v.email, v.phone, v.created_at, COUNT(*) OVER() AS total_count
-         FROM vendors v WHERE ${where.join(' AND ')} ORDER BY v.name LIMIT ${params.add(size)} OFFSET ${params.add(((req.query.page ?? 1) - 1) * size)}`,
+      `SELECT ${VENDOR_COLS}, COUNT(*) OVER() AS total_count
+         FROM vendors v LEFT JOIN vendor_types vt ON vt.code = v.vendor_type WHERE ${where.join(' AND ')} ORDER BY v.name LIMIT ${params.add(size)} OFFSET ${params.add(((req.query.page ?? 1) - 1) * size)}`,
       params.values);
     return { items: r.rows.map(({ total_count, ...x }) => x), total: Number(r.rows[0]?.total_count ?? 0) };
   });
 
   app.get('/:id', { schema: { tags: ['vendor'], params: Type.Object({ id: Uuid }) } }, async (req) => {
     requirePerm(me(req), 'vendor.read');
-    const v = await db.query('SELECT id, code, name, tax_code, vendor_type, status, contact_name, email, phone, created_at FROM vendors WHERE id = $1', [req.params.id]);
+    const v = await db.query(`SELECT ${VENDOR_COLS} FROM vendors v LEFT JOIN vendor_types vt ON vt.code = v.vendor_type WHERE v.id = $1`, [req.params.id]);
     if (!v.rowCount) throw notFound('Vendor');
-    const [dd, sc, cats] = await Promise.all([
+    const [dd, sc, cats, contacts, signatories] = await Promise.all([
       db.query(`SELECT d.id, d.check_type, d.result, d.valid_until, d.notes, d.checked_at, u.full_name AS checked_by_name
                   FROM vendor_due_diligence d JOIN users u ON u.id = d.checked_by WHERE d.vendor_id = $1 ORDER BY d.checked_at DESC`, [req.params.id]),
       db.query(`SELECT s.id, s.period, s.quality, s.delivery, s.price, s.service, s.compliance, s.total_score, s.comment, s.evaluated_at, u.full_name AS evaluated_by_name
@@ -63,10 +76,12 @@ const routes: FastifyPluginAsync = async (app) => {
                        (vc.status = 'APPROVED' AND (vc.valid_until IS NULL OR vc.valid_until >= CURRENT_DATE)) AS is_effective
                   FROM vendor_categories vc JOIN categories cat ON cat.id = vc.category_id JOIN users u ON u.id = vc.approved_by
                  WHERE vc.vendor_id = $1 ORDER BY cat.code`, [req.params.id]),
+      vendorContacts(db, req.params.id),
+      vendorSignatories(db, req.params.id),
     ]);
     const scores = sc.rows.map((r) => Number(r.total_score));
     return {
-      ...v.rows[0], due_diligence: dd.rows, scorecards: sc.rows, categories: cats.rows,
+      ...v.rows[0], due_diligence: dd.rows, scorecards: sc.rows, categories: cats.rows, contacts, signatories,
       average_score: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100 : null,
     };
   });
@@ -128,6 +143,7 @@ const routes: FastifyPluginAsync = async (app) => {
     const p = me(req);
     requirePerm(p, 'vendor.manage');
     const row = await withTx(db, async (c) => {
+      await assertVendorType(c, req.body.vendor_type ?? 'OTHER');
       if (req.body.tax_code) {
         const dup = await c.query('SELECT code FROM vendors WHERE tax_code = $1', [req.body.tax_code]);
         if (dup.rowCount) throw conflict('DUPLICATE_TAX_CODE', `Vendor with this tax code already exists (${dup.rows[0].code})`);
@@ -136,10 +152,12 @@ const routes: FastifyPluginAsync = async (app) => {
                                ON CONFLICT (kind, year) DO UPDATE SET last_no = code_counters.last_no + 1 RETURNING last_no`);
       const code = `NCC-${String(n.rows[0].last_no).padStart(5, '0')}`;
       const r = await c.query(
-        `INSERT INTO vendors (code, name, tax_code, vendor_type, contact_name, email, phone, created_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+        `INSERT INTO vendors (code, name, tax_code, vendor_type, contact_name, email, phone, short_name, address, website, legal_representative,
+                              relationship_since, relationship_note, created_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
         [code, req.body.name, req.body.tax_code ?? null, req.body.vendor_type ?? 'OTHER', req.body.contact_name ?? null,
-         req.body.email ?? null, req.body.phone ?? null, p.id]);
+         req.body.email ?? null, req.body.phone ?? null, req.body.short_name ?? null, req.body.address ?? null, req.body.website ?? null,
+         req.body.legal_representative ?? null, req.body.relationship_since ?? null, req.body.relationship_note ?? null, p.id]);
       await writeAudit(c, { ...auditCtx(req), action: 'vendor.created', entity: 'vendor', entityId: r.rows[0].id, after: r.rows[0] });
       return r.rows[0];
     });
@@ -149,7 +167,7 @@ const routes: FastifyPluginAsync = async (app) => {
   app.patch('/:id', {
     schema: {
       tags: ['vendor'], params: Type.Object({ id: Uuid }),
-      body: Type.Partial(Type.Object({ ...fields, status: lit(VENDOR_STATUSES), status_reason: Type.String({ minLength: 5, maxLength: 1000 }) })),
+      body: Type.Partial(Type.Object({ ...fields, status: lit(VENDOR_STATUSES), status_reason: Type.String({ minLength: 5, maxLength: 1000 }), version: Type.Integer({ minimum: 1 }) })),
     },
   }, async (req) => {
     const p = me(req);
@@ -158,16 +176,19 @@ const routes: FastifyPluginAsync = async (app) => {
       const cur = await c.query('SELECT * FROM vendors WHERE id = $1 FOR UPDATE', [req.params.id]);
       if (!cur.rowCount) throw notFound('Vendor');
       const b = req.body;
+      if (b.version !== undefined && b.version !== cur.rows[0].version) throw conflict('VERSION_CONFLICT', 'The record was modified by someone else. Reload and try again.', { currentVersion: cur.rows[0].version });
       if (b.status && b.status !== cur.rows[0].status && !b.status_reason) throw conflict('REASON_REQUIRED', 'A reason is required to change vendor status');
-      const r = await c.query(
-        `UPDATE vendors SET name = COALESCE($2, name), tax_code = CASE WHEN $3::boolean THEN $4 ELSE tax_code END,
-                vendor_type = COALESCE($5, vendor_type), contact_name = CASE WHEN $6::boolean THEN $7 ELSE contact_name END,
-                email = CASE WHEN $8::boolean THEN $9 ELSE email END, phone = CASE WHEN $10::boolean THEN $11 ELSE phone END,
-                status = COALESCE($12, status)
-          WHERE id = $1 RETURNING *`,
-        [req.params.id, b.name ?? null, b.tax_code !== undefined, b.tax_code ?? null, b.vendor_type ?? null,
-         b.contact_name !== undefined, b.contact_name ?? null, b.email !== undefined, b.email ?? null, b.phone !== undefined, b.phone ?? null,
-         b.status ?? null]);
+      if (b.vendor_type && b.vendor_type !== cur.rows[0].vendor_type) await assertVendorType(c, b.vendor_type);
+      if (b.tax_code && b.tax_code !== cur.rows[0].tax_code) {
+        const dup = await c.query('SELECT code FROM vendors WHERE tax_code = $1 AND id <> $2', [b.tax_code, req.params.id]);
+        if (dup.rowCount) throw conflict('DUPLICATE_TAX_CODE', `Vendor with this tax code already exists (${dup.rows[0].code})`);
+      }
+      const params: unknown[] = [req.params.id, b.name ?? null, b.vendor_type ?? null, b.status ?? null];
+      const sets = ['name = COALESCE($2, name)', 'vendor_type = COALESCE($3, vendor_type)', 'status = COALESCE($4, status)'];
+      for (const f of OPTIONAL_FIELDS) {
+        if ((b as any)[f] !== undefined) { params.push((b as any)[f]); sets.push(`${f} = $${params.length}`); }
+      }
+      const r = await c.query(`UPDATE vendors SET ${sets.join(', ')}, version = version + 1, updated_at = now() WHERE id = $1 RETURNING *`, params);
       await writeAudit(c, { ...auditCtx(req), action: 'vendor.updated', entity: 'vendor', entityId: req.params.id, before: cur.rows[0], after: { ...b } });
       return r.rows[0];
     });

@@ -10,6 +10,7 @@ import {
   breakGlassCond, contractReadCond, contractScopeCond, scopeOf, SqlParams, ttmsAccessCond, type Principal,
 } from '../../core/rbac/policy.js';
 import { writeAudit } from '../../core/audit.js';
+import { recheckContractSignatory } from '../vendors/signatory.js';
 import { getSetting, nextSeqCode } from '../../core/codes.js';
 import { fromCents, toCents } from '../../core/money.js';
 import { assertActiveUser, type AuditCtx } from '../pr/service.js';
@@ -28,6 +29,7 @@ export const CONTRACT_SELECT = `
   v.code AS vendor_code, v.name AS vendor_name, ct.signed_date, ct.effective_date, ct.expiry_date, ct.currency, ct.fx_rate_to_vnd,
   ct.value_before_vat, ct.vat_amount, ct.total_value, ct.total_vnd, ct.payment_terms, ct.status, ct.owner_id, ou.full_name AS owner_name,
   ct.is_confidential, ct.created_by, cu.full_name AS created_by_name, ct.version, ct.created_at, ct.updated_at,
+  ct.vendor_signatory_id, vsg.full_name AS vendor_signatory_name, vsg.position AS vendor_signatory_position,
   CASE WHEN ct.expiry_date IS NOT NULL THEN ct.expiry_date - CURRENT_DATE END AS days_to_expiry,
   ct.auto_renewal, ct.initial_term_months, ct.renewal_term_months, ct.max_renewals, ct.renewal_count, ct.renewal_notice_days,
   ct.termination_notice_days, ct.renewal_conditions, ct.renewal_decision, ct.renewal_decision_note, ct.renewal_owner_id,
@@ -39,7 +41,8 @@ export const CONTRACT_JOINS = `
   LEFT JOIN contracts pc ON pc.id = ct.parent_contract_id
   LEFT JOIN users ou ON ou.id = ct.owner_id
   LEFT JOIN users cu ON cu.id = ct.created_by
-  LEFT JOIN users rou ON rou.id = ct.renewal_owner_id`;
+  LEFT JOIN users rou ON rou.id = ct.renewal_owner_id
+  LEFT JOIN vendor_signatories vsg ON vsg.id = ct.vendor_signatory_id`;
 
 /** Cột quyền hiệu lực của người xem trên hợp đồng alias `ct`. */
 export function contractAccessColumns(p: Principal, params: SqlParams): string {
@@ -93,6 +96,8 @@ export interface ContractInput {
   doc_type: 'CONTRACT' | 'APPENDIX' | 'PO'; parent_contract_id?: string | null; title: string; contract_no?: string | null; vendor_id: string;
   signed_date?: string | null; effective_date?: string | null; expiry_date?: string | null; payment_terms?: string | null;
   owner_id?: string | null; is_confidential?: boolean; lines?: { ttms_line_id: string; quantity: string }[];
+  /** Người ký phía NCC (MN-6): phải hiệu lực tại ngày ký và đủ hạn mức. */
+  vendor_signatory_id?: string | null;
 }
 
 /** Trường tự gia hạn / hạn báo trước (§36E). */
@@ -187,6 +192,10 @@ export async function createContract(c: DbClient, p: Principal, input: ContractI
     await c.query(`UPDATE contracts SET currency = $2, fx_rate_to_vnd = $3::numeric, is_confidential = is_confidential OR $4 WHERE id = $1`, [id, info.currency, info.fx, info.confidential]);
   }
   await recomputeContractTotals(c, id);
+  if (input.vendor_signatory_id) {
+    await c.query('UPDATE contracts SET vendor_signatory_id = $2 WHERE id = $1', [id, input.vendor_signatory_id]);
+    await recheckContractSignatory(c, id);
+  }
   await writeAudit(c, { ...ctx, action: 'contract.created', entity: 'contract', entityId: id, after: { code, ...input } });
   return id;
 }
@@ -206,7 +215,7 @@ export async function updateContract(c: DbClient, p: Principal, id: string, inpu
   if (['CANCELLED', 'TERMINATED', 'COMPLETED'].includes(ct.status)) throw conflict('CONTRACT_LOCKED', `Contract is ${ct.status}`);
   if (input.owner_id !== undefined) await assertActiveUser(c, input.owner_id, 'owner_id');
   if (input.renewal_owner_id !== undefined) await assertActiveUser(c, input.renewal_owner_id, 'renewal_owner_id');
-  const fields = ['title', 'contract_no', 'signed_date', 'effective_date', 'expiry_date', 'payment_terms', 'owner_id', ...RENEWAL_FIELDS] as const;
+  const fields = ['title', 'contract_no', 'signed_date', 'effective_date', 'expiry_date', 'payment_terms', 'owner_id', 'vendor_signatory_id', ...RENEWAL_FIELDS] as const;
   const changes: Record<string, unknown> = {};
   const cur = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : v);
   for (const f of fields) if ((input as any)[f] !== undefined && (input as any)[f] !== cur(ct[f])) changes[f] = (input as any)[f];
@@ -229,6 +238,7 @@ export async function updateContract(c: DbClient, p: Principal, id: string, inpu
   vals.push(p.id);
   sets.push(`updated_by = $${vals.length}`, 'updated_at = now()', 'version = version + 1');
   await c.query(`UPDATE contracts SET ${sets.join(', ')} WHERE id = $1`, vals);
+  if ('vendor_signatory_id' in changes || 'signed_date' in changes || input.lines) await recheckContractSignatory(c, id);
   await writeAudit(c, { ...ctx, action: 'contract.updated', entity: 'contract', entityId: id, before: Object.fromEntries(Object.keys(changes).map((k) => [k, ct[k]])), after: { ...changes, lines: input.lines } });
 }
 

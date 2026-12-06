@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "id": "ada12e71-e2f4-4c47-a1cf-5cca66441c77",
+      "code": "NCC-00014",
+      "name": "Công ty MN6 OPD3R1",
+      "vendor_type": "OTHER",
+      "status": "ACTIVE",
+      "relationship_since": "2015-05-01",
+      "rfx_invited": 2,
+      "rfx_awarded": 1,
+      "contracts": 1,
+      "contracts_active": 1,
+      "first_evidence_date": "2025-11-01",
+      "average_score": null
+    }
+  ],
+  "total": 1
+}

@@ -283,6 +283,47 @@ class _ContractDialogState extends State<_ContractDialog> {
     await _run(() => _api.patch('/contracts/${widget.id}', {...renewalBody(v), 'version': c['version']}));
   }
 
+  /// Người ký phía NCC (REQ-MN-042): chỉ liệt kê người còn hiệu lực; máy chủ kiểm tra lại hiệu lực tại ngày ký và hạn mức.
+  Future<void> _setSignatory() async {
+    final c = _c!;
+    List<Map> sigs;
+    try {
+      sigs = (((await _api.get('/vendors/signatories', query: {'vendor_id': c['vendor_id'], 'page_size': '100'})) as Map)['items'] as List).cast<Map>()
+          .where((s) => s['state'] == 'EFFECTIVE' || s['state'] == 'NOT_YET_EFFECTIVE' || s['id'] == c['vendor_signatory_id']).toList();
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+      return;
+    }
+    if (!mounted) return;
+    const none = '__none__';
+    final v = await showFormDialog(context, title: context.tr('ct.vendor_signatory_set'), fields: [
+      FieldSpec('vendor_signatory_id', context.tr('ct.vendor_signatory'), type: FieldType.select, required: true, initial: (c['vendor_signatory_id'] as String?) ?? none, options: [
+        (none, context.tr('ct.vendor_signatory_none')),
+        for (final s in sigs) (s['id'] as String, [s['full_name'], s['position'], context.tr('vd.auth.${s['authority_type']}')].whereType<String>().join(' · ')),
+      ]),
+    ]);
+    if (v == null) return;
+    final id = v['vendor_signatory_id'];
+    setState(() => _busy = true);
+    try {
+      final r = await _api.patch('/contracts/${widget.id}', {'vendor_signatory_id': id == none ? null : id, 'version': c['version']}) as Map;
+      if (!mounted) return;
+      setState(() => _c = ((r['contract'] ?? r) as Map).cast<String, dynamic>());
+      showSnack(context, context.tr('common.saved'));
+    } catch (e) {
+      // Lỗi hiệu lực / hạn mức hiện trong hộp thoại (snackbar nằm sau lớp phủ của hộp thoại hợp đồng).
+      if (mounted) {
+        await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+          title: Text(context.tr('ct.vendor_signatory_set')),
+          content: Text(context.errorText(e), key: const Key('ct-vendor-signatory-error')),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.tr('common.close')))],
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _renew() async {
     final c = _c!;
     final note = await askComment(context, title: context.tr('ct.act.renew'), label: context.tr('ct.rn.renew_note'));
@@ -370,6 +411,19 @@ class _ContractDialogState extends State<_ContractDialog> {
                   children: [
                     InfoRow(context.tr('common.status'), Align(alignment: Alignment.centerLeft, child: Tag(context.tr('ct.st.${c['status']}'), status: '${c['status']}'))),
                     InfoRow(context.tr('ct.vendor'), Text('${c['vendor_code']} · ${c['vendor_name']}')),
+                    InfoRow(
+                      context.tr('ct.vendor_signatory'),
+                      Row(children: [
+                        Flexible(
+                          child: Text(
+                            c['vendor_signatory_name'] == null ? context.tr('ct.vendor_signatory_none') : [c['vendor_signatory_name'], c['vendor_signatory_position']].whereType<String>().join(' · '),
+                            key: const Key('ct-vendor-signatory'),
+                          ),
+                        ),
+                        if (c['can_update'] == true && !_busy && ['DRAFT', 'ACTIVE'].contains(c['status']))
+                          IconButton(key: const Key('ct-vendor-signatory-edit'), tooltip: context.tr('ct.vendor_signatory_set'), icon: const Icon(Icons.edit_outlined, size: 18), onPressed: _setSignatory),
+                      ]),
+                    ),
                     InfoRow(context.tr('ct.doc_type'), Text(context.label('${c['doc_type']}'))),
                     InfoRow(context.tr('ct.value'), Text(m(c['total_vnd']), style: const TextStyle(fontWeight: FontWeight.w700))),
                     InfoRow(context.tr('ct.expiry'), Text(formatDate('${c['expiry_date'] ?? ''}'))),

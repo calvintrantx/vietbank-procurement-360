@@ -16,6 +16,15 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Nhà cung cấp và kho tài liệu, Phase MN-6 (06/12, nhánh `feature/menu-mn6-vendor`)
+- **Hồ sơ NCC mở rộng** (REQ-MN-041): tên viết tắt, địa chỉ, website, người đại diện theo pháp luật, ngày bắt đầu quan hệ (người dùng nhập), ghi chú quan hệ; sửa hồ sơ có `version`. **Loại NCC cấu hình được**: bảng `vendor_types` thay CHECK cố định, màn hình "Loại nhà cung cấp" (Quản trị hệ thống quản lý danh mục, không đọc hồ sơ NCC).
+- **Nhiều người liên hệ** theo vai trò, một đầu mối chính / NCC, xoá mềm, audit.
+- **Người ký / uỷ quyền theo thời gian** (REQ-MN-042): đại diện theo pháp luật hoặc giấy uỷ quyền (bắt buộc số giấy), phạm vi, hạn mức ký, hiệu lực từ / đến, thu hồi có lý do; trạng thái tính theo ngày. Sổ "Người liên hệ & uỷ quyền" lọc trạng thái / sắp hết hạn 30 ngày. **Người ký phía NCC trên hợp đồng**: chỉ gán người cùng NCC, còn hiệu lực tại ngày ký, hạn mức không nhỏ hơn giá trị HĐ (BigInt); kiểm tra lại khi đổi ngày ký / dòng hàng; lỗi hiện trong hộp thoại.
+- **Lịch sử quan hệ tự tổng hợp** (REQ-MN-043, AT-MN-27): dòng thời gian từ RFx, báo giá, trúng thầu, TTMS, HĐ, giao hàng, nghiệm thu, thanh toán theo phạm vi từng module; tách ngày giao dịch đầu tiên có bằng chứng khỏi ngày người dùng nhập; màn hình "Lịch sử quan hệ Vendor".
+- **Kho tài liệu tập trung** (REQ-MN-037): màn hình "Quản lý tài liệu" (Menu 13) và `GET /documents/library`, chỉ metadata, theo phạm vi hồ sơ gốc; tải về đi qua kiểm tra quyền và watermark sẵn có.
+- Menu: M08_CONTACTS, M08_HISTORY, M13_DOCUMENTS chuyển AVAILABLE; thêm M08_TYPES.
+- Migration **060** (chỉ thêm). Test: 8 API mới, 1 test menu cũ cập nhật (backend **417/417**); 9 widget test mới (Flutter **113/113**, fixture ghi từ API thật bằng `DUMP_FIXTURES`); E2E `e2e/vendors-documents-mn6.mjs` **32/32**. Báo cáo: `docs/test-reports/menu-mn6.md`.
+
 ### Hợp đồng, thanh toán, dòng tiền và tab gói, Phase MN-5b (06/12, nhánh `feature/menu-mn5b-contract-payment`)
 - **Hợp đồng tự gia hạn và hạn báo trước** (REQ-MN-036, AT-MN-20, 21): trường tự gia hạn, thời hạn ban đầu, kỳ gia hạn, số lần tối đa / đã gia hạn, số ngày báo trước gia hạn / chấm dứt, điều kiện, quyết định gia hạn (Chưa quyết định / Gia hạn / Không gia hạn / Đàm phán lại), người phụ trách, ngày dự kiến / thực tế. Hạn báo trước là cột sinh (hết hạn - số ngày). Hành động `renew` (hết hạn mới = cũ + kỳ, lịch sử `contract_renewals`, audit), chặn vượt số lần, đã chốt không gia hạn, HĐ không tự gia hạn chưa có quyết định Gia hạn. Danh sách lọc theo hạn báo trước / tự gia hạn / quá hạn báo trước chưa quyết định.
 - **Cảnh báo theo HẠN BÁO TRƯỚC** (không chỉ ngày hết hạn): sự kiện `CONTRACT_NOTICE_DEADLINE`, mốc cấu hình `notification.contract_notice_days` (30/14/7), gửi người phụ trách gia hạn + chủ HĐ, chống gửi trùng.

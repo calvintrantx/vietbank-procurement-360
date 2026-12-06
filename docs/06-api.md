@@ -278,6 +278,24 @@ Gói chỉ lưu thông tin quản lý và liên kết gói kế hoạch / PR; s�
 
 Thông báo mới `CONTRACT_NOTICE_DEADLINE` (mốc cấu hình `notification.contract_notice_days`, mặc định 30/14/7 ngày trước HẠN BÁO TRƯỚC, chỉ HĐ đang hiệu lực chưa có quyết định; gửi người phụ trách gia hạn và chủ HĐ, chống gửi trùng theo hạn + mốc). Nhắc thanh toán sắp đến hạn / quá hạn dùng ngày đến hạn theo sự kiện.
 
+### Nhà cung cấp: hồ sơ mở rộng, liên hệ, người ký, lịch sử quan hệ, loại NCC (`/vendors`, Phase MN-6, migration 060)
+
+| Phương thức | Đường dẫn | Quyền | Ghi chú |
+|---|---|---|---|
+| POST / PATCH | `/vendors`, `/vendors/:id` | `vendor.manage` | Thêm `short_name`, `address`, `website`, `legal_representative`, `relationship_since` (ngày do người dùng nhập), `relationship_note`. `vendor_type` phải là mã đang dùng trong danh mục (`400 INVALID_VENDOR_TYPE`). PATCH nhận `version` (409 `VERSION_CONFLICT`), MST trùng NCC khác › 409. Chi tiết trả thêm `vendor_type_name_vi/en`, `contacts[]`, `signatories[]` |
+| GET / POST / PATCH | `/vendors/types`, `/vendors/types/:code` | GET: `vendor.read` hoặc `master.read` / `master.manage`; ghi: `master.manage` | Mã `^[A-Z][A-Z0-9_]{1,29}$`, `include_inactive`, `vendor_count`; audit `vendor_type.created / updated` (`entity_id` = mã) |
+| POST / PATCH / DELETE | `/vendors/:id/contacts[/:contactId]` | `vendor.manage` | `role` SALES/TECHNICAL/BILLING/SUPPORT/MANAGEMENT/OTHER, `is_primary` (một đầu mối chính / NCC, đặt mới tự bỏ cũ), PATCH cần `version`, xoá mềm, audit `vendor.contact_*` |
+| POST / PATCH | `/vendors/:id/signatories[/:sigId]` | `vendor.manage` | `authority_type` LEGAL_REPRESENTATIVE / POWER_OF_ATTORNEY (uỷ quyền bắt buộc `authorization_no`, `400 AUTHORIZATION_NO_REQUIRED`), `authorized_by`, `scope`, `max_amount_vnd` (chuỗi, null = không giới hạn, `INVALID_LIMIT`), `valid_from`, `valid_to` (`INVALID_PERIOD`). Thu hồi: `status: REVOKED` + `revoked_reason` (`REASON_REQUIRED`); đã thu hồi không sửa (`409 SIGNATORY_REVOKED`). Phản hồi có `state` (EFFECTIVE / NOT_YET_EFFECTIVE / EXPIRED / REVOKED) và `days_to_expiry` |
+| GET | `/vendors/signatories?q&state&expiring_within_days&vendor_id&page&page_size` | `vendor.read` | Sổ người ký mọi NCC, sắp theo ngày hết hiệu lực |
+| GET | `/vendors/relationships?q&page&page_size` | `vendor.read` | Mỗi NCC: số RFx được mời / trúng, số HĐ / đang hiệu lực, `first_evidence_date`, `relationship_since`, điểm bình quân; đếm theo phạm vi RFx / HĐ của người xem |
+| GET | `/vendors/:id/history` | `vendor.read` | `events[]` (RFX_INVITED, QUOTE_SUBMITTED, RFX_AWARDED, TTMS_APPROVED, CONTRACT_SIGNED, DELIVERY, ACCEPTANCE, PAYMENT_PAID) và `summary` (ngày giao dịch đầu / cuối có bằng chứng tách khỏi `relationship_since`, số RFx / trúng / tỷ lệ, TTMS, HĐ, giá trị, đã trả). Mỗi nguồn dùng điều kiện phạm vi của module gốc; giá trị chỉ khi xem được giá HĐ, thanh toán chỉ khi có `payment.read`. Không tồn tại › 404 |
+
+Hợp đồng (`/contracts`, MN-6): thêm `vendor_signatory_id` (POST / PATCH). Người ký phải thuộc NCC của HĐ (`400 INVALID_SIGNATORY`), còn hiệu lực tại `signed_date` (`422 SIGNATORY_NOT_EFFECTIVE`) và có hạn mức không nhỏ hơn giá trị HĐ (`422 SIGNATORY_LIMIT_EXCEEDED`, so bằng BigInt). Kiểm tra lại khi đổi người ký, ngày ký hoặc dòng hàng. Phản hồi có `vendor_signatory_name`, `vendor_signatory_position`.
+
+### Kho tài liệu tập trung (`GET /documents/library`, Phase MN-6)
+
+`?q&entity(pr/ttms/contract/payment)&doc_kind&from&to&page&page_size<=200`. Chỉ liệt kê tài liệu của hồ sơ người xem được theo module gốc (`prAccessCond`, `ttmsAccessCond`, `contractReadCond`; thanh toán cần thêm `payment.read` và xem được giá HĐ). Trả metadata (`filename`, `doc_kind`, `entity`, `ref_code`, `ref_title`, người / ngày tải, `is_confidential`), không có `storage_key`, `sha256`; `total`, `kinds` theo loại hồ sơ. Tải về vẫn qua `GET /documents/:id/download` (kiểm tra quyền, watermark).
+
 ### Excel Template & Import kế hoạch năm (`/plan-imports`, Phase MN-2b)
 
 | Method | Path | Quyền | Mô tả |
