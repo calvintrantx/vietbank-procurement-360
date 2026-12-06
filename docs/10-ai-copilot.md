@@ -29,11 +29,13 @@ Không ghi giá vì giá thay đổi và phụ thuộc hợp đồng; cột "C�
 | Anthropic Claude (API trực tiếp, hoặc qua AWS Bedrock / Google Vertex) | Có (`anthropic`; `bedrock` qua Converse API với khoá API Bedrock; `vertex_ai` qua service account) | Tool calling tốt, ngữ cảnh dài | Như trên | Như trên; nếu qua đám mây thì vùng và Private Link |
 | Google Gemini / Vertex AI | Có (`gemini` bằng API key; `vertex_ai` bằng JSON service account trong biến `AI_*`, máy chủ ký JWT RS256 lấy access token) | Ngữ cảnh dài, giá cạnh tranh | Như trên | Như trên |
 | AWS Bedrock (nhiều họ mô hình) | Có (`bedrock`, Converse API, header Bearer khoá API Bedrock; endpoint `bedrock-runtime.<region>.amazonaws.com`) | Một hợp đồng AWS, chọn vùng, PrivateLink | Khoá API Bedrock là khoá dài hạn, cần xoay vòng; chưa hỗ trợ ký SigV4 bằng IAM role | Vùng, điều khoản dữ liệu, có cần IAM role thay khoá API |
-| Microsoft Copilot Studio | **Không** tích hợp trực tiếp | Low-code, gắn Teams | Khó kiểm soát RBAC từng bản ghi, logic nằm ngoài ứng dụng; dễ thành đường vòng quanh phân quyền | Chỉ nên dùng làm kênh hiển thị gọi API của ứng dụng, không cho truy cập DB |
-| Local / on-premise (vLLM, Ollama, TGI) | Có (`openai_compatible`, hosting `on_premise`) | Dữ liệu không rời Vietbank, cho phép mức CONFIDENTIAL | Cần GPU, vận hành, chất lượng mô hình mở thấp hơn | Phần cứng, giấy phép mô hình, đội vận hành |
+| Microsoft Copilot Studio / Microsoft 365 Copilot | **Không** tích hợp trực tiếp; thiết kế kênh Declarative Agent + API plugin chỉ đọc, chạy theo quyền người hỏi qua Entra ID: `docs/16-m365-copilot-integration.md` (chờ duyệt) | Low-code, gắn Teams | Khó kiểm soát RBAC từng bản ghi, logic nằm ngoài ứng dụng; dễ thành đường vòng quanh phân quyền | Chỉ nên dùng làm kênh hiển thị gọi API của ứng dụng, không cho truy cập DB |
+| Local / on-premise (vLLM, Ollama, TGI) | Có (`openai_compatible`, hosting `on_premise`); gói Docker tuỳ chọn `deploy/docker-compose.llm.yml`, hướng dẫn `docs/15-onprem-llm.md`; tự bỏ khối `<think>` của model suy luận | Dữ liệu không rời Vietbank, cho phép mức CONFIDENTIAL | Cần GPU, vận hành, chất lượng mô hình mở thấp hơn | Phần cứng, giấy phép mô hình, đội vận hành |
 | Private cloud (mô hình chạy trong VPC thuê riêng) | Có (`private_cloud`) | Cân bằng chất lượng / kiểm soát | Chi phí cố định; hợp đồng | Như on-prem + nhà cung cấp cloud |
 
-**Khuyến nghị:** giai đoạn đầu dùng **on-premise / private cloud cho dữ liệu CONFIDENTIAL**, hoặc **Azure OpenAI chỉ với mức INTERNAL** (KB, hướng dẫn, số liệu không có tiền). Không bao giờ cho phép RESTRICTED với provider bên ngoài (hệ thống chặn cứng).
+**Quyết định (Calvin, 05/12/2026, DECISION_LOG D-35):** nhà cung cấp AI tạm thời là **LLM mã nguồn mở tự host nội bộ** (provider mặc định cho dữ liệu nội bộ, `docs/15-onprem-llm.md`) và **Microsoft Copilot** (kênh M365 Copilot chỉ đọc theo quyền người hỏi, `docs/16-m365-copilot-integration.md`). AI vẫn tắt mặc định.
+
+**Khuyến nghị ban đầu (trước D-35):** giai đoạn đầu dùng **on-premise / private cloud cho dữ liệu CONFIDENTIAL**, hoặc **Azure OpenAI chỉ với mức INTERNAL** (KB, hướng dẫn, số liệu không có tiền). Không bao giờ cho phép RESTRICTED với provider bên ngoài (hệ thống chặn cứng).
 
 ## 3. Kiến trúc
 

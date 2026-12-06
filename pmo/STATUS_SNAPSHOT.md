@@ -8,7 +8,7 @@
 | Yêu cầu (tổng / hiện hành) | 251 / 250 |
 | Implemented (Dev) | 109 (43.6%) |
 | Partially Implemented | 91 |
-| Integrated | 103 (41.2%) |
+| Integrated | 107 (42.8%) |
 | Có test chạy đạt (Testing + Verified) | 171 (68.4%) |
 | Verified | 16 (6.4%) |
 | Completed (DoD) | 0 |
@@ -27,7 +27,7 @@
 | M02 | RBAC, Roles & Permissions | 12 | 5 | 6 | 4 | 10 | 2 | 10 | 1 | 17% |
 | M03 | Organization & Users | 1 | 0 | 1 | 1 | 1 | 0 | 1 | 0 | 0% |
 | M04 | Master Data & Configuration | 7 | 1 | 6 | 1 | 5 | 1 | 6 | 0 | 14% |
-| M05 | Budget & Procurement Planning | 7 | 2 | 5 | 2 | 6 | 0 | 7 | 0 | 0% |
+| M05 | Budget & Procurement Planning | 7 | 2 | 5 | 6 | 6 | 0 | 7 | 0 | 0% |
 | M06 | PR/TTNS & Intake | 10 | 7 | 2 | 6 | 9 | 1 | 9 | 0 | 10% |
 | M07 | SLA Engine & Milestones | 5 | 4 | 1 | 4 | 5 | 0 | 5 | 0 | 0% |
 | M08 | Assignment, Workload & Capacity | 3 | 2 | 1 | 2 | 3 | 0 | 3 | 0 | 0% |

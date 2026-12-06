@@ -34,6 +34,7 @@ class _PlansScreenState extends State<PlansScreen> {
   List<Map<String, dynamic>>? _items;
   Map<String, dynamic>? _summary;
   Map<String, dynamic>? _master;
+  List<Map<String, dynamic>> _budgets = const [];
   Object? _error;
 
   ApiClient get _api => context.read<AppState>().api;
@@ -54,12 +55,19 @@ class _PlansScreenState extends State<PlansScreen> {
     setState(() => _error = null);
     try {
       final q = {'year': _year, 'page_size': 200, if (_status != null) 'status': _status, if (_search.text.trim().isNotEmpty) 'q': _search.text.trim()};
-      final results = await Future.wait([_api.get('/plans', query: q), _api.get('/plans/summary', query: {'year': _year}), if (_master == null) _api.get('/master/all')]);
+      final results = await Future.wait([
+        _api.get('/plans', query: q),
+        _api.get('/plans/summary', query: {'year': _year}),
+        // Danh sách ngân sách gốc chỉ dùng cho ô chọn; lỗi tải không chặn màn hình kế hoạch.
+        _api.get('/budgets', query: {'year': _year, 'page_size': 500}).catchError((_) => <String, dynamic>{'items': <dynamic>[]}),
+        if (_master == null) _api.get('/master/all'),
+      ]);
       if (!mounted) return;
       setState(() {
         _items = ((results[0] as Map)['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
         _summary = (results[1] as Map).cast<String, dynamic>();
-        if (results.length > 2) _master = (results[2] as Map).cast<String, dynamic>();
+        _budgets = ((results[2] as Map)['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).where((b) => b['status'] != 'CLOSED').toList();
+        if (results.length > 3) _master = (results[3] as Map).cast<String, dynamic>();
       });
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -78,6 +86,8 @@ class _PlansScreenState extends State<PlansScreen> {
       FieldSpec('category_id', context.tr('plan.category'), type: FieldType.select, initial: p?['category_id'] as String?, options: masterOptions(m['categories'] as List, lang)),
       FieldSpec('purchase_type', context.tr('plan.purchase_type'), type: FieldType.select, initial: p?['purchase_type'] as String?, options: masterOptions(m['purchase_types'] as List, lang, valueKey: 'code')),
       FieldSpec('plan_type', context.tr('plan.plan_type'), type: FieldType.select, initial: (p?['plan_type'] as String?) ?? 'PLANNED', options: [('PLANNED', context.label('PLANNED')), ('ADDITIONAL', context.label('ADDITIONAL'))]),
+      if (_budgets.isNotEmpty)
+        FieldSpec('budget_id', context.tr('plan.budget_master'), type: FieldType.select, initial: p?['budget_id'] as String?, options: [for (final b in _budgets) (b['id'] as String, '${b['code']} · ${b['name']}')]),
       FieldSpec('proposed_amount', context.tr('plan.proposed_amount'), type: FieldType.money, required: true, initial: p?['proposed_amount']?.toString()),
       FieldSpec('planned_submit_month', context.tr('plan.submit_month'), type: FieldType.number, initial: p?['planned_submit_month']?.toString()),
       FieldSpec('justification', context.tr('plan.justification'), type: FieldType.multiline, required: true, maxLength: 1000, initial: p?['justification'] as String?),
@@ -288,6 +298,7 @@ class _PlanDialogState extends State<_PlanDialog> {
                     InfoRow(context.tr('plan.department'), Text('${p['department_name'] ?? '—'}')),
                     InfoRow(context.tr('plan.category'), Text('${p['category_name'] ?? '—'}')),
                     InfoRow(context.tr('plan.expense_type'), Text('${p['expense_type']} · ${context.label('${p['plan_type']}')}')),
+                    InfoRow(context.tr('plan.budget_master'), Text(p['budget_id'] == null ? '—' : '${p['budget_master_code']} · ${p['budget_master_name']}')),
                     InfoRow(context.tr('plan.proposed_amount'), Text(_vnd(p['proposed_amount']))),
                     InfoRow(context.tr('plan.approved_amount'), Text(_vnd(p['approved_amount_vnd']))),
                     InfoRow(context.tr('plan.justification'), Text('${p['justification'] ?? '—'}')),
@@ -297,6 +308,11 @@ class _PlanDialogState extends State<_PlanDialog> {
                     const SizedBox(height: 4),
                     for (final k in const [('approved_vnd', 'plan.sum.approved'), ('allocated_vnd', 'plan.sum.allocated'), ('available_vnd', 'plan.fig.available'), ('committed_vnd', 'plan.sum.committed'), ('ordered_vnd', 'plan.fig.ordered'), ('paid_vnd', 'plan.sum.paid'), ('remaining_vnd', 'plan.sum.remaining')])
                       InfoRow(context.tr(k.$2), Text(_vnd((p['figures'] as Map?)?[k.$1]))),
+                    const Divider(),
+                    PlanLinesSection(plan: p, editable: user.can('plan.update') && p['can_update'] == true && !const ['CANCELLED', 'CLOSED', 'CARRIED_FORWARD'].contains(p['status']), onChanged: (r) => setState(() {
+                      _p = r;
+                      _changed = true;
+                    })),
                     if ((p['pr_links'] as List).isNotEmpty) ...[
                       const Divider(),
                       Text(context.tr('plan.linked_prs'), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -317,6 +333,99 @@ class _PlanDialogState extends State<_PlanDialog> {
           for (final a in planActionsFor('${p['status']}').where((a) => user.can(a.$2))) FilledButton.tonal(key: Key('plan-act-${a.$1}'), onPressed: () => _act(a.$1), child: Text(context.tr('plan.act.${a.$1}'))),
         ],
         TextButton(onPressed: () => Navigator.of(context).pop(_changed), child: Text(context.tr('common.close'))),
+      ],
+    );
+  }
+}
+
+/// Chi tiết hạng mục (Line Items) của gói kế hoạch. Tổng dòng là ước tính, không cộng vào ngân sách gói.
+class PlanLinesSection extends StatefulWidget {
+  const PlanLinesSection({super.key, required this.plan, required this.editable, required this.onChanged});
+  final Map<String, dynamic> plan;
+  final bool editable;
+  final void Function(Map<String, dynamic>) onChanged;
+
+  @override
+  State<PlanLinesSection> createState() => _PlanLinesSectionState();
+}
+
+class _PlanLinesSectionState extends State<PlanLinesSection> {
+  bool _busy = false;
+
+  ApiClient get _api => context.read<AppState>().api;
+  String get _base => '/plans/${widget.plan['id']}/lines';
+
+  List<FieldSpec> _fields(Map? l) => [
+    FieldSpec('description', context.tr('line.description'), required: true, maxLength: 500, initial: l?['description'] as String?),
+    FieldSpec('brand', context.tr('line.brand'), maxLength: 120, initial: l?['brand'] as String?),
+    FieldSpec('model', context.tr('line.model'), maxLength: 120, initial: l?['model'] as String?),
+    FieldSpec('sku', 'SKU', maxLength: 120, initial: l?['sku'] as String?),
+    FieldSpec('specification', context.tr('line.spec'), type: FieldType.multiline, maxLength: 5000, initial: l?['specification'] as String?),
+    FieldSpec('uom', context.tr('line.uom'), required: true, maxLength: 30, initial: l?['uom'] as String?),
+    FieldSpec('quantity', context.tr('line.qty'), type: FieldType.number, required: true, initial: l?['quantity']?.toString()),
+    FieldSpec('unit_price', context.tr('line.unit_price'), type: FieldType.money, required: true, initial: l?['unit_price']?.toString()),
+    FieldSpec('discount_pct', context.tr('line.discount'), type: FieldType.number, initial: l?['discount_pct']?.toString()),
+    FieldSpec('vat_rate', 'VAT %', type: FieldType.number, initial: l?['vat_rate']?.toString()),
+  ];
+
+  Future<void> _run(Future<dynamic> Function() call) async {
+    setState(() => _busy = true);
+    try {
+      final r = await call() as Map;
+      widget.onChanged(r.cast<String, dynamic>());
+      if (mounted) showSnack(context, context.tr('common.saved'));
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _add() async {
+    final v = await showFormDialog(context, title: context.tr('line.add'), fields: _fields(null));
+    if (v == null) return;
+    await _run(() => _api.post(_base, v));
+  }
+
+  Future<void> _edit(Map l) async {
+    final v = await showFormDialog(context, title: context.tr('line.edit'), fields: _fields(l));
+    if (v == null) return;
+    await _run(() => _api.patch('$_base/${l['id']}', {'version': l['version'], ...v}));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.plan;
+    final lines = (p['lines'] as List?) ?? const [];
+    final cur = '${p['currency'] ?? 'VND'}';
+    final lang = context.read<AppState>().locale.languageCode;
+    String money(Object? v) => formatMoney('$v', cur, lang);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(context.tr('line.title'), style: const TextStyle(fontWeight: FontWeight.w700))),
+            if (widget.editable && !_busy) TextButton.icon(key: const Key('line-add'), onPressed: _add, icon: const Icon(Icons.add, size: 18), label: Text(context.tr('line.add'))),
+          ],
+        ),
+        if (lines.isEmpty) Text(context.tr('line.empty')),
+        for (final l in lines)
+          Row(
+            key: Key('line-${l['line_no']}'),
+            children: [
+              Expanded(child: Text('#${l['line_no']} ${l['description']} · ${l['quantity']} ${l['uom']} x ${money(l['unit_price'])} · ${money(l['line_total'])}')),
+              if (widget.editable && !_busy) ...[
+                IconButton(tooltip: context.tr('common.edit'), icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _edit(l as Map)),
+                IconButton(tooltip: context.tr('common.delete'), icon: const Icon(Icons.delete_outline, size: 18), onPressed: () => _run(() => _api.delete('$_base/${l['id']}?version=${l['version']}'))),
+              ],
+            ],
+          ),
+        if (lines.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text('${context.tr('line.total')}: ${money(p['lines_total'])}', key: const Key('line-total'), style: const TextStyle(fontWeight: FontWeight.w600)),
+          if (p['lines_exceed_budget'] == true) Text(context.tr('line.exceeds'), key: const Key('line-exceeds'), style: const TextStyle(color: Colors.redAccent)),
+        ],
       ],
     );
   }

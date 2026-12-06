@@ -13,6 +13,13 @@
 
 Cập nhật 28/11/2026 (lúc 07:30 UTC). Đọc theo thứ tự: CLAUDE.md, MASTER_REQUIREMENTS.md, PROJECT_STATUS.md, DEVELOPMENT_BACKLOG.md, ISSUE_REGISTER.md, TEST_REPORT.md.
 
+## Cập nhật 01/12: Tái cấu trúc Menu, Phase MN-2 (nhánh `feature/menu-mn2-budget`, PR #11)
+
+- MN-2a: Ngân sách gốc (`/budgets`, quyền `budget.manage`), gói gắn ngân sách gốc có trần phân bổ, chi tiết hạng mục gói (migration 053).
+- MN-2b: Excel Template 8 sheet + Import chuẩn / thông minh (rule-based) + Mapping Profile + đối chiếu tổng (migration 054, API `/plan-imports`, màn hình `/plan-import`). Bộ đọc / ghi XLSX tự viết (`backend/src/core/xlsx.ts`), không thêm thư viện ngoài.
+- Test thật: backend 347/347, Flutter 66/66. **Chưa chạy E2E trình duyệt** cho MN-2. AI gợi ý mapping chờ duyệt AI provider (menu "AI Intelligent Import" vẫn PLANNED).
+- Migration kế tiếp còn trống: 055. Việc kế tiếp: MN-3 (nâng cấp PR: TTNS ↔ nhiều PR, trường §12, PR con kế thừa).
+
 ## Cập nhật 28/11 (~12:40 UTC): Tái cấu trúc Menu, Phase MN-1 (nhánh `feature/menu-restructure`)
 
 - Đặc tả Menu Restructuring 56 mục của Calvin: mã REQ-MN-002…055 = §2…§55, R-080…R-133, AT-MN-01…35 (thống nhất với thread PMO). Gap Analysis + Menu Catalogue + Master Execution Plan (Phase MN-1…MN-8, Critical Path MN-2 › MN-3 › MN-4 › MN-5): `docs/14-menu-restructure-gap-analysis.md`.
