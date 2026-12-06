@@ -1078,6 +1078,9 @@ class _DrillDialogState extends State<DrillDialog> {
     'task' => '/tasks?open=${it['id']}',
     'kpi_evaluation' => '/kpi/evaluations/${it['id']}',
     'package' => '/procurement-packages/${it['id']}',
+    'plan' => '/plans?open=${it['id']}',
+    'ttms' => '/ttms?open=${it['id']}',
+    'contract' => '/contracts?open=${it['id']}',
     _ => null,
   };
 

@@ -96,13 +96,28 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --no-bu
 
 Chứng chỉ CA được truyền qua BuildKit secret, nên không nằm lại trong image.
 
+## 5b. Bộ cài LAN cho một máy văn phòng (Phase MN-8)
+
+Dùng khi chạy toàn bộ hệ thống trên **một máy** trong văn phòng, người dùng khác truy cập qua mạng LAN. Máy văn phòng không cần Internet, Flutter hay Node.
+
+```bash
+# Máy build (có Flutter + Docker + mạng): tạo bộ cài offline gồm ảnh Docker (API, Web, PostgreSQL), compose, script
+deploy/lan/build-bundle.sh            # ra dist/vbp360-lan-<phiên bản>.tar.gz (khoảng 220 MB)
+# Máy văn phòng: giải nén rồi
+./install.sh --seed-admin             # Linux / macOS
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -SeedAdmin -OpenFirewall   # Windows + Docker Desktop
+./backup.sh                           # sao lưu CSDL + tài liệu + .env (backup.ps1 trên Windows)
+```
+
+`install` tự tạo `.env` với secret ngẫu nhiên (quyền 600), ghi `APP_BASE_URL` theo IP LAN, nạp ảnh, khởi động, chờ `/health`, tạo admin ban đầu; chạy lại với bộ cài mới để cập nhật (giữ `.env` và dữ liệu). Hướng dẫn cho người vận hành, khôi phục và sự cố thường gặp: `deploy/lan/README-LAN.md`. Bản Web dùng cùng origin (`/api/v1` qua nginx) nên không phải build lại khi đổi IP. Kết quả kiểm thử: `docs/test-reports/menu-mn8.md`.
+
 ## 6. Vận hành
 
 | Việc | Lệnh / cách làm |
 |---|---|
 | Xem log | `docker compose -f deploy/docker-compose.yml logs -f api` |
 | Sao lưu DB (thủ công) | `docker compose ... exec -T db pg_dump -U vbp -Fc vbp360 > backup_$(date +%F).dump` |
-| Khôi phục | `docker compose ... exec -T db pg_restore -U vbp -d vbp360 --clean < backup.dump` (**chưa diễn tập**) |
+| Khôi phục | Xem `deploy/lan/README-LAN.md` mục 4 (đã diễn tập trên bộ cài LAN ở MN-8: sao lưu › xoá sạch › cài mới › khôi phục, dữ liệu quay lại đủ) |
 | Kiểm tra toàn vẹn audit | `GET /api/v1/audit-logs/verify` bằng tài khoản Auditor/Director |
 | Nâng cấp | Build image mới → `up -d`. Migration chạy tự động. Không sửa file migration đã chạy, vì checksum sai sẽ làm API dừng khởi động. |
 | Mở khoá rate limit khi kiểm thử | Khởi động lại container `api` (bộ đếm lưu trong bộ nhớ) |

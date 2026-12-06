@@ -120,3 +120,44 @@ describe('Expiring share links', () => {
     expect((await anon('bad token!')).statusCode).toBe(400);
   });
 });
+
+describe('PDF preview in the app (AT-MN-22)', () => {
+  const preview = async (user: string, id: string) =>
+    ctx.app.inject({ method: 'GET', url: `/api/v1/documents/${id}/preview`, headers: { authorization: `Bearer ${await ctx.token(user)}` } });
+
+  it('serves an inline, always-watermarked, uncached PDF with the same access rules as download, and audits it', async () => {
+    const pdf = await makePdf('Hop dong da ky');
+    const doc = (await ctx.upload('buyer1', fields(), 'hop-dong-da-ky.pdf', pdf)).body;
+    const r = await preview('manager', doc.id);
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['content-type']).toBe('application/pdf');
+    expect(String(r.headers['content-disposition'])).toMatch(/^inline;/);
+    expect(r.headers['cache-control']).toBe('no-store');
+    // Tài liệu thường cũng được đóng dấu khi xem trước (khác với tải về), PDF vẫn đọc được đủ trang
+    expect(r.rawPayload.equals(pdf)).toBe(false);
+    expect((await PdfLib.load(r.rawPayload)).getPageCount()).toBe(2);
+    const audit = (await ctx.pool.query(`SELECT actor_username, after_data FROM audit_logs WHERE action = 'document.previewed' AND entity_id = $1`, [doc.id])).rows;
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ actor_username: 'manager', after_data: { watermarked: true, entity: 'pr' } });
+    // Ngoài phạm vi hồ sơ cha: 404 (chống IDOR), không ghi nhật ký xem trước
+    expect((await preview('guest', doc.id)).statusCode).toBe(404);
+    expect((await preview('lead.gen', doc.id)).statusCode).toBe(404);
+    const n = (await ctx.pool.query(`SELECT count(*)::int AS n FROM audit_logs WHERE action = 'document.previewed' AND entity_id = $1`, [doc.id])).rows[0].n;
+    expect(n).toBe(1);
+  });
+
+  it('previews PDF only and fails closed when the PDF cannot be stamped', async () => {
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
+    const img = await ctx.upload('buyer1', fields(), 'anh.png', png);
+    expect(img.status, JSON.stringify(img.body)).toBe(201);
+    const r = await preview('manager', img.body.id);
+    expect(r.statusCode).toBe(422);
+    expect(JSON.parse(r.body).error.code).toBe('PREVIEW_PDF_ONLY');
+    // PDF hỏng (qua được kiểm tra định dạng nhưng pdf-lib không đọc được): không trả nội dung chưa đóng dấu
+    const broken = await ctx.upload('buyer1', fields(), 'hong.pdf', Buffer.from('%PDF-1.4\nkhong phai pdf hop le'));
+    expect(broken.status).toBe(201);
+    const b = await preview('manager', broken.body.id);
+    expect(b.statusCode).toBe(422);
+    expect(JSON.parse(b.body).error.code).toBe('WATERMARK_FAILED');
+  });
+});

@@ -51,7 +51,10 @@ List<String> paymentActionsFor(String status) => switch (status) {
 };
 
 class ContractsScreen extends StatefulWidget {
-  const ContractsScreen({super.key});
+  const ContractsScreen({super.key, this.openId});
+
+  /// Mở sẵn hồ sơ khi vào từ drill-down của Dashboard / Báo cáo (`?open=<id>`).
+  final String? openId;
 
   @override
   State<ContractsScreen> createState() => _ContractsScreenState();
@@ -70,7 +73,9 @@ class _ContractsScreenState extends State<ContractsScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _load().then((_) {
+      if (widget.openId != null && mounted) _open(widget.openId!);
+    });
   }
 
   @override

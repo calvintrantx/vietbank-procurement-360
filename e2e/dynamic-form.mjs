@@ -83,6 +83,13 @@ async function has(t, timeout = 15000) {
     return true;
   } catch { return false; }
 }
+// Chi tiết PR (từ MN-3) dài hơn và ListView của Flutter chỉ dựng phần đang hiển thị: cuộn dần tới khi thấy chữ cần tìm.
+async function hasScroll(t, steps = 14) {
+  if (await has(t, 2500)) return true;
+  await page.mouse.move(640, 600);
+  for (let i = 0; i < steps; i++) { await page.mouse.wheel(0, 450); await page.waitForTimeout(350); if (await has(t, 800)) return true; }
+  return false;
+}
 await page.getByRole('textbox', { name: 'Tên đăng nhập' }).waitFor({ timeout: 20000 });
 await typeInto(page.getByRole('textbox', { name: 'Tên đăng nhập' }), EDITOR);
 await typeInto(page.getByRole('textbox', { name: 'Mật khẩu' }), PASSWORD);
@@ -90,7 +97,7 @@ await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 await page.waitForTimeout(2000);
 
 await page.goto(`${BASE}/#/prs/${pr.id}`); await page.waitForTimeout(2500);
-check('PR detail shows the custom-field section', await has('Thông tin bổ sung'));
+check('PR detail shows the custom-field section', await hasScroll('Thông tin bổ sung'));
 check('Section lists the configured field label', await has('Trung tâm chi phí E2E'));
 await page.screenshot({ path: `${OUT}/dynamic-form-pr-detail.png` });
 

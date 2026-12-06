@@ -5,6 +5,7 @@
  * Chưa có: OCR, watermark cho ảnh/Office.
  */
 import type { FastifyPluginAsyncTypebox as FastifyPluginAsync } from '@fastify/type-provider-typebox';
+import type { FastifyRequest } from 'fastify';
 import { Type } from 'typebox';
 import multipart from '@fastify/multipart';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -193,7 +194,8 @@ const routes: FastifyPluginAsync = async (app) => {
     return { items: r.rows.map(({ total_count, ...x }: any) => x), total: Number(r.rows[0]?.total_count ?? 0), kinds };
   });
 
-  app.get('/:id/download', { schema: { tags: ['document'], params: Type.Object({ id: Uuid }) } }, async (req, reply) => {
+  /** Đọc tài liệu sau khi kiểm tra lại quyền tải trên hồ sơ cha (ngoài phạm vi: 404) và đối chiếu hash đã lưu. */
+  async function readChecked(req: FastifyRequest<{ Params: { id: string } }>) {
     const p = me(req);
     const r = await db.query('SELECT * FROM documents WHERE id = $1 AND deleted_at IS NULL', [req.params.id]);
     if (!r.rowCount) throw notFound('Document');
@@ -206,15 +208,40 @@ const routes: FastifyPluginAsync = async (app) => {
       req.log.error({ documentId: d.id }, 'Document integrity check failed');
       throw badRequest('INTEGRITY_FAILED', 'Stored file does not match its recorded hash');
     }
+    return { p, d, buf };
+  }
+  const stamp = () => `${new Date().toISOString().slice(0, 16).replace('T', ' ')}Z`;
+
+  app.get('/:id/download', { schema: { tags: ['document'], params: Type.Object({ id: Uuid }) } }, async (req, reply) => {
+    const { p, d, buf } = await readChecked(req);
     // PDF mật: luôn đóng dấu người tải + thời điểm. Không đóng dấu được thì không trả file (fail closed).
     let out: Buffer = buf; let watermarked = false;
     if (d.is_confidential && d.mime_type === 'application/pdf') {
-      try { out = await watermarkPdf(buf, `CONFIDENTIAL - ${p.username} - ${new Date().toISOString().slice(0, 16).replace('T', ' ')}Z - ${String(d.id).slice(0, 8)}`); watermarked = true; }
+      try { out = await watermarkPdf(buf, `CONFIDENTIAL - ${p.username} - ${stamp()} - ${String(d.id).slice(0, 8)}`); watermarked = true; }
       catch (e) { req.log.error({ err: e, documentId: d.id }, 'Watermark failed'); throw unprocessable('WATERMARK_FAILED', 'Cannot apply watermark to this confidential PDF'); }
     }
     await withTx(db, (c) => writeAudit(c, { ...auditCtx(req), action: 'document.downloaded', entity: 'document', entityId: d.id, after: { entity: d.entity, entity_id: d.entity_id, watermarked } }));
     reply.header('content-type', d.mime_type);
     reply.header('content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(d.filename)}`);
+    reply.header('x-content-type-options', 'nosniff');
+    reply.header('cache-control', 'no-store');
+    return reply.send(out);
+  });
+
+  /**
+   * Xem trước PDF (AT-MN-22, vd. hợp đồng đã ký) mà không lưu file: cùng quyền với tải về, chỉ PDF,
+   * LUÔN đóng dấu người xem + thời điểm (mọi tài liệu, không riêng tài liệu mật), không cho cache, ghi nhật ký riêng.
+   * Không đóng dấu được thì không trả nội dung (fail closed).
+   */
+  app.get('/:id/preview', { schema: { tags: ['document'], params: Type.Object({ id: Uuid }) } }, async (req, reply) => {
+    const { p, d, buf } = await readChecked(req);
+    if (d.mime_type !== 'application/pdf') throw unprocessable('PREVIEW_PDF_ONLY', 'Only PDF documents can be previewed; download the file instead');
+    let out: Buffer;
+    try { out = await watermarkPdf(buf, `${d.is_confidential ? 'CONFIDENTIAL - ' : ''}XEM TRUOC - ${p.username} - ${stamp()} - ${String(d.id).slice(0, 8)}`); }
+    catch (e) { req.log.error({ err: e, documentId: d.id }, 'Watermark failed'); throw unprocessable('WATERMARK_FAILED', 'Cannot apply watermark to this PDF'); }
+    await withTx(db, (c) => writeAudit(c, { ...auditCtx(req), action: 'document.previewed', entity: 'document', entityId: d.id, after: { entity: d.entity, entity_id: d.entity_id, watermarked: true } }));
+    reply.header('content-type', 'application/pdf');
+    reply.header('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(d.filename)}`);
     reply.header('x-content-type-options', 'nosniff');
     reply.header('cache-control', 'no-store');
     return reply.send(out);

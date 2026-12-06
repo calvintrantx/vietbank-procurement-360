@@ -21,7 +21,10 @@ List<(String, String)> planActionsFor(String status) => switch (status) {
 };
 
 class PlansScreen extends StatefulWidget {
-  const PlansScreen({super.key});
+  const PlansScreen({super.key, this.openId});
+
+  /// Mở sẵn hồ sơ khi vào từ drill-down của Dashboard / Báo cáo (`?open=<id>`).
+  final String? openId;
 
   @override
   State<PlansScreen> createState() => _PlansScreenState();
@@ -42,7 +45,9 @@ class _PlansScreenState extends State<PlansScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _load().then((_) {
+      if (widget.openId != null && mounted) _open({'id': widget.openId!});
+    });
   }
 
   @override

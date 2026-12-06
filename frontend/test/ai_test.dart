@@ -40,7 +40,7 @@ AppState stateFor(Fake f, List<String> perms) {
   return s;
 }
 
-Future<CopilotController> pumpShell(WidgetTester tester, AppState s, {String location = '/prs'}) async {
+Future<CopilotController> pumpShell(WidgetTester tester, AppState s, {String location = '/prs', bool withSpacer = false}) async {
   tester.view.physicalSize = const Size(1440, 1000);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -49,7 +49,10 @@ Future<CopilotController> pumpShell(WidgetTester tester, AppState s, {String loc
     providers: [ChangeNotifierProvider.value(value: s), ChangeNotifierProvider.value(value: ctl)],
     child: MaterialApp(
       home: Scaffold(
-        body: Row(children: [const Expanded(child: Text('core-screen')), CopilotSidePanel(location: location)]),
+        body: Row(children: [
+          Expanded(child: withSpacer ? const Column(children: [Expanded(child: Text('core-screen')), CopilotFabSpacer()]) : const Text('core-screen')),
+          CopilotSidePanel(location: location),
+        ]),
         floatingActionButton: CopilotFab(location: location),
       ),
     ),
@@ -103,6 +106,25 @@ void main() {
     await pumpShell(tester, stateFor(broken, ['ai.use']));
     expect(find.byKey(const Key('copilot-fab')), findsNothing);
     expect(find.text('core-screen'), findsOneWidget);
+  });
+
+  testWidgets('Content reserves space above the footer while the Copilot button shows, so it never covers a form Save button (MN-8)', (tester) async {
+    double spacer() => tester.getSize(find.byKey(const Key('copilot-fab-spacer'))).height;
+    final off = Fake({'GET /ai/status': (_, _) => status(available: false)});
+    await pumpShell(tester, stateFor(off, ['ai.use']), withSpacer: true);
+    expect(spacer(), 0);
+
+    final on = Fake({'GET /ai/status': (_, _) => status()});
+    await pumpShell(tester, stateFor(on, ['ai.use']), withSpacer: true);
+    expect(find.byKey(const Key('copilot-fab')), findsOneWidget);
+    expect(spacer(), 72);
+    final fabTop = tester.getTopLeft(find.byKey(const Key('copilot-fab'))).dy;
+    final contentBottom = tester.getBottomLeft(find.byKey(const Key('copilot-fab-spacer'))).dy - 72;
+    expect(contentBottom, lessThanOrEqualTo(fabTop), reason: 'vùng nội dung kết thúc phía trên nút Copilot');
+
+    await tester.tap(find.byKey(const Key('copilot-fab')));
+    await tester.pumpAndSettle();
+    expect(spacer(), 0, reason: 'khung Copilot mở thì nút ẩn, không cần chừa chỗ');
   });
 
   testWidgets('Copilot sends screen context and renders answer, citations and a withheld data card', (tester) async {

@@ -14,7 +14,10 @@ const _ttmsStatuses = ['DRAFT', 'INTERNAL_REVIEW', 'RETURNED', 'INTERNAL_APPROVE
 
 /// Danh sách TTMS / PO. Một TTMS có thể gộp dòng hàng của nhiều PR và PR con, hoặc cả gói theo ngân sách PR.
 class TtmsListScreen extends StatefulWidget {
-  const TtmsListScreen({super.key});
+  const TtmsListScreen({super.key, this.openId});
+
+  /// Mở sẵn hồ sơ khi vào từ drill-down của Dashboard / Báo cáo (`?open=<id>`).
+  final String? openId;
 
   @override
   State<TtmsListScreen> createState() => _TtmsListScreenState();
@@ -32,7 +35,9 @@ class _TtmsListScreenState extends State<TtmsListScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _load().then((_) {
+      if (widget.openId != null && mounted) _open(widget.openId!);
+    });
   }
 
   @override
@@ -163,7 +168,8 @@ class _TtmsDialogState extends State<_TtmsDialog> {
       setState(() => _t = r.cast<String, dynamic>());
       showSnack(context, context.tr('common.saved'));
     } catch (e) {
-      if (mounted) showSnack(context, context.errorText(e), error: true);
+      // Hộp thoại TTMS che snackbar: báo lỗi bằng hộp thoại riêng để người duyệt đọc được (vd. thiếu bản PDF đã ký).
+      if (mounted) await showErrorDialog(context, e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -453,8 +459,18 @@ class _AddLineDialogState extends State<_AddLineDialog> {
   void initState() {
     super.initState();
     _search();
-    _api.get('/vendors', query: {'status': 'ACTIVE', 'page_size': 200}).then((r) {
-      if (mounted) setState(() => _vendors = ((r as Map)['items'] as List).map((e) => (e as Map).cast<String, dynamic>()).toList());
+    // NCC được giao dịch: ACTIVE và CONDITIONAL (MN-6b, cùng quy tắc với backend vendorCanTransact).
+    Future.wait([
+      for (final st in const ['ACTIVE', 'CONDITIONAL']) _api.get('/vendors', query: {'status': st, 'page_size': 200}),
+    ]).then((rs) {
+      final byId = <String, Map<String, dynamic>>{};
+      for (final r in rs) {
+        for (final e in ((r as Map)['items'] as List)) {
+          final v = (e as Map).cast<String, dynamic>();
+          byId.putIfAbsent(v['id'] as String, () => v);
+        }
+      }
+      if (mounted) setState(() => _vendors = byId.values.toList());
     }).catchError((Object e) {
       if (mounted) setState(() => _err = context.errorText(e));
     });

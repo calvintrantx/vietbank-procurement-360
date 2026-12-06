@@ -71,8 +71,8 @@ await setEnabled(browser, true);
 
 {
   const { ctx, pg, errors } = await open(browser, 'manager');
-  check('manager: thấy nút AI Copilot', await waitHas(pg, 'AI Copilot'));
-  await pg.getByRole('button', { name: /AI Copilot/ }).first().click();
+  check('manager: thấy nút AI Copilot', await waitHas(pg, 'Mở AI Copilot'));
+  await pg.getByRole('button', { name: /^Mở AI Copilot/ }).first().click(); // menu "AI Copilot – Quản trị" (MN-1) cũng khớp /AI Copilot/
   check('manager: thông báo chế độ tra cứu', await waitHas(pg, 'Chế độ tra cứu'));
   await pg.screenshot({ path: `${OUT}/copilot-welcome.png` });
   const input = pg.getByRole('textbox', { name: /Nhập câu hỏi/ }).first();
@@ -107,7 +107,7 @@ await setEnabled(browser, true);
 }
 {
   const { ctx, pg, errors } = await open(browser, 'buyer1', { width: 390, height: 844 });
-  await pg.getByRole('button', { name: /AI Copilot/ }).first().click();
+  await pg.getByRole('button', { name: /^Mở AI Copilot/ }).first().click(); // menu "AI Copilot – Quản trị" (MN-1) cũng khớp /AI Copilot/
   check('buyer1 (390px): mở Copilot toàn màn hình', await waitHas(pg, 'Nhập câu hỏi'));
   await pg.screenshot({ path: `${OUT}/copilot-narrow.png` });
   check('buyer1: không lỗi trang / HTTP 5xx', errors.length === 0, errors.join('; '));
@@ -118,7 +118,7 @@ await setEnabled(browser, false);
 {
   const { ctx, pg } = await open(browser, 'manager');
   await pg.waitForTimeout(1500);
-  check('manager: AI tắt thì không có nút Copilot, Dashboard vẫn chạy', !(await waitHas(pg, 'AI Copilot', 3000)) && (await waitHas(pg, 'Dashboard', 5000) || await waitHas(pg, 'Tổng quan', 5000)));
+  check('manager: AI tắt thì không có nút Copilot, Dashboard vẫn chạy', !(await waitHas(pg, 'Mở AI Copilot', 3000)) && (await waitHas(pg, 'Dashboard', 5000) || await waitHas(pg, 'Tổng quan', 5000)));
   await ctx.close();
 }
 await browser.close();
