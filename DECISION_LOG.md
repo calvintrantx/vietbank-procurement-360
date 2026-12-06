@@ -37,6 +37,7 @@
 | D-33 | 05/12/2026 | Menu: tiếp tục MN-4b…MN-8 không chờ merge từng PR; bổ sung E2E trình duyệt cho các AT-MN. AT-MN chỉ đặt Passed khi E2E trình duyệt đạt (REQ-MN-*) | Calvin 05/12: "giao Claude quyết định hết" (theo khuyến nghị PMO) |
 | D-34 | 05/12/2026 | HTTPS qua Cloudflare tạm hoãn. Ưu tiên triển khai on-prem/LAN nội bộ Vietbank với TLS nội bộ; mọi phương án đưa ứng dụng ra Internet phải được ATTT phê duyệt (BLK-001, D-24) | Calvin 05/12: "giao Claude quyết định hết" (theo khuyến nghị PMO) |
 | D-35 | 05/12/2026 | Nhà cung cấp AI tạm thời: **LLM mã nguồn mở tự host on-prem** (Ollama/vLLM) là provider mặc định, dữ liệu không rời Vietbank; **Microsoft Copilot** dùng qua Teams/M365 với API plugin chỉ đọc, SSO Entra ID, theo quyền người hỏi. AI vẫn tắt mặc định, chạy chế độ tra cứu tới khi hạ tầng sẵn sàng. Không còn chờ phê duyệt chọn provider; còn chờ hạ tầng (máy chủ GPU, license M365). Đóng Q-08, cập nhật BLK-008; thay thế hướng "chờ provider được duyệt" của D-27 (thread AI, PR #12) | Calvin 05/12: "NCC AI thì sẽ dùng tạm Copilot và opensource" |
+| D-36 | 06/12/2026 | Calvin (chủ dự án) duyệt hướng dùng AI theo D-35, duyệt mua license Microsoft 365 Copilot và máy chủ có GPU cho LLM on-prem. Phần phê duyệt nghiệp vụ đã xong; còn lại: bàn giao hạ tầng thực tế (GPU, license, tenant) và biên bản ATTT chính thức (BLK-008) | Calvin 06/12: "tôi duyệt hướng dùng AI, license M365 Copilot, máy chủ có GPU" |
 
 ## Câu hỏi chờ quyết định (Q-xx, chưa phải quyết định)
 
@@ -51,7 +52,7 @@ Nguồn: `pmo/data/decisions.csv`. Khi Calvin trả lời, thêm dòng D-nn ở 
 | Q-05 | Hạ tầng: cấu hình máy chủ/VM, tên miền nội bộ, chứng chỉ TLS, môi trường UAT/Prod/DR | On-prem VM Linux + Docker Compose cho UAT; HA/DR theo quy chuẩn CNTT | Đã quyết hướng (D-24); chờ CNTT cấp hạ tầng |
 | Q-06 | Mua chứng thư ký mã Windows, keystore Android, Apple Developer Account | Mua đứng tên Vietbank; UAT nội bộ tạm dùng bản chưa ký | Đã quyết hướng (D-25); chờ Vietbank mua |
 | Q-07 | Cấp hộp thư muasam@ / hoidongquanlymuasam@ và SMTP/Graph | SMTP relay nội bộ, chỉ gửi nội bộ | Đã quyết hướng (D-26); chờ CNTT cấp hộp thư |
-| Q-08 | Chọn AI provider (on-prem LLM hay dịch vụ được duyệt) | Release 1 bật User Guide dạng truy xuất; chọn on-prem LLM cho Phase 6 | Đã quyết (D-27, D-35: LLM mã nguồn mở on-prem + Microsoft Copilot); chờ hạ tầng GPU, license M365 |
+| Q-08 | Chọn AI provider (on-prem LLM hay dịch vụ được duyệt) | Release 1 bật User Guide dạng truy xuất; chọn on-prem LLM cho Phase 6 | Đã quyết (D-27, D-35) và Calvin duyệt license/GPU (D-36); chờ bàn giao hạ tầng, biên bản ATTT |
 | Q-09 | Duyệt ngưỡng NFR đề xuất (p95 API < 500 ms, 200 người dùng đồng thời, Availability 99,5%, RPO 15 phút, RTO 4 giờ) | Duyệt làm ngưỡng UAT, điều chỉnh theo quy mô thật | Đã quyết (D-28, Calvin ủy quyền 29/11) |
 | Q-10 | Logo chính thức + Brand Guidelines | Dùng chữ VB trắng trong khung vàng trên nền xanh; không cần logo chính thức | Đã quyết (DECISION_LOG D-13) |
 | Q-11 | Xác nhận chỉ tiêu KPI, trọng số, định nghĩa baseline savings | Phòng Mua sắm xác nhận trước UAT | Chờ dữ liệu: Phòng Mua sắm xác nhận KPI (UAT tạm dùng mặc định, D-29) |
