@@ -11,6 +11,7 @@
 - Gói **Declarative Agent + API plugin** trong `m365-copilot/` (manifest, agent, plugin, OpenAPI, biểu tượng, script đóng gói).
 - Web: nút "Đăng nhập bằng Microsoft" (chỉ hiện khi máy chủ bật SSO), màn hình `#/sso`, thông báo lỗi SSO vi/en.
 - Tài liệu: `docs/17-m365-copilot-sso.md` (gồm bảng đã chạy / chưa chạy và các bước thiết lập tenant), biến môi trường trong `docs/07-deployment.md`, `deploy/.env.example`, `deploy/docker-compose.yml`.
+- 06/12: Calvin duyệt hướng AI, license M365 Copilot và máy chủ GPU; ghi vào `docs/17` kèm liên kết checklist triển khai cho IT.
 - Lượt gọi API Copilot không tính vào quota chat trong ứng dụng (có giới hạn riêng 60 lượt / phút / người dùng).
 - Test: backend **357/357**, Flutter **70/70**, chi tiết `docs/test-reports/m365-copilot-sso.md`. **Chưa chạy trên tenant Microsoft 365 thật** (IdP trong test là máy chủ giả lập cục bộ).
 
