@@ -292,6 +292,23 @@ Thông báo mới `CONTRACT_NOTICE_DEADLINE` (mốc cấu hình `notification.co
 
 Hợp đồng (`/contracts`, MN-6): thêm `vendor_signatory_id` (POST / PATCH). Người ký phải thuộc NCC của HĐ (`400 INVALID_SIGNATORY`), còn hiệu lực tại `signed_date` (`422 SIGNATORY_NOT_EFFECTIVE`) và có hạn mức không nhỏ hơn giá trị HĐ (`422 SIGNATORY_LIMIT_EXCEEDED`, so bằng BigInt). Kiểm tra lại khi đổi người ký, ngày ký hoặc dòng hàng. Phản hồi có `vendor_signatory_name`, `vendor_signatory_position`.
 
+### Due Diligence, Scorecard cấu hình, trạng thái NCC (`/vendors`, Phase MN-6b, migration 061)
+
+| Phương thức | Đường dẫn | Quyền | Ghi chú |
+|---|---|---|---|
+| POST | `/vendors/:id/due-diligence` | `vendor.manage` | Thêm `source`, `source_ref`, `source_date`, `ai_assisted`. Mục mới luôn `UNVERIFIED` |
+| GET | `/vendors/due-diligence?q&verification_status&expiring_within_days&vendor_id&page&page_size` | `vendor.read` | Mục chưa xác minh trước; có `is_expired`, `verified_by_name`; không trả `checked_by` |
+| POST | `/vendors/due-diligence/:ddId/verify` | `vendor.manage` | `{decision: VERIFIED/REJECTED, note}`. Người xác minh khác người nhập (`409 SELF_VERIFICATION`, CHECK `vendor_dd_sod`), VERIFIED cần nguồn + ngày nguồn (`422 SOURCE_REQUIRED`), REJECTED cần lý do (`REASON_REQUIRED`), đã xử lý › `409 ALREADY_VERIFIED`. Audit `vendor.due_diligence_verified / rejected` |
+| GET | `/vendors/scorecard-config` | `vendor.read` | Bộ tiêu chí đang hiệu lực: `source` STUDIO (VENDOR_SCORECARD đã publish, hợp lệ) hoặc DEFAULT, `code`, `version_no`, `payload` |
+| POST | `/vendors/:id/scorecards` | `vendor.manage` | `{period, scores: {mã tiêu chí: 1..5}, comment}` (5 trường cũ vẫn nhận khi dùng bộ mặc định). Vai trò ngoài `evaluator_roles` › `403 EVALUATOR_NOT_ALLOWED`; kỳ sai loại › `422 PERIOD_NOT_ALLOWED`; thiếu / thừa tiêu chí › `422 SCORES_MISMATCH`; trùng kỳ › `409 DUPLICATE_SCORECARD`. `total_score` = Σ điểm x trọng số x 20 / 100 (số nguyên, chuỗi "73.00"); lưu `config_code`, `config_version` và từng dòng `scores[]` (ảnh chụp tên / trọng số). Audit `vendor.scorecard_recorded` |
+| GET | `/vendors/scorecards?q&period&page&page_size` | `vendor.read` | `period` là năm (`2026`) hoặc kỳ chính xác (`2026-Q4`) |
+| POST | `/vendors/:id/status-requests` | `vendor.manage` | `{to_status, reason>=5}`; 6 trạng thái ACTIVE / CONDITIONAL / RESTRICTED / SUSPENDED / BLACKLISTED / INACTIVE. `409 SAME_STATUS`, `409 PENDING_REQUEST_EXISTS` (mỗi NCC một đề nghị chờ). Audit `vendor.status_change_requested` |
+| GET | `/vendors/status-requests?status&vendor_id&page&page_size` | `vendor.read` | Hàng chờ / lịch sử đề nghị |
+| POST | `/vendors/status-requests/:rid/decision` | `vendor.status_approve` | `{decision: APPROVE/REJECT, note}`. Người duyệt khác người đề nghị (`409 SELF_APPROVAL`, CHECK `vendor_status_requests_sod`), từ chối cần lý do, đã xử lý › `409 REQUEST_CLOSED`, trạng thái NCC đã đổi sau khi đề nghị › `409 STATUS_CHANGED`. Duyệt: cập nhật `status`, `status_reason`, `status_changed_at`, `version + 1`, audit `vendor.status_changed` |
+| POST | `/vendors/status-requests/:rid/cancel` | `vendor.manage` | Chỉ người đề nghị (`403 NOT_REQUESTER`) |
+
+`PATCH /vendors/:id` đổi `status` trả `409 STATUS_APPROVAL_REQUIRED`. Chi tiết NCC thêm `status_reason`, `status_changed_at`, `pending_status_request`, `can_transact`, `scorecards[].scores[]`. Chỉ ACTIVE và CONDITIONAL được mời RFx, chọn trong TTMS, tạo HĐ / PO (`422 VENDOR_NOT_ACTIVE`), duyệt ngành hàng và hiện trong catalogue.
+
 ### Kho tài liệu tập trung (`GET /documents/library`, Phase MN-6)
 
 `?q&entity(pr/ttms/contract/payment)&doc_kind&from&to&page&page_size<=200`. Chỉ liệt kê tài liệu của hồ sơ người xem được theo module gốc (`prAccessCond`, `ttmsAccessCond`, `contractReadCond`; thanh toán cần thêm `payment.read` và xem được giá HĐ). Trả metadata (`filename`, `doc_kind`, `entity`, `ref_code`, `ref_title`, người / ngày tải, `is_confidential`), không có `storage_key`, `sha256`; `total`, `kinds` theo loại hồ sơ. Tải về vẫn qua `GET /documents/:id/download` (kiểm tra quyền, watermark).

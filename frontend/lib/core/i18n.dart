@@ -9,6 +9,7 @@ import 'i18n_rfx.dart';
 import 'i18n_package.dart';
 import 'i18n_mn5b.dart';
 import 'i18n_mn6.dart';
+import 'i18n_mn6b.dart';
 import 'i18n_ttns.dart';
 import 'i18n_studio.dart';
 
@@ -21,6 +22,7 @@ const Map<String, Map<String, String>> _strings = {
     ...packageVi,
     ...mn5bVi,
     ...mn6Vi,
+    ...mn6bVi,
     ...rfxVi,
     'app.tagline': 'Hệ thống Quản trị Mua sắm',
     'login.title': 'Đăng nhập',
@@ -1030,6 +1032,7 @@ const Map<String, Map<String, String>> _strings = {
     ...packageEn,
     ...mn5bEn,
     ...mn6En,
+    ...mn6bEn,
     ...rfxEn,
     'app.tagline': 'Procurement Management System',
     'login.title': 'Sign in',

@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": "d2bf3bc8-3f5d-4eff-a260-896be29aec39",
+      "vendor_id": "6693d586-edc1-4bbb-ba67-b753a9a56901",
+      "vendor_code": "NCC-00011",
+      "vendor_name": "Công ty MN6B A2S6MV",
+      "vendor_status": "ACTIVE",
+      "period": "2026-FY",
+      "total_score": "86.00",
+      "evaluated_at": "2026-12-06T04:12:17.882Z",
+      "evaluated_by_name": "Tạ Minh Sơn",
+      "config_code": "SCX_WDD7N1",
+      "config_version": 1
+    },
+    {
+      "id": "f4f5cfdb-c7f5-4f00-878e-c1169a9c7125",
+      "vendor_id": "6693d586-edc1-4bbb-ba67-b753a9a56901",
+      "vendor_code": "NCC-00011",
+      "vendor_name": "Công ty MN6B A2S6MV",
+      "vendor_status": "ACTIVE",
+      "period": "2025-Q4",
+      "total_score": "73.00",
+      "evaluated_at": "2026-12-06T04:12:17.750Z",
+      "evaluated_by_name": "Tạ Minh Sơn",
+      "config_code": null,
+      "config_version": null
+    }
+  ],
+  "total": 2
+}

@@ -1,0 +1,114 @@
+{
+  "id": "6693d586-edc1-4bbb-ba67-b753a9a56901",
+  "code": "NCC-00011",
+  "name": "Công ty MN6B A2S6MV",
+  "short_name": null,
+  "tax_code": "3872851122",
+  "vendor_type": "OTHER",
+  "vendor_type_name_vi": "Khác",
+  "vendor_type_name_en": "Other",
+  "status": "ACTIVE",
+  "contact_name": null,
+  "email": null,
+  "phone": null,
+  "address": null,
+  "website": null,
+  "legal_representative": null,
+  "relationship_since": null,
+  "relationship_note": null,
+  "version": 1,
+  "created_at": "2026-12-06T04:12:17.739Z",
+  "status_reason": null,
+  "status_changed_at": null,
+  "due_diligence": [],
+  "scorecards": [
+    {
+      "id": "d2bf3bc8-3f5d-4eff-a260-896be29aec39",
+      "period": "2026-FY",
+      "total_score": "86.00",
+      "comment": "Năm 2026",
+      "evaluated_at": "2026-12-06T04:12:17.882Z",
+      "config_code": "SCX_WDD7N1",
+      "config_version": 1,
+      "evaluated_by_name": "Tạ Minh Sơn",
+      "quality": null,
+      "delivery": null,
+      "price": null,
+      "service": null,
+      "compliance": null,
+      "scores": [
+        {
+          "criterion_code": "quality",
+          "criterion_name": "Chất lượng",
+          "weight": 50,
+          "score": 5
+        },
+        {
+          "criterion_code": "sla",
+          "criterion_name": "Đáp ứng SLA",
+          "weight": 30,
+          "score": 4
+        },
+        {
+          "criterion_code": "innovation",
+          "criterion_name": "Đổi mới",
+          "weight": 20,
+          "score": 3
+        }
+      ]
+    },
+    {
+      "id": "f4f5cfdb-c7f5-4f00-878e-c1169a9c7125",
+      "period": "2025-Q4",
+      "total_score": "73.00",
+      "comment": null,
+      "evaluated_at": "2026-12-06T04:12:17.750Z",
+      "config_code": null,
+      "config_version": null,
+      "evaluated_by_name": "Tạ Minh Sơn",
+      "quality": 4,
+      "delivery": 3,
+      "price": 5,
+      "service": 2,
+      "compliance": 4,
+      "scores": [
+        {
+          "criterion_code": "quality",
+          "criterion_name": "Chất lượng",
+          "weight": 30,
+          "score": 4
+        },
+        {
+          "criterion_code": "delivery",
+          "criterion_name": "Giao hàng",
+          "weight": 25,
+          "score": 3
+        },
+        {
+          "criterion_code": "price",
+          "criterion_name": "Giá",
+          "weight": 20,
+          "score": 5
+        },
+        {
+          "criterion_code": "service",
+          "criterion_name": "Dịch vụ",
+          "weight": 15,
+          "score": 2
+        },
+        {
+          "criterion_code": "compliance",
+          "criterion_name": "Tuân thủ",
+          "weight": 10,
+          "score": 4
+        }
+      ]
+    }
+  ],
+  "categories": [],
+  "contacts": [],
+  "signatories": [],
+  "pending_status_request": null,
+  "can_transact": true,
+  "average_score": 79.5
+}

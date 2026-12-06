@@ -41,7 +41,7 @@
       "vendor_count": 1
     },
     {
-      "code": "CLOUD_E6X4BK",
+      "code": "CLOUD_M0IHAY",
       "name_vi": "Điện toán đám mây",
       "name_en": "Cloud",
       "is_active": false,
@@ -54,7 +54,7 @@
       "name_en": "Other",
       "is_active": true,
       "sort_order": 99,
-      "vendor_count": 6
+      "vendor_count": 10
     }
   ]
 }

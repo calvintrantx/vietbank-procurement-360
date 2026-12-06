@@ -8,11 +8,8 @@ import '../core/i18n.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
 import 'vendor_mn6_screens.dart';
+import 'vendor_mn6b_screens.dart';
 
-const _statuses = ['ACTIVE', 'INACTIVE', 'BLACKLISTED'];
-const _ddTypes = ['LEGAL', 'FINANCIAL', 'TAX', 'REFERENCE', 'SECURITY', 'OTHER'];
-const _ddResults = ['PASS', 'CONDITIONAL', 'FAIL'];
-const _criteria = ['quality', 'delivery', 'price', 'service', 'compliance'];
 
 /// Nhà cung cấp: danh sách, thêm, thẩm định (Due Diligence), chấm điểm (Scorecard), đưa vào danh sách đen.
 class VendorsScreen extends StatefulWidget {
@@ -113,7 +110,7 @@ class _VendorsScreenState extends State<VendorsScreen> {
                 initialValue: _status,
                 isExpanded: true,
                 decoration: InputDecoration(labelText: context.tr('pr.status')),
-                items: [DropdownMenuItem(value: '', child: Text(context.tr('common.all'))), for (final s in _statuses) DropdownMenuItem(value: s, child: Text(context.label(s)))],
+                items: [DropdownMenuItem(value: '', child: Text(context.tr('common.all'))), for (final s in vendorStatuses) DropdownMenuItem(value: s, child: Text(context.tr('vst.$s')))],
                 onChanged: (v) {
                   _status = v ?? '';
                   _load();
@@ -131,7 +128,7 @@ class _VendorsScreenState extends State<VendorsScreen> {
               key: Key('vendor-${v['code']}'),
               title: Text('${v['code']} · ${v['name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text([vendorTypeName(context, v), v['tax_code'], v['contact_name'], v['email']].whereType<String>().join(' · ')),
-              trailing: Tag(context.label(v['status'] as String), status: v['status'] == 'ACTIVE' ? 'ACTIVE' : 'CANCELLED'),
+              trailing: Tag(context.tr('vst.${v['status']}'), status: vendorStatusTag(v['status'])),
               onTap: () async {
                 await showDialog<void>(context: context, builder: (_) => VendorDetailDialog(id: v['id'] as String, api: _api, manage: manage));
                 if (mounted) _load();
@@ -177,7 +174,8 @@ class _VendorDetailDialogState extends State<VendorDetailDialog> {
       await fn();
       await _load();
     } catch (e) {
-      if (mounted) showSnack(context, context.errorText(e), error: true);
+      // Hiện lỗi trong hộp thoại: snackbar bị lớp phủ của dialog chi tiết che.
+      if (mounted) await showErrorDialog(context, e);
     }
   }
 
@@ -213,31 +211,6 @@ class _VendorDetailDialogState extends State<VendorDetailDialog> {
     await _call(() => widget.api.patch('/vendors/${widget.id}', vendorProfileBody(v, (v0['version'] as num?)?.toInt() ?? 1)));
   }
 
-  Future<void> _addDd() async {
-    final v = await showFormDialog(context, title: context.tr('vendor.dd_add'), fields: [
-      FieldSpec('check_type', context.tr('vendor.dd_type'), type: FieldType.select, required: true, initial: 'LEGAL', options: [for (final t in _ddTypes) (t, context.label(t))]),
-      FieldSpec('result', context.tr('vendor.dd_result'), type: FieldType.select, required: true, initial: 'PASS', options: [for (final t in _ddResults) (t, context.label(t))]),
-      FieldSpec('valid_until', context.tr('vendor.valid_until'), type: FieldType.date),
-      FieldSpec('notes', context.tr('common.note'), type: FieldType.multiline, maxLength: 2000),
-    ]);
-    if (v == null) return;
-    await _do(() async => widget.api.post('/vendors/${widget.id}/due-diligence', v));
-  }
-
-  Future<void> _addScore() async {
-    final v = await showFormDialog(context, title: context.tr('vendor.score_add'), note: context.tr('vendor.score_note'), fields: [
-      FieldSpec('period', context.tr('vendor.period'), required: true, hint: '2026-Q4'),
-      for (final c in _criteria) FieldSpec(c, context.tr('vendor.crit.$c'), type: FieldType.select, required: true, initial: '3', options: [for (var i = 1; i <= 5; i++) ('$i', '$i')]),
-      FieldSpec('comment', context.tr('common.note'), type: FieldType.multiline, maxLength: 2000),
-    ]);
-    if (v == null) return;
-    await _do(() async => widget.api.post('/vendors/${widget.id}/scorecards', {
-      'period': v['period'],
-      for (final c in _criteria) c: int.parse(v[c]!),
-      if (v['comment'] != null) 'comment': v['comment'],
-    }));
-  }
-
   /// Duyệt / tạm ngưng ngành hàng của NCC (REQ-MN-018): điều kiện mời vào RFx của ngành hàng đó và các ngành con.
   Future<void> _setCategory([Map? current]) async {
     final cats = context.read<AppState>().masterList('categories');
@@ -257,15 +230,6 @@ class _VendorDetailDialogState extends State<VendorDetailDialog> {
     }));
   }
 
-  Future<void> _changeStatus() async {
-    final v = await showFormDialog(context, title: context.tr('vendor.change_status'), note: context.tr('vendor.status_note'), fields: [
-      FieldSpec('status', context.tr('pr.status'), type: FieldType.select, required: true, initial: _v!['status'] as String, options: [for (final s in _statuses) (s, context.label(s))]),
-      FieldSpec('status_reason', context.tr('common.reason'), type: FieldType.multiline, required: true, maxLength: 1000),
-    ]);
-    if (v == null) return;
-    await _do(() async => widget.api.patch('/vendors/${widget.id}', v));
-  }
-
   @override
   Widget build(BuildContext context) {
     final v = _v;
@@ -281,9 +245,9 @@ class _VendorDetailDialogState extends State<VendorDetailDialog> {
                   children: [
                     Text([vendorTypeName(context, v), v['tax_code'], v['contact_name'], v['email'], v['phone']].whereType<String>().join(' · ')),
                     const SizedBox(height: 8),
+                    VendorStatusSection(vendor: v, api: widget.api, onChanged: _call),
+                    const SizedBox(height: 4),
                     Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      Tag(context.label(v['status'] as String), status: v['status'] == 'ACTIVE' ? 'ACTIVE' : 'CANCELLED'),
-                      if (widget.manage) TextButton(key: const Key('vendor-status'), onPressed: _changeStatus, child: Text(context.tr('vendor.change_status'))),
                       if (widget.manage) TextButton.icon(key: const Key('vd-edit'), onPressed: _editProfile, icon: const Icon(Icons.edit_outlined, size: 18), label: Text(context.tr('vd.edit'))),
                       OutlinedButton.icon(
                         key: const Key('vd-history'),
@@ -323,37 +287,9 @@ class _VendorDetailDialogState extends State<VendorDetailDialog> {
                         onTap: widget.manage ? () => _setCategory(c) : null,
                       ),
                     const Divider(),
-                    Row(children: [
-                      Expanded(child: Text(context.tr('vendor.dd'), style: const TextStyle(fontWeight: FontWeight.w700))),
-                      if (widget.manage) TextButton.icon(key: const Key('vendor-dd-add'), onPressed: _addDd, icon: const Icon(Icons.add, size: 18), label: Text(context.tr('vendor.dd_add'))),
-                    ]),
-                    if ((v['due_diligence'] as List).isEmpty) Text(context.tr('common.empty')),
-                    for (final d in (v['due_diligence'] as List).cast<Map>())
-                      ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(d['result'] == 'PASS' ? Icons.check_circle : d['result'] == 'FAIL' ? Icons.cancel : Icons.warning_amber, size: 20),
-                        title: Text('${context.label(d['check_type'] as String)} · ${context.label(d['result'] as String)}'),
-                        subtitle: Text([d['valid_until'] != null ? '${context.tr('vendor.valid_until')}: ${formatDate(d['valid_until'] as String)}' : null, d['notes'], d['checked_by_name'], formatDateTime(d['checked_at'] as String?)].whereType<String>().join(' · ')),
-                      ),
+                    VendorDueDiligenceSection(vendor: v, api: widget.api, manage: widget.manage, onChanged: _call),
                     const Divider(),
-                    Row(children: [
-                      Expanded(
-                        child: Text(
-                          '${context.tr('vendor.scorecard')}${v['average_score'] != null ? ' · ${context.tr('vendor.avg')}: ${v['average_score']}/100' : ''}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      if (widget.manage) TextButton.icon(key: const Key('vendor-score-add'), onPressed: _addScore, icon: const Icon(Icons.add, size: 18), label: Text(context.tr('vendor.score_add'))),
-                    ]),
-                    if ((v['scorecards'] as List).isEmpty) Text(context.tr('common.empty')),
-                    for (final s in (v['scorecards'] as List).cast<Map>())
-                      ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text('${s['period']} · ${s['total_score']}/100'),
-                        subtitle: Text([for (final c in _criteria) '${context.tr('vendor.crit.$c')} ${s[c]}', s['comment'], s['evaluated_by_name']].whereType<String>().join(' · ')),
-                      ),
+                    VendorScorecardSection(vendor: v, api: widget.api, manage: widget.manage, onChanged: _call),
                   ],
                 ),
               ),

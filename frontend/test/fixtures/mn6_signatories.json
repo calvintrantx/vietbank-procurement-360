@@ -1,8 +1,8 @@
 {
   "items": [
     {
-      "id": "ebba601c-a29f-4ef4-b5cb-8976496aee0a",
-      "vendor_id": "2f7116b1-37bd-4aa1-af94-06ff577f12f3",
+      "id": "411ecfab-8754-433c-ac4b-f981b4fcc2bc",
+      "vendor_id": "e166b1b3-2898-4fd0-acef-8409c9e89e85",
       "full_name": "Hoàng Hết Hạn",
       "position": null,
       "authority_type": "POWER_OF_ATTORNEY",
@@ -16,19 +16,19 @@
       "revoked_reason": null,
       "revoked_at": null,
       "version": 1,
-      "created_at": "2026-12-06T03:39:55.234Z",
+      "created_at": "2026-12-06T04:12:20.228Z",
       "state": "EXPIRED",
       "days_to_expiry": -1801,
-      "vendor_code": "NCC-00011",
-      "vendor_name": "Công ty MN6 83A9KN"
+      "vendor_code": "NCC-00015",
+      "vendor_name": "Công ty MN6 QU9DS7"
     },
     {
-      "id": "35ba3659-57ed-43df-8bc1-6d9011f986a9",
-      "vendor_id": "2f7116b1-37bd-4aa1-af94-06ff577f12f3",
+      "id": "1f46f56f-4ec6-4d29-9afe-d588fa044703",
+      "vendor_id": "e166b1b3-2898-4fd0-acef-8409c9e89e85",
       "full_name": "Phạm Uỷ Quyền",
       "position": "GĐ Kinh doanh",
       "authority_type": "POWER_OF_ATTORNEY",
-      "authorization_no": "UQ-YOFW0S",
+      "authorization_no": "UQ-RXPCRM",
       "authorized_by": "Nguyễn Đại Diện",
       "scope": "Ký hợp đồng dịch vụ",
       "max_amount_vnd": "500000000.00",
@@ -36,17 +36,17 @@
       "valid_to": "2026-12-26",
       "status": "REVOKED",
       "revoked_reason": "NCC thu hồi giấy uỷ quyền",
-      "revoked_at": "2026-12-06T03:39:55.253Z",
+      "revoked_at": "2026-12-06T04:12:20.252Z",
       "version": 2,
-      "created_at": "2026-12-06T03:39:55.229Z",
+      "created_at": "2026-12-06T04:12:20.218Z",
       "state": "REVOKED",
       "days_to_expiry": 20,
-      "vendor_code": "NCC-00011",
-      "vendor_name": "Công ty MN6 83A9KN"
+      "vendor_code": "NCC-00015",
+      "vendor_name": "Công ty MN6 QU9DS7"
     },
     {
-      "id": "ce028e31-b7b6-41eb-b3a6-0d66c807d069",
-      "vendor_id": "2f7116b1-37bd-4aa1-af94-06ff577f12f3",
+      "id": "1688ebd1-7a8a-4531-b4bc-0fe9c111cafe",
+      "vendor_id": "e166b1b3-2898-4fd0-acef-8409c9e89e85",
       "full_name": "Nguyễn Đại Diện",
       "position": "Tổng Giám đốc",
       "authority_type": "LEGAL_REPRESENTATIVE",
@@ -60,11 +60,11 @@
       "revoked_reason": null,
       "revoked_at": null,
       "version": 1,
-      "created_at": "2026-12-06T03:39:55.223Z",
+      "created_at": "2026-12-06T04:12:20.207Z",
       "state": "EFFECTIVE",
       "days_to_expiry": null,
-      "vendor_code": "NCC-00011",
-      "vendor_name": "Công ty MN6 83A9KN"
+      "vendor_code": "NCC-00015",
+      "vendor_name": "Công ty MN6 QU9DS7"
     }
   ],
   "total": 3

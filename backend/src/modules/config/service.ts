@@ -70,13 +70,19 @@ export async function createItem(c: DbClient, p: Principal, a: AuditCtx, input: 
   const entity = input.kind === 'CUSTOM_FIELD_SET' ? String(pl?.entity ?? '')
     : input.kind === 'WORKFLOW' ? String(pl?.applies_to?.entity ?? '')
     : input.kind === 'FINANCE_POLICY' ? String(pl?.policy ?? '')
-    : input.kind === 'DOCUMENT_TEMPLATE' ? String(pl?.scope ?? '') : null;
+    : input.kind === 'DOCUMENT_TEMPLATE' ? String(pl?.scope ?? '')
+    : input.kind === 'VENDOR_SCORECARD' ? 'VENDOR_SCORECARD' : null;
   const dup = await c.query('SELECT 1 FROM config_items WHERE kind = $1 AND code = $2', [input.kind, input.code]);
   if (dup.rowCount) throw conflict('CONFIG_CODE_EXISTS', 'Mã cấu hình đã tồn tại');
   if (input.kind === 'FINANCE_POLICY') {
     // Một chính sách cho mỗi loại (vd. COST_AVOIDANCE): thay đổi bằng phiên bản mới để giữ lịch sử và vòng duyệt.
     const e = await c.query(`SELECT code FROM config_items WHERE kind = 'FINANCE_POLICY' AND entity = $1`, [entity]);
     if (e.rowCount) throw conflict('POLICY_EXISTS', `Đã có chính sách ${entity} (${e.rows[0].code}); hãy tạo phiên bản mới`);
+  }
+  if (input.kind === 'VENDOR_SCORECARD') {
+    // Một bộ tiêu chí Scorecard cho toàn hệ thống: thay đổi bằng phiên bản mới (soạn › kiểm tra › duyệt › publish).
+    const e = await c.query(`SELECT code FROM config_items WHERE kind = 'VENDOR_SCORECARD'`);
+    if (e.rowCount) throw conflict('SCORECARD_CONFIG_EXISTS', `Đã có cấu hình Scorecard (${e.rows[0].code}); hãy tạo phiên bản mới`);
   }
   if (input.kind === 'CUSTOM_FIELD_SET') {
     const e = await c.query(`SELECT code FROM config_items WHERE kind = 'CUSTOM_FIELD_SET' AND entity = $1`, [entity]);

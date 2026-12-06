@@ -37,15 +37,19 @@ describe('Vendors API', () => {
     expect((await ctx.api('proc.admin', 'POST', V, { name: 'Sai MST', tax_code: '123' })).status).toBe(400);
   });
 
-  it('status change needs a reason; blacklisted vendors are blocked from contracts', async () => {
+  it('status change needs a reason and approval (MN-6b); blacklisted vendors are blocked from contracts', async () => {
     const v = (await ctx.api('proc.admin', 'POST', V, { name: 'NCC sẽ bị cấm', tax_code: '0399999901' })).body;
-    expect((await ctx.api('proc.admin', 'PATCH', `${V}/${v.id}`, { status: 'BLACKLISTED' })).status).toBe(409);
-    const ok = await ctx.api('proc.admin', 'PATCH', `${V}/${v.id}`, { status: 'BLACKLISTED', status_reason: 'Vi phạm tiến độ nhiều lần' });
-    expect(ok.status).toBe(200);
-    expect(ok.body.status).toBe('BLACKLISTED');
+    // Không đổi trực tiếp bằng PATCH nữa
+    const direct = await ctx.api('proc.admin', 'PATCH', `${V}/${v.id}`, { status: 'BLACKLISTED', status_reason: 'Vi phạm tiến độ nhiều lần' });
+    expect(direct.body.error.code).toBe('STATUS_APPROVAL_REQUIRED');
+    const rq = await ctx.api('proc.admin', 'POST', `${V}/${v.id}/status-requests`, { to_status: 'BLACKLISTED', reason: 'Vi phạm tiến độ nhiều lần' });
+    expect(rq.status, JSON.stringify(rq.body)).toBe(201);
+    const ok = await ctx.api('manager', 'POST', `${V}/status-requests/${rq.body.id}/decision`, { decision: 'APPROVE' });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect((await ctx.api('buyer1', 'GET', `${V}/${v.id}`)).body.status).toBe('BLACKLISTED');
     const ct = await ctx.api('buyer1', 'POST', '/api/v1/contracts', { doc_type: 'PO', title: 'PO NCC bị cấm', vendor_id: v.id, lines: [] });
     expect(ct.status).toBeGreaterThanOrEqual(400);
-    const audit = await ctx.pool.query(`SELECT 1 FROM audit_logs WHERE action = 'vendor.updated' AND entity_id = $1`, [v.id]);
+    const audit = await ctx.pool.query(`SELECT 1 FROM audit_logs WHERE action = 'vendor.status_changed' AND entity_id = $1`, [v.id]);
     expect(audit.rowCount).toBe(1);
   });
 

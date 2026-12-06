@@ -563,7 +563,7 @@ void main() {
     Map<String, Object?> detail() => {
       'id': 'v1', 'code': 'NCC-00001', 'name': 'Công ty ABC', 'tax_code': '0312345678', 'vendor_type': 'OEM', 'status': 'ACTIVE',
       'contact_name': 'Lan', 'email': 'a@vendor.test', 'phone': null,
-      'due_diligence': [{'id': 'd1', 'check_type': 'LEGAL', 'result': 'PASS', 'valid_until': '2027-06-30', 'notes': 'Đủ giấy phép', 'checked_at': '2026-11-20T00:00:00Z', 'checked_by_name': 'Kiểm tra viên'}],
+      'due_diligence': [{'id': 'd1', 'check_type': 'LEGAL', 'result': 'PASS', 'valid_until': '2027-06-30', 'notes': 'Đủ giấy phép', 'checked_at': '2026-11-20T00:00:00Z', 'checked_by_name': 'Kiểm tra viên', 'verification_status': 'UNVERIFIED'}],
       'scorecards': [{'id': 's1', 'period': '2026-Q3', 'quality': 4, 'delivery': 3, 'price': 5, 'service': 2, 'compliance': 4, 'total_score': '73.00', 'comment': null, 'evaluated_at': '2026-10-01T00:00:00Z', 'evaluated_by_name': 'Kiểm tra viên'}],
       'average_score': 73,
     };
@@ -571,6 +571,11 @@ void main() {
       'GET /vendors': (_, _) => {'items': [{'id': 'v1', 'code': 'NCC-00001', 'name': 'Công ty ABC', 'tax_code': '0312345678', 'vendor_type': 'OEM', 'status': 'ACTIVE', 'contact_name': 'Lan', 'email': 'a@vendor.test'}], 'total': 1},
       'GET /vendors/v1': (_, _) => detail(),
       'POST /vendors/v1/scorecards': (_, _) => {'id': 's2'},
+      // MN-6b: tiêu chí lấy từ cấu hình đang hiệu lực (ở đây: bộ mặc định).
+      'GET /vendors/scorecard-config': (_, _) => {'source': 'DEFAULT', 'code': null, 'version_no': null, 'payload': {'criteria': [
+        for (final (c, n, w) in const [('quality', 'Chất lượng', 30), ('delivery', 'Giao hàng', 25), ('price', 'Giá', 20), ('service', 'Dịch vụ', 15), ('compliance', 'Tuân thủ', 10)])
+          {'code': c, 'name_vi': n, 'weight': w},
+      ]}},
     });
     final ro = mk();
     await pumpScreen(tester, stateFor(ro, ['vendor.read']), const VendorsScreen());
@@ -594,7 +599,7 @@ void main() {
     await tester.tap(find.text('Lưu'));
     await tester.pumpAndSettle();
     final body = rw.where('POST', '/vendors/v1/scorecards').single.$3!;
-    expect(body, {'period': '2026-Q4', 'quality': 3, 'delivery': 3, 'price': 3, 'service': 3, 'compliance': 3});
+    expect(body, {'period': '2026-Q4', 'scores': {'quality': 3, 'delivery': 3, 'price': 3, 'service': 3, 'compliance': 3}});
   });
   testWidgets('RFQ detail: comparison shows ranks; award button only for an eligible user; quote form blocks submit without a vendor', (tester) async {
     Map<String, Object?> rfq({required String status, required bool canAward}) => {
