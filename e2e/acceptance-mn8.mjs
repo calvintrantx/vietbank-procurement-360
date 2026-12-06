@@ -271,12 +271,18 @@ async function sectionTtms() {
 /** Bấm nút icon (theo tooltip) trên cùng hàng với chữ [rowText]: các hàng dùng chung tooltip nên chọn theo toạ độ dọc. */
 async function rowButton(page, rowText, tooltip) {
   // Hàng ListTile gộp semantics: chữ có thể nằm trong textContent hoặc aria-label.
-  const rb = await page.evaluate((needle) => {
+  const find = () => page.evaluate((needle) => {
     const host = document.querySelector('flt-semantics-host') ?? document.body;
     const els = [...host.querySelectorAll('*')].filter((e) => (e.getAttribute('aria-label') ?? '').includes(needle) || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes(needle)));
-    const r = els.map((e) => e.getBoundingClientRect()).find((x) => x.height > 0 && x.height < 120);
+    const r = els.map((e) => e.getBoundingClientRect()).find((x) => x.height > 0 && x.height < 120 && x.top >= 0 && x.bottom <= window.innerHeight);
     return r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
   }, rowText);
+  // Hàng có thể nằm dưới mép hộp thoại (Flutter vẫn dựng semantics cho phần ngoài màn hình): cuộn tới khi hàng nằm trong khung nhìn.
+  let rb = await find();
+  for (let i = 0; !rb && i < 16; i++) {
+    await page.mouse.move(720, 500); await page.mouse.wheel(0, 300); await page.waitForTimeout(350);
+    rb = await find();
+  }
   if (!rb) throw new Error(`Không thấy hàng ${rowText}`);
   const btns = page.getByRole('button', { name: tooltip, exact: true });
   const n = await btns.count();
