@@ -10,6 +10,7 @@ import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/documents_panel.dart';
+import '../widgets/forms.dart';
 import '../widgets/custom_fields_panel.dart';
 import '../widgets/intake_sla_panel.dart';
 
@@ -92,6 +93,86 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
       final detail = e.details is List ? ' (${(e.details as List).join(', ')})' : '';
       showSnack(context, '${context.errorText(e)}$detail', error: true);
       if (e.code == 'VERSION_CONFLICT') _load();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Thêm / xoá dòng hàng của PR chính (PR con lấy dòng bằng cách tách từ PR chính).
+  Future<void> _addLine() async {
+    final v = await showFormDialog(context, title: context.tr('line.add'), fields: [
+      FieldSpec('item_name', context.tr('line.description'), required: true, maxLength: 300),
+      FieldSpec('uom', context.tr('line.uom'), required: true, maxLength: 30),
+      FieldSpec('quantity', context.tr('line.qty'), type: FieldType.number, required: true),
+      FieldSpec('est_unit_price', context.tr('line.unit_price'), type: FieldType.money),
+      FieldSpec('oem', context.tr('line.oem'), maxLength: 150),
+      FieldSpec('brand', context.tr('line.brand'), maxLength: 150),
+      FieldSpec('model', context.tr('line.model'), maxLength: 150),
+      FieldSpec('sku', context.tr('line.sku'), maxLength: 100),
+      FieldSpec('warranty_term', context.tr('line.warranty_term'), maxLength: 100),
+      FieldSpec('specification', context.tr('line.spec'), type: FieldType.multiline, maxLength: 5000),
+    ]);
+    if (v == null || !mounted) return;
+    await _lineCall(() => context.read<AppState>().api.post('/prs/${widget.id}/lines', v));
+  }
+
+  Future<void> _deleteLine(Map l) async {
+    if (!await confirmDialog(context, '${context.tr('common.delete')}: ${l['item_name']}?') || !mounted) return;
+    await _lineCall(() => context.read<AppState>().api.delete('/prs/${widget.id}/lines/${l['id']}'));
+  }
+
+  Future<void> _lineCall(Future<dynamic> Function() call) async {
+    setState(() => _busy = true);
+    try {
+      final r = await call();
+      if (!mounted) return;
+      if (r is Map) setState(() => _pr = r.cast<String, dynamic>());
+      showSnack(context, context.tr('common.saved'));
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Tách PR chính thành PR con (Phase MN-3, REQ-MN-013, AT-MN-09): chọn số lượng theo từng dòng còn lại.
+  Future<void> _createChild(Map p) async {
+    final lines = ((p['lines'] as List?) ?? const []).cast<Map>()
+        .where((l) => (num.tryParse('${l['qty_available'] ?? l['quantity']}') ?? 0) > 0).toList();
+    final v = await showFormDialog(context, title: context.tr('pr.child_create'), note: context.tr('pr.child_note'), fields: [
+      FieldSpec('title', context.tr('pr.child_title'), required: true, maxLength: 300),
+      FieldSpec('budget_amount', context.tr('pr.child_budget'), type: FieldType.money, required: true),
+      FieldSpec('split_criteria', context.tr('pr.split_criteria'), type: FieldType.select, initial: 'LINE', options: [
+        for (final c in const ['LINE', 'CATEGORY', 'VENDOR', 'DELIVERY', 'DEPARTMENT', 'PACKAGE_TYPE', 'OTHER']) (c, context.tr('pr.split.$c')),
+      ]),
+      FieldSpec('split_note', context.tr('pr.split_note'), type: FieldType.multiline, maxLength: 500),
+      for (final l in lines)
+        FieldSpec('q_${l['id']}', context.tr('pr.child_qty', {'line': l['line_no'], 'name': l['item_name'], 'qty': l['qty_available'] ?? l['quantity'], 'uom': l['uom'] ?? ''}),
+            type: FieldType.number),
+    ]);
+    if (v == null || !mounted) return;
+    final picked = [
+      for (final l in lines)
+        if ((num.tryParse(v['q_${l['id']}'] ?? '') ?? 0) > 0) {'source_line_id': l['id'], 'quantity': v['q_${l['id']}']},
+    ];
+    if (picked.isEmpty) {
+      showSnack(context, context.tr('pr.child_no_lines'), error: true);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final r = await context.read<AppState>().api.post('/prs/${widget.id}/children', {
+        'title': v['title'],
+        'budget_amount': v['budget_amount'],
+        if (v['split_criteria'] != null) 'split_criteria': v['split_criteria'],
+        if ((v['split_note'] ?? '').isNotEmpty) 'split_note': v['split_note'],
+        'lines': picked,
+      }) as Map;
+      if (!mounted) return;
+      showSnack(context, '${context.tr('pr.child_create')}: ${r['code']}');
+      context.go('/prs/${r['id']}');
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -230,8 +311,27 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
 
     final lineRows = ((p['lines'] as List?) ?? const []).cast<Map>();
     final childRows = ((p['children'] as List?) ?? const []).cast<Map>();
+    final canEditLines = p['can_split'] == true && p['parent_id'] == null && !['CLOSED', 'CANCELLED'].contains(p['status']);
+    final canSplit = canEditLines && lineRows.isNotEmpty;
     final linesCard = SectionCard(
       title: context.tr('pr.lines'),
+      trailing: canEditLines
+          ? Wrap(spacing: 4, children: [
+              TextButton.icon(
+                key: const Key('pr-line-add'),
+                onPressed: _busy ? null : _addLine,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(context.tr('line.add')),
+              ),
+              if (canSplit)
+                TextButton.icon(
+                  key: const Key('pr-child-create'),
+                  onPressed: _busy ? null : () => _createChild(p),
+                  icon: const Icon(Icons.call_split, size: 18),
+                  label: Text(context.tr('pr.child_create')),
+                ),
+            ])
+          : null,
       child: lineRows.isEmpty && childRows.isEmpty
           ? Text(context.tr('common.empty'))
           : Column(
@@ -243,6 +343,9 @@ class _PrDetailScreenState extends State<PrDetailScreen> {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     leading: CircleAvatar(radius: 12, child: Text('${l['line_no']}', style: const TextStyle(fontSize: 11))),
+                    trailing: canEditLines && !_busy
+                        ? IconButton(key: Key('pr-line-del-${l['line_no']}'), tooltip: context.tr('common.delete'), icon: const Icon(Icons.delete_outline, size: 18), onPressed: () => _deleteLine(l))
+                        : null,
                     title: Text('${l['item_name']} · ${l['quantity']} ${l['uom']}'),
                     subtitle: Text([
                       for (final k in const ['oem', 'brand', 'model', 'sku'])

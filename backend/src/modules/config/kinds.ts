@@ -10,8 +10,9 @@
 import { checkExpression, evalCondition, evalExpr, ExprError, type Context } from './expression.js';
 import { PERMISSIONS } from '../../core/rbac/catalog.js';
 import { EVENTS, DYNAMIC_RECIPIENTS } from '../notifications/engine.js';
+import { previewTemplate, validateDocumentTemplate, validateFinancePolicy } from './documents.js';
 
-export const CONFIG_KINDS = ['CUSTOM_FIELD_SET', 'AUTOMATION_RULE', 'WORKFLOW'] as const;
+export const CONFIG_KINDS = ['CUSTOM_FIELD_SET', 'AUTOMATION_RULE', 'WORKFLOW', 'FINANCE_POLICY', 'DOCUMENT_TEMPLATE'] as const;
 export type ConfigKind = (typeof CONFIG_KINDS)[number];
 
 export interface ValidationIssue { level: 'error' | 'warning'; path: string; message: string }
@@ -539,6 +540,8 @@ export function validatePayload(kind: ConfigKind, payload: unknown): ValidationR
     case 'CUSTOM_FIELD_SET': return validateFieldSet(payload);
     case 'AUTOMATION_RULE': return validateAutomation(payload);
     case 'WORKFLOW': return validateWorkflow(payload);
+    case 'FINANCE_POLICY': return validateFinancePolicy(payload);
+    case 'DOCUMENT_TEMPLATE': return validateDocumentTemplate(payload);
   }
 }
 
@@ -547,6 +550,8 @@ export function testPayload(kind: ConfigKind, payload: any, sample: any) {
     case 'CUSTOM_FIELD_SET': return checkRecordData(payload, sample?.data ?? {}, sample?.rec ?? {}, { today: sample?.today });
     case 'AUTOMATION_RULE': return dryRunAutomation(payload, sample ?? {});
     case 'WORKFLOW': return simulateWorkflow(payload, sample ?? {});
+    case 'FINANCE_POLICY': return { policy: payload, applies: 'GET /rfqs/savings, GET /rfqs/:id/savings' };
+    case 'DOCUMENT_TEMPLATE': return previewTemplate(payload, sample ?? {});
   }
 }
 

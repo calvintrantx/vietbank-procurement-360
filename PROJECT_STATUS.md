@@ -39,7 +39,8 @@
 | MN-2b | Excel Template 8 sheet, Import chuẩn / thông minh (rule-based), Mapping Profile, đối chiếu tổng (migration 054) | **Xong, đã test** (backend 347/347, Flutter 66/66). Chưa chạy E2E trình duyệt. AI gợi ý mapping chờ duyệt AI provider. Nhánh `feature/menu-mn2-budget` |
 | MN-3 | Sổ TTNS ↔ nhiều PR (trần số tiền), Số PR / Budget ID / thụ hưởng / Technical Owner / đầu mối, line OEM–SKU–bảo hành, PR con kế thừa / riêng + tiêu chí tách, tiến độ PR gốc tự tính, SoD người duyệt ngân sách, 3 submenu mới (migration 055) | **Xong, đã test** (backend 369/369, Flutter 76/76). Chưa chạy E2E trình duyệt. Nhánh `feature/menu-mn3-pr` (xếp chồng trên MN-2) |
 | MN-4a | RFI + RFx độc lập (liên kết PR sau), RFx Master / Item mở rộng, phiên bản báo giá, đánh giá TCO / trọng số kỹ thuật–thương mại, Savings / Cost Avoidance, Financial Calculation Dictionary, màn hình Savings (migration 056) | **Xong, đã test** (backend 378/378, Flutter 81/81). Chưa chạy E2E trình duyệt. Nhánh `feature/menu-mn4-rfx` (xếp chồng trên MN-3) |
-| MN-4b … MN-8 | Template RFx/TTMS, import báo giá Excel, NCC đủ điều kiện theo ngành hàng › Gói/HĐ/Thanh toán › Vendor › Dashboard › Regression/Build | Chưa bắt đầu. Kế hoạch và Gap: `docs/14-menu-restructure-gap-analysis.md` |
+| MN-4b | NCC đủ điều kiện theo ngành hàng + mời ngoại lệ, chính sách chi phí tránh được (Studio, chờ Tài chính xác nhận), giá benchmark, mẫu báo giá Excel + nhập file, mẫu thư mời RFx / TTMS (PDF), Price Benchmark (migration 057) | **Xong, đã test** (backend 393/393, Flutter 91/91, E2E trình duyệt MN-2 › MN-4: 35/35 + 42/42, `docs/test-reports/menu-e2e-mn2-mn4.md`). Nhánh `feature/menu-mn4b-sourcing` (xếp chồng trên MN-4a) |
+| MN-5 … MN-8 | Gói/HĐ/Thanh toán › Vendor › Dashboard › Regression/Build | Chưa bắt đầu. Kế hoạch và Gap: `docs/14-menu-restructure-gap-analysis.md` |
 
 ## 0. Tiến độ v0.2 (đang làm, chưa phát hành)
 

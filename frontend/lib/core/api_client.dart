@@ -92,7 +92,7 @@ class ApiClient {
     } catch (_) {}
     if (res.statusCode >= 400) {
       final err = (data is Map && data['error'] is Map) ? data['error'] as Map : const {};
-      throw ApiException(res.statusCode, (err['code'] ?? 'HTTP_${res.statusCode}').toString(), (err['message'] ?? 'Request failed').toString());
+      throw ApiException(res.statusCode, (err['code'] ?? 'HTTP_${res.statusCode}').toString(), (err['message'] ?? 'Request failed').toString(), err['details']);
     }
     return data;
   }

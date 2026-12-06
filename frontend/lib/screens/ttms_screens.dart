@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
 import '../core/app_state.dart';
+import '../core/file_saver.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
 import '../widgets/common.dart';
@@ -190,6 +191,27 @@ class _TtmsDialogState extends State<_TtmsDialog> {
     }
   }
 
+  /// In tờ trình (PDF) theo mẫu TTMS đang hiệu lực trong Administration Studio hoặc mẫu chọn (Phase MN-4b).
+  Future<void> _document() async {
+    try {
+      String? code;
+      final tpl = ((await _api.get('/rfqs/document-templates', query: {'scope': 'TTMS'}) as Map)['items'] as List).cast<Map>();
+      if (tpl.isNotEmpty && mounted) {
+        final v = await showFormDialog(context, title: context.tr('ttms.document'), fields: [
+          FieldSpec('template_code', context.tr('rfx.template'), type: FieldType.select, initial: '',
+              options: [('', context.tr('rfx.template_default')), for (final x in tpl) ('${x['code']}', '${x['code']} · ${x['name']} (v${x['version_no']})')]),
+        ]);
+        if (v == null) return;
+        code = (v['template_code'] ?? '').isEmpty ? null : v['template_code'];
+      }
+      final bytes = await _api.getBytes('/ttms/${widget.id}/document${code != null ? '?template_code=$code' : ''}');
+      final path = await saveBytesFile('TTMS_${_t!['code']}.pdf', bytes);
+      if (mounted) showSnack(context, path ?? context.tr('common.saved'));
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+    }
+  }
+
   Future<void> _comment() async {
     final c = await askComment(context, title: context.tr('ttms.comment'), required: true);
     if (c == null) return;
@@ -257,6 +279,7 @@ class _TtmsDialogState extends State<_TtmsDialog> {
       actions: [
         if (t != null && !_busy) ...[
           TextButton(onPressed: _comment, child: Text(context.tr('ttms.comment'))),
+          TextButton.icon(key: const Key('ttms-document'), onPressed: _document, icon: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: Text(context.tr('ttms.document'))),
           for (final a in (t['allowed_actions'] as List).cast<String>()) FilledButton.tonal(key: Key('ttms-act-$a'), onPressed: () => _action(a), child: Text(context.tr('ttms.act.$a'))),
         ],
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.tr('common.close'))),
