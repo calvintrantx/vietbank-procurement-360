@@ -2,6 +2,18 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## PMO 05/12/2026: chốt thêm D-31…D-35 theo ủy quyền của Calvin
+
+- D-31 bắt buộc lý do khi không chọn Vendor khuyến nghị; D-32 công thức Cost Avoidance mặc định (cấu hình được, chờ Khối Tài chính); D-33 Menu tiếp tục MN-4b…MN-8 kèm E2E trình duyệt; D-34 hoãn HTTPS qua Cloudflare, ưu tiên on-prem/LAN (ATTT duyệt); D-35 AI provider tạm thời: LLM mã nguồn mở on-prem (mặc định) + Microsoft Copilot qua Teams, chờ GPU/license M365.
+- Còn chờ Calvin/Vietbank làm: cài thử bộ cài LAN trên máy khác (RSK-012), hạ tầng AI (GPU, license M365, BLK-008). Keystore Android (BLK-003) do thread riêng xử lý.
+- Việc mã phát sinh: D-31, D-32 giao thread Menu (MN-4b / Financial & Savings).
+
+## PMO 01/12/2026: chốt câu hỏi mở theo ủy quyền của Calvin
+
+- DECISION_LOG D-22…D-30 cho Q-02, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-15; D-29 tạm dùng giả lập cho UAT (Q-01, Q-11).
+- Không còn câu hỏi chờ quyết định; phần còn lại là dữ liệu/hành động của Vietbank (BLK-001…009 vẫn mở).
+- Việc mã phát sinh: D-22 (MFA bắt buộc cho SUPER_ADMIN, break-glass có lý do, cảnh báo Auditor) giao thread Core.
+
 ## [Chưa phát hành] - v0.2 (đang làm)
 
 ### Bố cục form, nhóm trường, kéo-thả, xem trước theo vai trò (01/12, nhánh `feature/studio-form-layout`)
