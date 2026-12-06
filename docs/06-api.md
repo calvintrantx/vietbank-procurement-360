@@ -92,6 +92,26 @@ Phạm vi theo quyền xem PR của hồ sơ gốc (ngoài phạm vi: 404). Mọ
 | GET | `/:id/ttms-draft` | `rfq.read` | Dữ liệu điền sẵn cho `POST /ttms` (dòng PR hoặc `pr_id` + giá NCC đã chọn) |
 | POST | `/:id/cancel` | `rfq.manage` | Huỷ (cần lý do; không huỷ khi đã chọn NCC) |
 
+**Phase MN-4a** (RFI, RFx độc lập, phiên bản báo giá, đánh giá, Savings). Phạm vi: RFx gắn PR theo quyền xem PR; RFx độc lập theo `rfq.read` (own = người tạo, team = người tạo cùng tổ, department = đơn vị của RFx, all); người tạo luôn thấy; RFx mật chỉ người tạo / `rfq.read` all / `pr.read_confidential` all.
+
+| Method | Đường dẫn | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/?kind&standalone&q` | `rfq.read` | Lọc thêm loại RFI / RFQ / RFP, RFx độc lập, tìm theo mã / tiêu đề |
+| POST | `/` | `rfq.manage` | `pr_id` tuỳ chọn; không có PR thì cần `items` (`422 ITEMS_REQUIRED`), `department_id` mặc định đơn vị người lập (đơn vị khác: `403 DEPARTMENT_OUT_OF_SCOPE` trừ `rfq.manage` all). Thêm `kind` RFI, `clarification_deadline` (`422 CLARIFICATION_AFTER_DUE`), `evaluation_method`, `technical_weight` + `commercial_weight` (`422 WEIGHTS_SUM`, `WEIGHTS_REQUIRED`; RFI không có trọng số: `422 RFI_NO_EVALUATION`), `is_confidential`, `category_id`; hạng mục thêm `specification`, `oem`, `brand`, `model`, `sku`, `compliance_requirement` |
+| PATCH | `/:id` | `rfq.manage` | Bắt buộc `version` (`409 VERSION_CONFLICT`); chỉ khi Nháp (`409 RFQ_NOT_DRAFT`): tiêu đề, mô tả, hạn, ngành hàng, phương pháp / trọng số, độ mật |
+| POST | `/:id/link-pr` | `rfq.manage` | `{pr_id, version}`; một lần (`409 RFQ_ALREADY_LINKED`), PR phải xem được và còn mở |
+| POST | `/:id/quotes` | `rfq.manage` | Thêm `other_costs`, `other_costs_note`, `quote_ref`, `quote_date`; báo giá đầu tiên là phiên bản 1 INITIAL |
+| POST | `/:id/quotes/:quoteId/revisions` | `rfq.manage` | `{kind: REVISED (khi ISSUED) / NEGOTIATED (khi CLOSED, không cho RFI), lines, ...}`; chỉ phiên bản hiện hành (`409 QUOTE_NOT_CURRENT`); phiên bản cũ giữ nguyên |
+| GET | `/:id/quotes/history` | `rfq.read` | Mọi phiên bản báo giá |
+| PUT | `/:id/evaluations/:vendorId` | `rfq.manage` | `{technical_score 0–100, note?}`; chỉ phương pháp WEIGHTED, khi ISSUED / CLOSED, NCC phải có báo giá |
+| GET | `/:id/comparison` | `rfq.read` | Chỉ phiên bản hiện hành; thêm `recommended_vendor_id` và `evaluation` {method, weights, complete, rows: tco, commercial_score, technical_score, weighted_score, rank} |
+| POST | `/:id/award` | `rfq.award` | `422 RFI_NO_AWARD`; WEIGHTED chưa chấm đủ `422 EVALUATION_INCOMPLETE`; lý do bắt buộc khi không chọn NCC được đề xuất hoặc dưới 3 báo giá |
+| POST | `/:id/close` | `rfq.manage` | RFI đóng được khi chưa có báo giá |
+| GET | `/:id/ttms-draft` | `rfq.read` | RFx độc lập phải liên kết PR trước (`409 RFQ_NO_PR`) |
+| GET | `/:id/savings` | `rfq.read` | Chỉ khi AWARDED: initial_quote, final_price, average_initial_quote, negotiated_savings (+%), cost_avoidance (+%), budget_variance (VND, không phải tiết giảm) |
+| GET | `/savings?from&to&kind` | `rfq.read` | RFx đã chọn NCC trong phạm vi + tổng theo tiền tệ |
+| GET | `/financial-dictionary` | `rfq.read` | Financial Calculation Dictionary (định nghĩa, công thức, nguồn, đơn vị) |
+
 ### PR `/api/v1/prs`
 | Method | Đường dẫn | Quyền | Mô tả |
 |---|---|---|---|
