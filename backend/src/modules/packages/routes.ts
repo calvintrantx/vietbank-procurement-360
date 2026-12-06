@@ -2,12 +2,13 @@ import type { FastifyPluginAsyncTypebox as FastifyPluginAsync } from '@fastify/t
 import { Type } from 'typebox';
 import { auditCtx, me } from '../../app.js';
 import { requirePerm, SqlParams } from '../../core/rbac/policy.js';
-import { lit, NullableDate, NullableUuid, Paging, Uuid, Version } from '../../core/schemas.js';
+import { DateStr, lit, NullableDate, NullableUuid, Paging, Uuid, Version } from '../../core/schemas.js';
 import { withTx } from '../../db/pool.js';
 import {
   createPackage, deletePackage, DELAYED_SQL, linkPlan, linkPr, packageDetail, packageScopeCond, PACKAGE_NATURES, PACKAGE_STATUSES,
-  PKG_JOINS, PKG_SELECT, RISK_LEVELS, STAGES, unlinkPlan, unlinkPr, updatePackage, withFinancials,
+  loadForWrite, PKG_JOINS, PKG_SELECT, RISK_LEVELS, STAGES, unlinkPlan, unlinkPr, updatePackage, withFinancials,
 } from './service.js';
+import { addPackageItem, deletePackageItem, packageOverview, updatePackageItem } from './tabs.js';
 
 const Vnd = Type.String({ pattern: '^[0-9]{1,18}$', description: 'VND integer string' });
 const NullableText = (max: number) => Type.Union([Type.Null(), Type.String({ maxLength: max })]);
@@ -106,6 +107,12 @@ const packageRoutes: FastifyPluginAsync = async (app) => {
     };
   });
 
+  app.get('/overview', { schema: { tags: ['packages'], querystring: Type.Object({ fiscal_year: Type.Optional(Type.Integer({ minimum: 2000, maximum: 2100 })) }) } }, async (req) => {
+    const p = me(req);
+    requirePerm(p, 'package.read');
+    return packageOverview(db, p, req.query);
+  });
+
   app.get('/:id', { schema: { tags: ['packages'], params: Type.Object({ id: Uuid }) } }, async (req) => {
     const p = me(req);
     requirePerm(p, 'package.read');
@@ -164,6 +171,43 @@ const packageRoutes: FastifyPluginAsync = async (app) => {
     await withTx(db, (c) => unlinkPr(c, p, req.params.id, req.params.prId, auditCtx(req)));
     return packageDetail(db, p, req.params.id);
   });
+
+  // Mốc tiến độ / rủi ro của gói (package.manage trên gói).
+  const MilestoneBody = {
+    name: Type.String({ minLength: 2, maxLength: 200 }), planned_date: DateStr, actual_date: Type.Optional(NullableDate),
+    owner_id: Type.Optional(NullableUuid), note: Type.Optional(NullableText(2000)),
+  };
+  const RiskBody = {
+    title: Type.String({ minLength: 3, maxLength: 300 }), description: Type.Optional(NullableText(5000)),
+    likelihood: Type.Integer({ minimum: 1, maximum: 5 }), impact: Type.Integer({ minimum: 1, maximum: 5 }),
+    mitigation: Type.Optional(NullableText(5000)), owner_id: Type.Optional(NullableUuid), due_date: Type.Optional(NullableDate),
+    status: Type.Optional(lit(['OPEN', 'MITIGATED', 'CLOSED', 'OCCURRED'] as const)),
+  };
+  for (const [kind, path, body] of [['milestone', 'milestones', MilestoneBody], ['risk', 'risks', RiskBody]] as const) {
+    app.post(`/:id/${path}`, { schema: { tags: ['packages'], params: Type.Object({ id: Uuid }), body: Type.Object(body) } }, async (req, reply) => {
+      const p = me(req);
+      requirePerm(p, 'package.manage');
+      const id = (req.params as { id: string }).id;
+      await withTx(db, (c) => addPackageItem(c, p, id, kind, req.body as Record<string, unknown>, auditCtx(req), async () => { await loadForWrite(c, p, id); }));
+      return reply.status(201).send(await packageDetail(db, p, id));
+    });
+    app.patch(`/:id/${path}/:itemId`, {
+      schema: { tags: ['packages'], params: Type.Object({ id: Uuid, itemId: Uuid }), body: Type.Object({ version: Version, ...Type.Partial(Type.Object(body)).properties }) },
+    }, async (req) => {
+      const p = me(req);
+      requirePerm(p, 'package.manage');
+      const { id, itemId } = req.params as { id: string; itemId: string };
+      await withTx(db, (c) => updatePackageItem(c, p, id, kind, itemId, req.body as Record<string, unknown> & { version: number }, auditCtx(req), async () => { await loadForWrite(c, p, id); }));
+      return packageDetail(db, p, id);
+    });
+    app.delete(`/:id/${path}/:itemId`, { schema: { tags: ['packages'], params: Type.Object({ id: Uuid, itemId: Uuid }) } }, async (req) => {
+      const p = me(req);
+      requirePerm(p, 'package.manage');
+      const { id, itemId } = req.params as { id: string; itemId: string };
+      await withTx(db, (c) => deletePackageItem(c, p, id, kind, itemId, auditCtx(req), async () => { await loadForWrite(c, p, id); }));
+      return packageDetail(db, p, id);
+    });
+  }
 };
 
 export default packageRoutes;

@@ -130,6 +130,15 @@ describe('payment milestone figures', () => {
     expect(refund).toMatchObject({ paid_to_date: '250.00', derived_status: 'PARTIALLY_PAID', delay_days: 0 });
     expect(milestoneFigures({ ...m, planned_date: '2026-12-31' }, [], '2026-01-05').derived_status).toBe('NOT_DUE');
   });
+
+  it('uses the event-based due date (basis + N days); an event not yet happened is awaiting trigger, not overdue (MN-5b)', () => {
+    const ev = { ...m, due_basis: 'ACCEPTANCE', planned_date: '2026-01-01' };
+    expect(milestoneFigures({ ...ev, due_date: null }, [], '2026-02-01')).toMatchObject({ derived_status: 'AWAITING_TRIGGER', due_date: null, forecast_date: '2026-01-01', delay_days: 0 });
+    expect(milestoneFigures({ ...ev, due_date: '2026-01-25' }, [], '2026-02-01')).toMatchObject({ derived_status: 'OVERDUE', due_date: '2026-01-25', delay_days: 7 });
+    expect(milestoneFigures({ ...ev, due_date: '2026-02-10' }, [], '2026-02-01')).toMatchObject({ derived_status: 'NOT_DUE', forecast_date: '2026-02-10' });
+    // Đợt ngày cố định: view trả due_date = planned_date; dữ liệu cũ không có due_date vẫn dùng planned_date.
+    expect(milestoneFigures({ ...m, due_basis: 'FIXED_DATE', due_date: '2026-01-10' }, [], '2026-01-20').delay_days).toBe(10);
+  });
 });
 
 describe('export & upload hardening', () => {

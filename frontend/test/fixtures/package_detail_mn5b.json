@@ -1,0 +1,375 @@
+{
+ "id": "80458636-4908-4b75-8dfc-80f84f2fb2f2",
+ "code": "PKG-2027-0002",
+ "name": "Gói hạ tầng tab MN-5b",
+ "package_type": null,
+ "package_type_name": null,
+ "nature": "STANDARD",
+ "fiscal_year": 2027,
+ "project_id": null,
+ "project_code": null,
+ "project_name": null,
+ "project_board": null,
+ "project_owner_id": null,
+ "project_owner_name": null,
+ "budget_owner_department_id": null,
+ "budget_owner_department_code": null,
+ "budget_owner_department_name": null,
+ "requesting_department_id": "4a720778-963c-4f24-a08d-dae20ffe8932",
+ "requesting_department_code": "IT",
+ "requesting_department_name": "Khối Công nghệ Thông tin",
+ "participating_department_ids": [],
+ "beneficiary_department_ids": [],
+ "category_id": null,
+ "category_code": null,
+ "category_name": null,
+ "purchase_type": null,
+ "expense_type": null,
+ "in_plan": true,
+ "scope": null,
+ "contingency_vnd": "0",
+ "procurement_manager_id": null,
+ "procurement_manager_name": null,
+ "pic_id": "9754f187-9a65-4696-afa5-fa6714cb1806",
+ "pic_name": "Hoàng Văn Em",
+ "purchaser_ids": [],
+ "planned_start_date": "2026-11-16",
+ "actual_start_date": null,
+ "planned_completion_date": "2027-02-04",
+ "actual_completion_date": null,
+ "required_golive_date": null,
+ "progress_pct": 0,
+ "sla_days": null,
+ "risk_level": "LOW",
+ "status": "IN_PROGRESS",
+ "remarks": null,
+ "is_delayed": null,
+ "created_by": "9fad0f0a-2aa7-470c-8549-ae6fa8c91fee",
+ "created_by_name": "Trần Thị Bình",
+ "version": 7,
+ "created_at": "2026-12-06T00:49:39.616Z",
+ "updated_at": "2026-12-06T00:49:40.019Z",
+ "can_view_financial": true,
+ "financials": {
+  "approved_budget_vnd": "0",
+  "contingency_vnd": "0",
+  "allocated_vnd": "500000000",
+  "in_approval_vnd": "0",
+  "committed_vnd": "280000000",
+  "ordered_vnd": "280000000",
+  "paid_vnd": "0",
+  "remaining_vnd": null,
+  "unallocated_vnd": null,
+  "plan_count": 0,
+  "pr_count": 1,
+  "pr_counted": 1
+ },
+ "plan_count": 0,
+ "pr_count": 1,
+ "approvals": [
+  {
+   "source": "PR",
+   "source_id": "cb9bde99-ec91-4e26-b036-753cf8b46c9e",
+   "source_code": "PR-2026-0111",
+   "round_no": 1,
+   "stage": null,
+   "step_no": 1,
+   "required_role_code": "TEAM_LEAD",
+   "status": "approved",
+   "approver_name": "Lê Minh Cường",
+   "comment": null,
+   "decided_at": "2026-12-06T00:49:39.502Z",
+   "created_at": "2026-12-06T00:49:39.502Z"
+  },
+  {
+   "source": "TTMS",
+   "source_id": "149ce77d-6a35-44bf-939f-fb5d873ed7d2",
+   "source_code": "TTMS-5B-7N9HFX",
+   "round_no": 1,
+   "stage": "INTERNAL",
+   "step_no": 1,
+   "required_role_code": "MANAGER",
+   "status": "approved",
+   "approver_name": "Trần Thị Bình",
+   "comment": null,
+   "decided_at": "2026-12-06T00:49:39.599Z",
+   "created_at": "2026-12-06T00:49:39.599Z"
+  }
+ ],
+ "deliveries": [
+  {
+   "id": "b8c6c470-b2a4-40ac-8857-dae436091250",
+   "code": "DLV-5B-HNE08Q",
+   "contract_id": "9bb76053-4c1d-46d1-b5a7-32e014dc21b3",
+   "contract_code": "HD-5BT-QSP4YP",
+   "delivery_date": "2026-12-03",
+   "delivered_by": null,
+   "status": "RECORDED",
+   "line_count": 1
+  }
+ ],
+ "acceptances": [
+  {
+   "id": "5dae2e29-5032-4179-92f0-952108bf25bb",
+   "code": "ACC-5BT-KIXMKX",
+   "contract_id": "9bb76053-4c1d-46d1-b5a7-32e014dc21b3",
+   "contract_code": "HD-5BT-QSP4YP",
+   "milestone_id": "79e8b4e0-be22-4f89-8544-d4ed181dadd5",
+   "milestone_code": "PAY-5BT-MO4V78",
+   "acceptance_type": "GOODS",
+   "status": "ACCEPTED",
+   "created_at": "2026-12-06T00:49:39.607Z",
+   "decided_at": "2026-12-06T00:49:39.607Z",
+   "decided_by_name": "Trần Thị Bình"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "0df64268-b677-47b8-92d4-b40457c68789",
+   "code": "TSK-2026-0066",
+   "title": "Khảo sát giá máy chủ",
+   "status": "todo",
+   "priority": "normal",
+   "deadline": "2026-12-04",
+   "completed_date": null,
+   "progress": 0,
+   "pr_code": "PR-2026-0111",
+   "assignee_name": "Hoàng Văn Em",
+   "overdue": true
+  }
+ ],
+ "documents": [
+  {
+   "id": "bb8822ff-4127-4fcc-9f17-f91e34f9cb86",
+   "entity": "pr",
+   "entity_id": "cb9bde99-ec91-4e26-b036-753cf8b46c9e",
+   "doc_kind": "SPEC",
+   "filename": "yeu-cau-ky-thuat.pdf",
+   "mime_type": "application/pdf",
+   "size_bytes": "1024",
+   "uploaded_at": "2026-12-06T00:49:39.609Z",
+   "uploaded_by_name": "Hoàng Văn Em",
+   "source_code": "PR-2026-0111"
+  }
+ ],
+ "savings": {
+  "items": [],
+  "finance_confirmed": false,
+  "basis": "AVERAGE_INITIAL",
+  "totals": []
+ },
+ "milestones": {
+  "items": [
+   {
+    "id": "e04213e5-a537-4c6c-95e8-86ed9f93196d",
+    "name": "Hoàn tất RFP",
+    "planned_date": "2026-12-01",
+    "actual_date": "2026-12-05",
+    "owner_id": "9754f187-9a65-4696-afa5-fa6714cb1806",
+    "owner_name": "Hoàng Văn Em",
+    "note": null,
+    "version": 2,
+    "overdue": false,
+    "delay_days": 4
+   }
+  ],
+  "system": [
+   {
+    "key": "PACKAGE_START",
+    "planned_date": "2026-11-16",
+    "actual_date": null
+   },
+   {
+    "key": "PACKAGE_COMPLETION",
+    "planned_date": "2027-02-04",
+    "actual_date": null
+   },
+   {
+    "key": "TTMS_APPROVED",
+    "planned_date": null,
+    "actual_date": "2026-12-06"
+   },
+   {
+    "key": "CONTRACT_SIGNED",
+    "planned_date": null,
+    "actual_date": "2026-11-26"
+   },
+   {
+    "key": "ACCEPTED",
+    "planned_date": null,
+    "actual_date": "Sun Dec 06"
+   }
+  ],
+  "today": "2026-12-06"
+ },
+ "risks": {
+  "items": [
+   {
+    "id": "3a1959a0-d24b-4b0b-b57a-e0f0f5ab503d",
+    "title": "NCC chậm giao máy chủ",
+    "description": null,
+    "likelihood": 4,
+    "impact": 5,
+    "score": 20,
+    "mitigation": "Phạt chậm giao, NCC dự phòng",
+    "owner_id": null,
+    "owner_name": null,
+    "due_date": "2026-12-05",
+    "status": "OPEN",
+    "version": 1,
+    "overdue": true,
+    "level": "CRITICAL"
+   }
+  ],
+  "open": 1,
+  "high_open": 1
+ },
+ "purchasers": [],
+ "participating_departments": [],
+ "beneficiary_departments": [],
+ "can_manage": true,
+ "plans": {
+  "items": [],
+  "hidden": 0
+ },
+ "prs": {
+  "items": [
+   {
+    "id": "cb9bde99-ec91-4e26-b036-753cf8b46c9e",
+    "code": "PR-2026-0111",
+    "pr_no": null,
+    "ttns_no": null,
+    "title": "PR cho tab gói",
+    "parent_id": null,
+    "parent_code": null,
+    "status": "DRAFT",
+    "split_criteria": null,
+    "department_code": "PROC",
+    "pic_name": null,
+    "ttns_approved_date": null,
+    "received_date": null,
+    "accepted_date": null,
+    "assigned_at": null,
+    "budget_amount_vnd": "500000000",
+    "progress": 0,
+    "linked": true,
+    "counted": true,
+    "via_pr_id": null
+   }
+  ],
+  "hidden": 0
+ },
+ "lines": [
+  {
+   "id": "d3ad8a36-161a-414e-b38f-fa4355e4baad",
+   "pr_id": "cb9bde99-ec91-4e26-b036-753cf8b46c9e",
+   "pr_code": "PR-2026-0111",
+   "line_no": 1,
+   "item_name": "Máy chủ",
+   "uom": "unit",
+   "quantity": "1.000",
+   "est_unit_price": "300000000.00",
+   "est_amount_vnd": "300000000",
+   "brand": null,
+   "model": null,
+   "sku": null
+  }
+ ],
+ "rfx": [],
+ "ttms": {
+  "items": [
+   {
+    "id": "149ce77d-6a35-44bf-939f-fb5d873ed7d2",
+    "code": "TTMS-5B-7N9HFX",
+    "title": "TTMS tab gói",
+    "status": "APPROVED",
+    "submitted_at": null,
+    "approved_at": "2026-12-06T00:49:39.598Z",
+    "total_vnd": "0",
+    "package_vnd": "280000000"
+   }
+  ],
+  "hidden": 0
+ },
+ "contracts": {
+  "items": [
+   {
+    "id": "9bb76053-4c1d-46d1-b5a7-32e014dc21b3",
+    "code": "HD-5BT-QSP4YP",
+    "contract_no": "HD-5BT-QSP4YP",
+    "title": "HĐ tab gói",
+    "doc_type": "CONTRACT",
+    "status": "ACTIVE",
+    "signed_date": "2026-11-26",
+    "effective_date": null,
+    "expiry_date": null,
+    "vendor_id": "7b3f0068-5c0a-4af8-a620-def763d01f06",
+    "vendor_name": "Công ty TNHH Giải pháp Hạ tầng Số Sài Gòn (giả lập)",
+    "total_vnd": "280000000",
+    "package_vnd": "280000000"
+   }
+  ],
+  "hidden": 0
+ },
+ "payments": [
+  {
+   "id": "79e8b4e0-be22-4f89-8544-d4ed181dadd5",
+   "code": "PAY-5BT-MO4V78",
+   "contract_id": "9bb76053-4c1d-46d1-b5a7-32e014dc21b3",
+   "contract_code": "HD-5BT-QSP4YP",
+   "seq": 1,
+   "description": "Thanh toán 100%",
+   "planned_date": "2026-12-26",
+   "planned_total_vnd": "280000000",
+   "is_cancelled": false,
+   "trigger_type": "MILESTONE",
+   "due_basis": "FIXED_DATE",
+   "due_date": "2026-12-26",
+   "paid_vnd": "0"
+  }
+ ],
+ "vendors": [
+  {
+   "id": "7b3f0068-5c0a-4af8-a620-def763d01f06",
+   "name": "Công ty TNHH Giải pháp Hạ tầng Số Sài Gòn (giả lập)",
+   "source": "CONTRACT"
+  }
+ ],
+ "history": [
+  {
+   "occurred_at": "2026-12-06T00:49:40.024Z",
+   "actor_username": "manager",
+   "action": "package.risk_deleted"
+  },
+  {
+   "occurred_at": "2026-12-06T00:49:39.825Z",
+   "actor_username": "manager",
+   "action": "package.risk_added"
+  },
+  {
+   "occurred_at": "2026-12-06T00:49:39.793Z",
+   "actor_username": "manager",
+   "action": "package.risk_added"
+  },
+  {
+   "occurred_at": "2026-12-06T00:49:39.754Z",
+   "actor_username": "manager",
+   "action": "package.milestone_updated"
+  },
+  {
+   "occurred_at": "2026-12-06T00:49:39.708Z",
+   "actor_username": "manager",
+   "action": "package.milestone_added"
+  },
+  {
+   "occurred_at": "2026-12-06T00:49:39.663Z",
+   "actor_username": "manager",
+   "action": "package.pr_linked"
+  },
+  {
+   "occurred_at": "2026-12-06T00:49:39.622Z",
+   "actor_username": "manager",
+   "action": "package.created"
+  }
+ ]
+}

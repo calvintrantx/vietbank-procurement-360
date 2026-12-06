@@ -28,12 +28,18 @@ export const CONTRACT_SELECT = `
   v.code AS vendor_code, v.name AS vendor_name, ct.signed_date, ct.effective_date, ct.expiry_date, ct.currency, ct.fx_rate_to_vnd,
   ct.value_before_vat, ct.vat_amount, ct.total_value, ct.total_vnd, ct.payment_terms, ct.status, ct.owner_id, ou.full_name AS owner_name,
   ct.is_confidential, ct.created_by, cu.full_name AS created_by_name, ct.version, ct.created_at, ct.updated_at,
-  CASE WHEN ct.expiry_date IS NOT NULL THEN ct.expiry_date - CURRENT_DATE END AS days_to_expiry`;
+  CASE WHEN ct.expiry_date IS NOT NULL THEN ct.expiry_date - CURRENT_DATE END AS days_to_expiry,
+  ct.auto_renewal, ct.initial_term_months, ct.renewal_term_months, ct.max_renewals, ct.renewal_count, ct.renewal_notice_days,
+  ct.termination_notice_days, ct.renewal_conditions, ct.renewal_decision, ct.renewal_decision_note, ct.renewal_owner_id,
+  rou.full_name AS renewal_owner_name, ct.planned_renewal_date, ct.actual_renewal_date, ct.renewal_notice_deadline, ct.termination_notice_deadline,
+  CASE WHEN ct.renewal_notice_deadline IS NOT NULL THEN ct.renewal_notice_deadline - CURRENT_DATE END AS days_to_notice,
+  (ct.status = 'ACTIVE' AND ct.renewal_notice_deadline < CURRENT_DATE AND COALESCE(ct.renewal_decision, 'PENDING') = 'PENDING') AS notice_missed`;
 export const CONTRACT_JOINS = `
   FROM contracts ct JOIN vendors v ON v.id = ct.vendor_id
   LEFT JOIN contracts pc ON pc.id = ct.parent_contract_id
   LEFT JOIN users ou ON ou.id = ct.owner_id
-  LEFT JOIN users cu ON cu.id = ct.created_by`;
+  LEFT JOIN users cu ON cu.id = ct.created_by
+  LEFT JOIN users rou ON rou.id = ct.renewal_owner_id`;
 
 /** Cột quyền hiệu lực của người xem trên hợp đồng alias `ct`. */
 export function contractAccessColumns(p: Principal, params: SqlParams): string {
@@ -65,6 +71,7 @@ export function maskContract(row: Record<string, any>) {
   if (!row.can_view_price) for (const f of PRICE_FIELDS) { out[f] = null; out.masked_fields.push(f); }
   out.access_level = row.role_read ? 1 : row.grant_level;
   out.days_to_expiry = row.days_to_expiry === null || row.days_to_expiry === undefined ? null : Number(row.days_to_expiry);
+  out.days_to_notice = row.days_to_notice === null || row.days_to_notice === undefined ? null : Number(row.days_to_notice);
   return out;
 }
 
@@ -86,6 +93,23 @@ export interface ContractInput {
   doc_type: 'CONTRACT' | 'APPENDIX' | 'PO'; parent_contract_id?: string | null; title: string; contract_no?: string | null; vendor_id: string;
   signed_date?: string | null; effective_date?: string | null; expiry_date?: string | null; payment_terms?: string | null;
   owner_id?: string | null; is_confidential?: boolean; lines?: { ttms_line_id: string; quantity: string }[];
+}
+
+/** Trường tự gia hạn / hạn báo trước (§36E). */
+export const RENEWAL_FIELDS = ['auto_renewal', 'initial_term_months', 'renewal_term_months', 'max_renewals', 'renewal_notice_days',
+  'termination_notice_days', 'renewal_conditions', 'renewal_decision', 'renewal_decision_note', 'renewal_owner_id', 'planned_renewal_date'] as const;
+export type RenewalInput = Partial<Record<(typeof RENEWAL_FIELDS)[number], any>>;
+export const RENEWAL_DECISIONS = ['PENDING', 'RENEW', 'NOT_RENEW', 'RENEGOTIATE'] as const;
+
+/** Kiểm tra nhất quán trường gia hạn sau khi gộp thay đổi với bản ghi hiện tại. */
+function assertRenewal(r: Record<string, any>) {
+  if (r.auto_renewal && !r.renewal_term_months) throw badRequest('RENEWAL_TERM_REQUIRED', 'Auto-renewal needs a renewal term (months)');
+  if ((r.auto_renewal || r.renewal_notice_days != null) && !r.expiry_date) throw badRequest('EXPIRY_REQUIRED', 'Auto-renewal / notice period needs an expiry date');
+  if (r.max_renewals != null && Number(r.renewal_count ?? 0) > Number(r.max_renewals)) throw unprocessable('RENEWAL_CAP', 'Max renewals is below the renewals already made');
+  if (r.renewal_notice_days != null && r.expiry_date && r.effective_date) {
+    const deadline = new Date(Date.parse(r.expiry_date) - Number(r.renewal_notice_days) * 86400000).toISOString().slice(0, 10);
+    if (deadline < r.effective_date) throw badRequest('NOTICE_BEFORE_EFFECTIVE', 'Notice deadline falls before the effective date');
+  }
 }
 
 /** Tạo dòng hợp đồng từ dòng TTMS đã APPROVED: cùng NCC, SL ≤ SL TTMS còn chưa ký hợp đồng; giá trị chia theo tỷ lệ SL. */
@@ -121,12 +145,14 @@ async function insertContractLines(c: DbClient, p: Principal, contractId: string
   return { currency: [...currencies][0] as string, fx: src.rows[0].fx_rate_to_vnd as string, confidential };
 }
 
-export async function createContract(c: DbClient, p: Principal, input: ContractInput, ctx: AuditCtx) {
+export async function createContract(c: DbClient, p: Principal, input: ContractInput & RenewalInput, ctx: AuditCtx) {
   if (!scopeOf(p, 'contract.create')) throw forbidden('Missing permission contract.create');
   const v = await c.query('SELECT status, code FROM vendors WHERE id = $1', [input.vendor_id]);
   if (!v.rowCount) throw badRequest('INVALID_VENDOR', 'Vendor not found');
   if (v.rows[0].status !== 'ACTIVE') throw unprocessable('VENDOR_NOT_ACTIVE', `Vendor ${v.rows[0].code} is ${v.rows[0].status}`);
   await assertActiveUser(c, input.owner_id, 'owner_id');
+  await assertActiveUser(c, input.renewal_owner_id, 'renewal_owner_id');
+  assertRenewal({ ...input, renewal_count: 0 });
   let parent: Record<string, any> | null = null;
   if (input.doc_type === 'APPENDIX') {
     if (!input.parent_contract_id) throw badRequest('PARENT_REQUIRED', 'An appendix needs parent_contract_id');
@@ -151,6 +177,10 @@ export async function createContract(c: DbClient, p: Principal, input: ContractI
      input.effective_date ?? null, input.expiry_date ?? null, parent?.currency ?? 'VND', parent ? (await c.query('SELECT fx_rate_to_vnd FROM contracts WHERE id = $1', [parent.id])).rows[0].fx_rate_to_vnd : '1',
      input.payment_terms ?? null, input.owner_id ?? null, (input.is_confidential ?? false) || !!parent?.is_confidential, p.id]);
   const id = r.rows[0].id as string;
+  const ren = RENEWAL_FIELDS.filter((f) => input[f] !== undefined);
+  if (ren.length) {
+    await c.query(`UPDATE contracts SET ${ren.map((f, i) => `${f} = $${i + 2}`).join(', ')} WHERE id = $1`, [id, ...ren.map((f) => input[f])]);
+  }
   if (input.lines?.length) {
     const info = await insertContractLines(c, p, id, input.vendor_id, input.lines);
     if (parent && parent.currency !== info.currency) throw unprocessable('MIXED_CURRENCY', 'Appendix currency must match the contract');
@@ -169,18 +199,21 @@ async function recomputeContractTotals(c: DbClient, id: string) {
       WHERE contracts.id = $1`, [id]);
 }
 
-export async function updateContract(c: DbClient, p: Principal, id: string, input: Partial<ContractInput> & { version: number }, ctx: AuditCtx) {
+export async function updateContract(c: DbClient, p: Principal, id: string, input: Partial<ContractInput> & RenewalInput & { version: number }, ctx: AuditCtx) {
   const ct = await loadContract(c, p, id, true);
   if (!ct.can_update) throw forbidden('Missing permission contract.update on this record');
   checkVersion(ct, input.version);
   if (['CANCELLED', 'TERMINATED', 'COMPLETED'].includes(ct.status)) throw conflict('CONTRACT_LOCKED', `Contract is ${ct.status}`);
   if (input.owner_id !== undefined) await assertActiveUser(c, input.owner_id, 'owner_id');
-  const fields = ['title', 'contract_no', 'signed_date', 'effective_date', 'expiry_date', 'payment_terms', 'owner_id'] as const;
+  if (input.renewal_owner_id !== undefined) await assertActiveUser(c, input.renewal_owner_id, 'renewal_owner_id');
+  const fields = ['title', 'contract_no', 'signed_date', 'effective_date', 'expiry_date', 'payment_terms', 'owner_id', ...RENEWAL_FIELDS] as const;
   const changes: Record<string, unknown> = {};
-  for (const f of fields) if (input[f] !== undefined && input[f] !== ct[f]) changes[f] = input[f];
+  const cur = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : v);
+  for (const f of fields) if ((input as any)[f] !== undefined && (input as any)[f] !== cur(ct[f])) changes[f] = (input as any)[f];
   const eff = (changes.effective_date ?? ct.effective_date) as string | null;
   const exp = (changes.expiry_date ?? ct.expiry_date) as string | null;
   if (eff && exp && exp < eff) throw badRequest('INVALID_DATES', 'Expiry date must be on or after the effective date');
+  assertRenewal({ ...ct, ...changes });
   if (input.lines) {
     if (ct.status !== 'DRAFT') throw conflict('CONTRACT_LOCKED', 'Contract lines can only change while DRAFT');
     await c.query('DELETE FROM contract_lines WHERE contract_id = $1', [id]);
@@ -199,10 +232,11 @@ export async function updateContract(c: DbClient, p: Principal, id: string, inpu
   await writeAudit(c, { ...ctx, action: 'contract.updated', entity: 'contract', entityId: id, before: Object.fromEntries(Object.keys(changes).map((k) => [k, ct[k]])), after: { ...changes, lines: input.lines } });
 }
 
-export async function contractAction(c: DbClient, p: Principal, id: string, body: { action: 'activate' | 'complete' | 'terminate' | 'cancel'; version: number; reason?: string }, ctx: AuditCtx) {
+export async function contractAction(c: DbClient, p: Principal, id: string, body: { action: 'activate' | 'complete' | 'terminate' | 'cancel' | 'renew'; version: number; reason?: string }, ctx: AuditCtx) {
   const ct = await loadContract(c, p, id, true);
   if (!ct.can_update) throw forbidden('Missing permission contract.update on this record');
   checkVersion(ct, body.version);
+  if (body.action === 'renew') return renewContract(c, p, ct, body.reason ?? null, ctx);
   const map: Record<string, [string[], string]> = {
     activate: [['DRAFT'], 'ACTIVE'], complete: [['ACTIVE'], 'COMPLETED'], terminate: [['ACTIVE'], 'TERMINATED'], cancel: [['DRAFT'], 'CANCELLED'],
   };
@@ -227,6 +261,31 @@ export async function contractAction(c: DbClient, p: Principal, id: string, body
   }
   await c.query(`UPDATE contracts SET status = $2, updated_by = $3, updated_at = now(), version = version + 1 WHERE id = $1`, [id, to, p.id]);
   await writeAudit(c, { ...ctx, action: `contract.${body.action}`, entity: 'contract', entityId: id, before: { status: ct.status }, after: { status: to, reason: body.reason ?? null } });
+}
+
+/**
+ * Ghi nhận một lần gia hạn: ngày hết hạn mới = ngày hết hạn hiện tại + kỳ gia hạn (tháng).
+ * Không tự chạy theo lịch: gia hạn là cam kết, người phụ trách ghi nhận (kể cả hợp đồng tự gia hạn theo điều khoản).
+ */
+async function renewContract(c: DbClient, p: Principal, ct: Record<string, any>, note: string | null, ctx: AuditCtx) {
+  if (ct.status !== 'ACTIVE') throw conflict('INVALID_TRANSITION', `Cannot renew from ${ct.status}`);
+  if (ct.doc_type === 'APPENDIX') throw unprocessable('RENEWAL_NOT_APPLICABLE', 'Appendices follow their parent contract');
+  if (!ct.expiry_date || !ct.renewal_term_months) throw unprocessable('RENEWAL_TERM_REQUIRED', 'Expiry date and renewal term are required to renew');
+  if (ct.max_renewals != null && ct.renewal_count >= ct.max_renewals) throw unprocessable('RENEWAL_CAP', 'Maximum number of renewals reached');
+  if (ct.renewal_decision === 'NOT_RENEW') throw conflict('RENEWAL_DECLINED', 'Renewal decision is NOT_RENEW');
+  if (!ct.auto_renewal && ct.renewal_decision !== 'RENEW') throw unprocessable('RENEWAL_DECISION_REQUIRED', 'A manual renewal needs the decision RENEW first');
+  const r = await c.query(
+    `UPDATE contracts SET expiry_date = (expiry_date + make_interval(months => renewal_term_months))::date, renewal_count = renewal_count + 1,
+            actual_renewal_date = CURRENT_DATE, renewal_decision = NULL, renewal_decision_note = NULL, planned_renewal_date = NULL,
+            updated_by = $2, updated_at = now(), version = version + 1
+      WHERE id = $1 RETURNING expiry_date, renewal_count`, [ct.id, p.id]);
+  const next = r.rows[0];
+  await c.query(
+    `INSERT INTO contract_renewals (contract_id, seq, previous_expiry, new_expiry, term_months, is_automatic, note, renewed_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [ct.id, next.renewal_count, ct.expiry_date, next.expiry_date, ct.renewal_term_months, !!ct.auto_renewal, note, p.id]);
+  await writeAudit(c, { ...ctx, action: 'contract.renewed', entity: 'contract', entityId: ct.id,
+    before: { expiry_date: ct.expiry_date, renewal_count: ct.renewal_count, renewal_decision: ct.renewal_decision },
+    after: { expiry_date: next.expiry_date, renewal_count: next.renewal_count, automatic: !!ct.auto_renewal, note } });
 }
 
 // ---------------- Quyền xem theo hồ sơ ----------------
@@ -299,6 +358,19 @@ export async function decideAccessRequest(c: DbClient, p: Principal, id: string,
 export interface MilestoneInput {
   description: string; payment_condition?: string | null; planned_percentage?: string | null; planned_amount_before_vat: string;
   vat_amount?: string; planned_date?: string | null; required_documents?: string | null; acceptance_ref?: string | null; owner_id?: string | null;
+  trigger_type?: string; due_basis?: string; due_days?: number; invoice_date?: string | null; documents_complete_date?: string | null; go_live_date?: string | null;
+}
+
+export const TRIGGER_TYPES = ['ADVANCE', 'MILESTONE', 'DELIVERY', 'ACCEPTANCE', 'GO_LIVE', 'SUBSCRIPTION', 'PERIODIC', 'WARRANTY', 'RETENTION', 'FINAL'] as const;
+export const DUE_BASES = ['FIXED_DATE', 'ACCEPTANCE', 'INVOICE', 'DOCUMENTS_COMPLETE', 'GO_LIVE', 'DELIVERY'] as const;
+const SCHEDULE_FIELDS = ['trigger_type', 'due_basis', 'due_days', 'invoice_date', 'documents_complete_date', 'go_live_date'] as const;
+
+/** Ghi các trường lịch theo sự kiện có mặt trong input (cho phép đặt null với ngày). */
+async function applySchedule(c: DbClient, milestoneId: string, input: Partial<MilestoneInput>) {
+  const f = SCHEDULE_FIELDS.filter((k) => input[k] !== undefined);
+  if (f.length) await c.query(`UPDATE payment_milestones SET ${f.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1`, [milestoneId, ...f.map((k) => input[k])]);
+  const m = (await c.query('SELECT due_basis, planned_date FROM payment_milestones WHERE id = $1', [milestoneId])).rows[0];
+  if (m.due_basis === 'FIXED_DATE' && !m.planned_date) throw badRequest('PLANNED_DATE_REQUIRED', 'A fixed-date milestone needs a planned date');
 }
 
 async function assertMilestonesWithinTotal(c: DbClient, contractId: string) {
@@ -325,6 +397,7 @@ export async function addMilestone(c: DbClient, p: Principal, contractId: string
     [code, contractId, seq, input.description, input.payment_condition ?? null, input.planned_percentage ?? null, input.planned_amount_before_vat,
      input.vat_amount ?? '0', input.planned_date ?? null, input.required_documents ?? null, input.acceptance_ref ?? null, input.owner_id ?? null, p.id]);
   await assertMilestonesWithinTotal(c, contractId);
+  await applySchedule(c, r.rows[0].id, input);
   await writeAudit(c, { ...ctx, action: 'contract.milestone_added', entity: 'contract', entityId: contractId, after: { milestone_id: r.rows[0].id, code, ...input } });
   return r.rows[0].id as string;
 }
@@ -358,6 +431,7 @@ export async function updateMilestone(c: DbClient, p: Principal, milestoneId: st
     [milestoneId, input.description ?? null, input.payment_condition ?? null, input.planned_percentage ?? null, input.planned_amount_before_vat ?? null,
      input.vat_amount ?? null, input.planned_date ?? null, input.required_documents ?? null, input.acceptance_ref ?? null,
      input.owner_id !== undefined, input.owner_id ?? null, input.is_on_hold ?? null, input.is_cancelled ?? null]);
+  await applySchedule(c, milestoneId, input);
   await c.query(`UPDATE payment_milestones m SET planned_total = m.planned_amount_before_vat + m.vat_amount,
                    planned_total_vnd = ROUND((m.planned_amount_before_vat + m.vat_amount) * ct.fx_rate_to_vnd, 0)
                    FROM contracts ct WHERE ct.id = m.contract_id AND m.id = $1`, [milestoneId]);
@@ -495,16 +569,23 @@ export function milestoneFigures(m: Record<string, any>, payments: Record<string
   const planned = toCents(m.planned_total);
   const outstanding = planned - paid;
   const lastPaid = paidRows.map((x) => x.actual_date as string).sort().at(-1) ?? null;
+  // Ngày đến hạn: theo sự kiện (căn cứ + N ngày) nếu có; đợt theo sự kiện chưa xảy ra thì chưa đến hạn (planned_date chỉ là dự kiến).
+  const eventBased = !!m.due_basis && m.due_basis !== 'FIXED_DATE';
+  const due: string | null = eventBased ? (m.due_date ?? null) : (m.due_date ?? m.planned_date ?? null);
   let status: string;
   if (m.is_cancelled) status = 'CANCELLED';
   else if (m.is_on_hold) status = 'ON_HOLD';
   else if (planned > 0n && paid >= planned) status = 'PAID';
-  else if (paid > 0n) status = m.planned_date && m.planned_date < today ? 'OVERDUE' : 'PARTIALLY_PAID';
-  else if (m.planned_date && m.planned_date < today) status = 'OVERDUE';
+  else if (paid > 0n) status = due && due < today ? 'OVERDUE' : 'PARTIALLY_PAID';
+  else if (due && due < today) status = 'OVERDUE';
+  else if (eventBased && !due) status = 'AWAITING_TRIGGER';
   else status = 'NOT_DUE';
   const endDate = status === 'PAID' ? lastPaid : today;
-  const delay = m.planned_date && endDate && endDate > m.planned_date ? Math.round((Date.parse(endDate) - Date.parse(m.planned_date)) / 86400000) : 0;
-  return { paid_to_date: fromCents(paid), outstanding: fromCents(m.is_cancelled ? 0n : outstanding), variance: fromCents(paid - planned), delay_days: delay, derived_status: status, last_paid_date: lastPaid };
+  const delay = due && endDate && endDate > due ? Math.round((Date.parse(endDate) - Date.parse(due)) / 86400000) : 0;
+  return {
+    paid_to_date: fromCents(paid), outstanding: fromCents(m.is_cancelled ? 0n : outstanding), variance: fromCents(paid - planned), delay_days: delay,
+    derived_status: status, last_paid_date: lastPaid, due_date: due, forecast_date: due ?? m.planned_date ?? null,
+  };
 }
 
 export async function contractDetail(c: DbClient, p: Principal, id: string) {
@@ -512,13 +593,16 @@ export async function contractDetail(c: DbClient, p: Principal, id: string) {
   const today = new Date().toISOString().slice(0, 10);
   const price = !!ct.can_view_price;
   const full = ct.role_read || ct.grant_level === 1;
+  const renewals = (await c.query(`SELECT r.seq, r.previous_expiry, r.new_expiry, r.term_months, r.is_automatic, r.note, r.renewed_at, u.full_name AS renewed_by_name
+      FROM contract_renewals r JOIN users u ON u.id = r.renewed_by WHERE r.contract_id = $1 ORDER BY r.seq`, [id])).rows;
   const [lines, milestones, payments, appendices, docs, grants, requests] = await Promise.all([
     full ? c.query(`SELECT cl.id, cl.ttms_line_id, t.code AS ttms_code, li.item_name, li.uom, pr.code AS pr_code, cl.quantity, cl.amount_before_vat,
                            cl.vat_amount, cl.total_amount, cl.total_vnd
                       FROM contract_lines cl JOIN ttms_lines tl ON tl.id = cl.ttms_line_id JOIN ttms t ON t.id = tl.ttms_id
                       JOIN pr_line_items li ON li.id = tl.pr_line_id JOIN purchase_requests pr ON pr.id = li.pr_id
                      WHERE cl.contract_id = $1 ORDER BY pr.code, li.line_no`, [id]) : Promise.resolve({ rows: [] as any[] }),
-    c.query(`SELECT m.*, u.full_name AS owner_name FROM payment_milestones m LEFT JOIN users u ON u.id = m.owner_id WHERE m.contract_id = $1 ORDER BY m.seq`, [id]),
+    c.query(`SELECT m.*, u.full_name AS owner_name, s.basis_date, s.due_date FROM payment_milestones m LEFT JOIN users u ON u.id = m.owner_id
+               JOIN payment_milestone_schedule s ON s.milestone_id = m.id WHERE m.contract_id = $1 ORDER BY m.seq`, [id]),
     ct.can_read_payments && price
       ? c.query(`SELECT pm.*, ru.full_name AS requested_by_name, cu.full_name AS confirmed_by_name FROM payments pm
                    JOIN payment_milestones m ON m.id = pm.milestone_id JOIN users ru ON ru.id = pm.requested_by LEFT JOIN users cu ON cu.id = pm.confirmed_by
@@ -555,7 +639,7 @@ export async function contractDetail(c: DbClient, p: Principal, id: string) {
     for (const m of live) {
       const out = toCents(m.outstanding);
       if (out <= 0n) continue;
-      const month = !m.planned_date || m.planned_date < today ? monthOf(today) : monthOf(m.planned_date);
+      const month = !m.forecast_date || m.forecast_date < today ? monthOf(today) : monthOf(m.forecast_date);
       forecast.set(month, (forecast.get(month) ?? 0n) + out);
     }
     const total = toCents(ct.total_value);
@@ -578,6 +662,7 @@ export async function contractDetail(c: DbClient, p: Principal, id: string) {
     documents: ct.can_download || ct.role_read ? docs.rows : docs.rows.map((d) => ({ id: d.id, doc_kind: d.doc_kind, filename: d.filename, downloadable: false })),
     grants: grants.rows,
     access_requests: requests.rows,
+    renewals,
     summary,
   };
 }

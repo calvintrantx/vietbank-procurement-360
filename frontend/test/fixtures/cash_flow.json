@@ -1,0 +1,134 @@
+{
+ "currency": "VND",
+ "today": "2026-12-06",
+ "months": [
+  {
+   "month": "2026-12",
+   "planned": "400000000",
+   "actual": "0",
+   "forecast": "450000000",
+   "variance": "-400000000",
+   "is_past": false
+  },
+  {
+   "month": "2027-01",
+   "planned": "300000000",
+   "actual": "0",
+   "forecast": "300000000",
+   "variance": "-300000000",
+   "is_past": false
+  },
+  {
+   "month": "2027-02",
+   "planned": "0",
+   "actual": "0",
+   "forecast": "0",
+   "variance": "0",
+   "is_past": false
+  },
+  {
+   "month": "2027-03",
+   "planned": "0",
+   "actual": "0",
+   "forecast": "0",
+   "variance": "0",
+   "is_past": false
+  },
+  {
+   "month": "2027-04",
+   "planned": "0",
+   "actual": "0",
+   "forecast": "0",
+   "variance": "0",
+   "is_past": false
+  },
+  {
+   "month": "2027-05",
+   "planned": "0",
+   "actual": "0",
+   "forecast": "0",
+   "variance": "0",
+   "is_past": false
+  }
+ ],
+ "unscheduled": {
+  "planned": "0",
+  "forecast": "0"
+ },
+ "totals": {
+  "planned": "900000000",
+  "actual": "150000000",
+  "outstanding": "750000000"
+ },
+ "overdue": 2,
+ "awaiting_trigger": 0,
+ "contracts": 1,
+ "schedule": [
+  {
+   "milestone_id": "45e48e8e-87f5-43fa-8d1c-c5a0b5627d12",
+   "code": "PAY-2026-0020",
+   "contract_id": "b37188c5-73e5-4ef6-9140-5486ac23804e",
+   "contract_code": "HD-5B-NP74DA",
+   "vendor_name": "Công ty TNHH Giải pháp Hạ tầng Số Sài Gòn (giả lập)",
+   "seq": 3,
+   "description": "Tạm ứng",
+   "trigger_type": "ADVANCE",
+   "due_basis": "FIXED_DATE",
+   "due_days": 0,
+   "basis_date": "2026-10-27",
+   "planned_date": "2026-10-27",
+   "due_date": "2026-10-27",
+   "forecast_date": "2026-10-27",
+   "derived_status": "OVERDUE",
+   "delay_days": 40,
+   "planned_vnd": "200000000",
+   "paid_vnd": "150000000",
+   "outstanding_vnd": "50000000",
+   "is_on_hold": false
+  },
+  {
+   "milestone_id": "6ac89de3-b3a4-45ad-840d-366e14c879fc",
+   "code": "PAY-2026-0018",
+   "contract_id": "b37188c5-73e5-4ef6-9140-5486ac23804e",
+   "contract_code": "HD-5B-NP74DA",
+   "vendor_name": "Công ty TNHH Giải pháp Hạ tầng Số Sài Gòn (giả lập)",
+   "seq": 1,
+   "description": "Thanh toán sau nghiệm thu",
+   "trigger_type": "ACCEPTANCE",
+   "due_basis": "ACCEPTANCE",
+   "due_days": 15,
+   "basis_date": "2026-11-16",
+   "planned_date": "2027-01-05",
+   "due_date": "2026-12-01",
+   "forecast_date": "2026-12-01",
+   "derived_status": "OVERDUE",
+   "delay_days": 5,
+   "planned_vnd": "400000000",
+   "paid_vnd": "0",
+   "outstanding_vnd": "400000000",
+   "is_on_hold": false
+  },
+  {
+   "milestone_id": "a150be16-074d-492b-a6bf-615a8452e302",
+   "code": "PAY-2026-0019",
+   "contract_id": "b37188c5-73e5-4ef6-9140-5486ac23804e",
+   "contract_code": "HD-5B-NP74DA",
+   "vendor_name": "Công ty TNHH Giải pháp Hạ tầng Số Sài Gòn (giả lập)",
+   "seq": 2,
+   "description": "Thanh toán theo hoá đơn",
+   "trigger_type": "GO_LIVE",
+   "due_basis": "INVOICE",
+   "due_days": 30,
+   "basis_date": "2026-12-16",
+   "planned_date": null,
+   "due_date": "2027-01-15",
+   "forecast_date": "2027-01-15",
+   "derived_status": "NOT_DUE",
+   "delay_days": 0,
+   "planned_vnd": "300000000",
+   "paid_vnd": "0",
+   "outstanding_vnd": "300000000",
+   "is_on_hold": false
+  }
+ ]
+}

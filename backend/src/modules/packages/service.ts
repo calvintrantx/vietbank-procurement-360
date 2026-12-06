@@ -29,6 +29,7 @@ import type { AuditCtx } from '../pr/service.js';
 import { rfqAccessCond } from '../rfq/access.js';
 import { computeChain, figuresForPrSet, type ChainInput, type Figures } from '../finance/engine.js';
 import { loadChainInput } from '../finance/loader.js';
+import { packageTabs } from './tabs.js';
 
 export const PACKAGE_NATURES = ['PROJECT', 'CENTRALIZED', 'CONSOLIDATED', 'STANDARD'] as const;
 export const PACKAGE_STATUSES = ['PLANNING', 'IN_PROGRESS', 'ON_HOLD', 'AWAITING_CONTRACT', 'AWAITING_PAYMENT', 'COMPLETED', 'CANCELLED'] as const;
@@ -300,10 +301,10 @@ export async function packageDetail(c: DbClient, p: Principal, id: string) {
       contractsHidden = allIds.length - contracts.length;
       if (contracts.length && scopeOf(p, 'payment.read')) {
         payments = (await c.query(`SELECT m.id, m.code, m.contract_id, ct.code AS contract_code, m.seq, m.description, m.planned_date,
-            m.planned_total_vnd, m.is_cancelled,
+            m.planned_total_vnd, m.is_cancelled, m.trigger_type, m.due_basis, s.due_date,
             (SELECT COALESCE(sum(CASE WHEN py.payment_type = 'REFUND' THEN -py.amount_vnd ELSE py.amount_vnd END),0)
                FROM payments py WHERE py.milestone_id = m.id AND py.status = 'PAID') AS paid_vnd
-            FROM payment_milestones m JOIN contracts ct ON ct.id = m.contract_id
+            FROM payment_milestones m JOIN contracts ct ON ct.id = m.contract_id JOIN payment_milestone_schedule s ON s.milestone_id = m.id
            WHERE m.contract_id = ANY($1::uuid[]) ORDER BY ct.code, m.seq`, [contracts.map((r) => r.id)])).rows
           .map((r) => ({ ...r, planned_total_vnd: canValue ? r.planned_total_vnd : null, paid_vnd: canValue ? r.paid_vnd : null }));
       }
@@ -334,8 +335,13 @@ export async function packageDetail(c: DbClient, p: Principal, id: string) {
     [[...(pkg.participating_department_ids ?? []), ...(pkg.beneficiary_department_ids ?? [])]]);
   const depOf = (ids: string[]) => ids.map((d) => deps.rows.find((x) => x.id === d)).filter(Boolean);
 
+  const tabs = await packageTabs(c, p, pkg, {
+    prIds: [...readablePr], ttmsIds: ttms.map((t) => t.id), contractIds: contracts.map((x) => x.id), canFin,
+  });
+
   return {
     ...withFin,
+    ...tabs,
     purchasers: (pkg.purchaser_ids ?? []).map((u: string) => names.rows.find((x) => x.id === u)).filter(Boolean),
     participating_departments: depOf(pkg.participating_department_ids ?? []),
     beneficiary_departments: depOf(pkg.beneficiary_department_ids ?? []),
@@ -455,7 +461,7 @@ function auditRow(row: Row) {
   return out;
 }
 
-async function loadForWrite(c: DbClient, p: Principal, id: string) {
+export async function loadForWrite(c: DbClient, p: Principal, id: string) {
   const cur = await loadPackage(c, p, id, true);
   if (!(await canManage(c, p, id))) throw forbidden('Missing permission package.manage on this package');
   return cur;

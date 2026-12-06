@@ -93,7 +93,7 @@ export async function comparison(c: DbClient, rfqId: string) {
 }
 
 /** Savings của RFx đã chọn NCC: báo giá ban đầu (phiên bản 1) và giá chốt (phiên bản hiện hành) của NCC trúng. */
-async function rfqSavings(c: DbClient, rfq: { id: string; awarded_vendor_id: string; currency: string; pr_id: string | null; benchmark_amount?: string | null }, policy?: Awaited<ReturnType<typeof costAvoidancePolicy>>) {
+export async function rfqSavings(c: DbClient, rfq: { id: string; awarded_vendor_id: string; currency: string; pr_id: string | null; benchmark_amount?: string | null }, policy?: Awaited<ReturnType<typeof costAvoidancePolicy>>) {
   const pol = policy ?? await costAvoidancePolicy(c);
   const q = (await c.query(
     `SELECT vendor_id, revision, is_current, total_amount FROM rfq_quotes WHERE rfq_id = $1 AND (revision = 1 OR is_current)`, [rfq.id])).rows;
