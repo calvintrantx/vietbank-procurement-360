@@ -1,3 +1,5 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeCtx, createCtx, isoDate, type Ctx } from '../helpers.js';
 import { toCents } from '../../src/modules/vendors/signatory.js';
@@ -10,6 +12,11 @@ const uniq = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 const taxCode = () => String(Math.floor(1e9 + Math.random() * 8.9e9)).slice(0, 10);
 beforeAll(async () => { ctx = await createCtx(); });
 afterAll(async () => { await closeCtx(ctx); });
+
+// DUMP_FIXTURES=<thư mục> ghi phản hồi API thật làm fixture cho widget test Flutter (frontend/test/fixtures/mn6_*.json).
+const dump = (name: string, body: unknown) => {
+  if (process.env.DUMP_FIXTURES) writeFileSync(join(process.env.DUMP_FIXTURES, `mn6_${name}.json`), JSON.stringify(body, null, 2) + '\n');
+};
 
 const newVendor = async (extra: Record<string, unknown> = {}) => {
   const r = await ctx.api('proc.admin', 'POST', V, { name: `Công ty MN6 ${uniq()}`, tax_code: taxCode(), ...extra });
@@ -45,7 +52,7 @@ describe('Configurable vendor types (REQ-MN-041)', () => {
     expect(off.body.error.code).toBe('INVALID_VENDOR_TYPE');
     expect((await ctx.api('proc.admin', 'POST', V, { name: `Công ty MN6 ${uniq()}`, vendor_type: 'NOT_A_TYPE' })).body.error.code).toBe('INVALID_VENDOR_TYPE');
     expect((await ctx.api('buyer1', 'GET', `${V}/types`)).body.items.map((x: any) => x.code)).not.toContain(code);
-    const audit = await ctx.pool.query(`SELECT action FROM audit_logs WHERE entity = 'vendor_type' ORDER BY occurred_at`);
+    const audit = await ctx.pool.query(`SELECT action FROM audit_logs WHERE entity = 'vendor_type' AND entity_id = $1 ORDER BY occurred_at`, [code]);
     expect(audit.rows.map((a) => a.action)).toEqual(expect.arrayContaining(['vendor_type.created', 'vendor_type.updated']));
   });
 
@@ -124,6 +131,9 @@ describe('Vendor contacts and signatories (REQ-MN-041, 042)', () => {
     expect((await ctx.api('buyer1', 'PATCH', `${S}/${rep.body.id}`, { version: 1, position: 'Chủ tịch' })).status).toBe(403);
     const audit = await ctx.pool.query(`SELECT action FROM audit_logs WHERE entity = 'vendor' AND entity_id = $1`, [v.id]);
     expect(audit.rows.map((x) => x.action)).toEqual(expect.arrayContaining(['vendor.signatory_added', 'vendor.signatory_revoked']));
+    dump('signatories', (await ctx.api('buyer1', 'GET', `${V}/signatories?q=${encodeURIComponent(v.code)}`)).body);
+    await ctx.api('proc.admin', 'POST', `${V}/${v.id}/contacts`, { full_name: 'Trần Thị Bán', role: 'SALES', email: 'ban@mn6.test', is_primary: true });
+    dump('vendor_detail', (await ctx.api('proc.admin', 'GET', `${V}/${v.id}`)).body);
   });
 
   it('a contract can only name a vendor signatory who is effective on the signing date and within the signing limit', async () => {
@@ -200,6 +210,8 @@ describe('Vendor relationship history (REQ-MN-043, AT-MN-27)', () => {
     expect(rel.status).toBe(200);
     expect(rel.body.items[0]).toMatchObject({ code: v.code, rfx_invited: 2, rfx_awarded: 1, contracts: 1, contracts_active: 1, first_evidence_date: isoDate(-400), relationship_since: '2015-05-01' });
     expect((await ctx.api('buyer3', 'GET', `${V}/relationships?q=${encodeURIComponent(v.code)}`)).body.items[0]).toMatchObject({ rfx_invited: 0, contracts: 0, first_evidence_date: null });
+    dump('history', h.body);
+    dump('relationships', rel.body);
   });
 });
 describe('Central document library (REQ-MN-037)', () => {
@@ -221,6 +233,8 @@ describe('Central document library (REQ-MN-037)', () => {
     expect(lib.body.items[0].storage_key).toBeUndefined();
     expect(lib.body.items[0].sha256).toBeUndefined();
     expect(lib.body.kinds.contract).toContain('CONTRACT_SIGNED');
+    dump('library', lib.body);
+    dump('types', (await ctx.api('admin', 'GET', `${V}/types?include_inactive=true`)).body);
     expect((await ctx.api('manager', 'GET', `/api/v1/documents/library?entity=pr&q=${encodeURIComponent(ct.code)}`)).body.items).toHaveLength(0);
 
     // Ngoài phạm vi hợp đồng: không thấy trong kho (chống IDOR), dù biết tên file.

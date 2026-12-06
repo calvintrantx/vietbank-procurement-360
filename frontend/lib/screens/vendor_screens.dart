@@ -7,8 +7,8 @@ import '../core/format.dart';
 import '../core/i18n.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
+import 'vendor_mn6_screens.dart';
 
-const _vendorTypes = ['OEM', 'DISTRIBUTOR', 'SI', 'SERVICE', 'CONTRACTOR', 'OTHER'];
 const _statuses = ['ACTIVE', 'INACTIVE', 'BLACKLISTED'];
 const _ddTypes = ['LEGAL', 'FINANCIAL', 'TAX', 'REFERENCE', 'SECURITY', 'OTHER'];
 const _ddResults = ['PASS', 'CONDITIONAL', 'FAIL'];
@@ -53,13 +53,25 @@ class _VendorsScreenState extends State<VendorsScreen> {
   }
 
   Future<void> _create() async {
+    List<(String, String)> types;
+    try {
+      types = await loadVendorTypeOptions(context, _api);
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+      return;
+    }
+    if (!mounted) return;
     final v = await showFormDialog(context, title: context.tr('vendor.add'), fields: [
       FieldSpec('name', context.tr('vendor.name'), required: true, maxLength: 300),
       FieldSpec('tax_code', context.tr('vendor.tax_code'), hint: '0312345678'),
-      FieldSpec('vendor_type', context.tr('vendor.type'), type: FieldType.select, initial: 'OTHER', options: [for (final t in _vendorTypes) (t, context.label(t))]),
+      FieldSpec('vendor_type', context.tr('vendor.type'), type: FieldType.select, initial: types.any((t) => t.$1 == 'OTHER') ? 'OTHER' : null, required: true, options: types),
+      FieldSpec('short_name', context.tr('vd.short_name'), maxLength: 100),
+      FieldSpec('legal_representative', context.tr('vd.legal_rep'), maxLength: 200),
+      FieldSpec('address', context.tr('vd.address'), maxLength: 500),
       FieldSpec('contact_name', context.tr('vendor.contact')),
       FieldSpec('email', 'Email'),
       FieldSpec('phone', context.tr('vendor.phone')),
+      FieldSpec('relationship_since', context.tr('vd.rel_since'), type: FieldType.date),
     ]);
     if (v == null || !mounted) return;
     try {
@@ -118,7 +130,7 @@ class _VendorsScreenState extends State<VendorsScreen> {
             child: ListTile(
               key: Key('vendor-${v['code']}'),
               title: Text('${v['code']} · ${v['name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text([context.label(v['vendor_type'] as String), v['tax_code'], v['contact_name'], v['email']].whereType<String>().join(' · ')),
+              subtitle: Text([vendorTypeName(context, v), v['tax_code'], v['contact_name'], v['email']].whereType<String>().join(' · ')),
               trailing: Tag(context.label(v['status'] as String), status: v['status'] == 'ACTIVE' ? 'ACTIVE' : 'CANCELLED'),
               onTap: () async {
                 await showDialog<void>(context: context, builder: (_) => VendorDetailDialog(id: v['id'] as String, api: _api, manage: manage));
@@ -167,6 +179,38 @@ class _VendorDetailDialogState extends State<VendorDetailDialog> {
     } catch (e) {
       if (mounted) showSnack(context, context.errorText(e), error: true);
     }
+  }
+
+  Future<void> _call(Future<dynamic> Function() call) => _do(() async => call());
+
+  Future<void> _editProfile() async {
+    final v0 = _v!;
+    List<(String, String)> types;
+    try {
+      types = await loadVendorTypeOptions(context, widget.api);
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+      return;
+    }
+    if (!mounted) return;
+    if (!types.any((t) => t.$1 == v0['vendor_type'])) types = [(v0['vendor_type'] as String, vendorTypeName(context, v0)), ...types];
+    String? s(Object? x) => x?.toString();
+    final v = await showFormDialog(context, title: context.tr('vd.edit'), fields: [
+      FieldSpec('name', context.tr('vendor.name'), required: true, initial: s(v0['name']), maxLength: 300),
+      FieldSpec('vendor_type', context.tr('vendor.type'), type: FieldType.select, required: true, initial: s(v0['vendor_type']), options: types),
+      FieldSpec('tax_code', context.tr('vendor.tax_code'), initial: s(v0['tax_code'])),
+      FieldSpec('short_name', context.tr('vd.short_name'), initial: s(v0['short_name']), maxLength: 100),
+      FieldSpec('legal_representative', context.tr('vd.legal_rep'), initial: s(v0['legal_representative']), maxLength: 200),
+      FieldSpec('address', context.tr('vd.address'), initial: s(v0['address']), maxLength: 500),
+      FieldSpec('website', context.tr('vd.website'), initial: s(v0['website']), maxLength: 200),
+      FieldSpec('contact_name', context.tr('vendor.contact'), initial: s(v0['contact_name'])),
+      FieldSpec('email', 'Email', initial: s(v0['email'])),
+      FieldSpec('phone', context.tr('vendor.phone'), initial: s(v0['phone'])),
+      FieldSpec('relationship_since', context.tr('vd.rel_since'), type: FieldType.date, initial: s(v0['relationship_since'])),
+      FieldSpec('relationship_note', context.tr('vd.rel_note'), type: FieldType.multiline, initial: s(v0['relationship_note']), maxLength: 1000),
+    ]);
+    if (v == null) return;
+    await _call(() => widget.api.patch('/vendors/${widget.id}', vendorProfileBody(v, (v0['version'] as num?)?.toInt() ?? 1)));
   }
 
   Future<void> _addDd() async {
@@ -228,20 +272,36 @@ class _VendorDetailDialogState extends State<VendorDetailDialog> {
     return AlertDialog(
       title: Text(v == null ? '…' : '${v['code']} · ${v['name']}'),
       content: SizedBox(
-        width: 640,
+        width: 760,
         child: v == null
             ? SizedBox(height: 120, child: LoadingOrError(error: _error, onRetry: _load))
             : SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text([context.label(v['vendor_type'] as String), v['tax_code'], v['contact_name'], v['email'], v['phone']].whereType<String>().join(' · ')),
+                    Text([vendorTypeName(context, v), v['tax_code'], v['contact_name'], v['email'], v['phone']].whereType<String>().join(' · ')),
                     const SizedBox(height: 8),
-                    Row(children: [
+                    Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       Tag(context.label(v['status'] as String), status: v['status'] == 'ACTIVE' ? 'ACTIVE' : 'CANCELLED'),
-                      const SizedBox(width: 8),
                       if (widget.manage) TextButton(key: const Key('vendor-status'), onPressed: _changeStatus, child: Text(context.tr('vendor.change_status'))),
+                      if (widget.manage) TextButton.icon(key: const Key('vd-edit'), onPressed: _editProfile, icon: const Icon(Icons.edit_outlined, size: 18), label: Text(context.tr('vd.edit'))),
+                      OutlinedButton.icon(
+                        key: const Key('vd-history'),
+                        onPressed: () => showDialog<void>(context: context, builder: (_) => VendorHistoryDialog(vendorId: widget.id)),
+                        icon: const Icon(Icons.history, size: 18),
+                        label: Text(context.tr('vh.open')),
+                      ),
                     ]),
+                    if (v['short_name'] != null) InfoRow(context.tr('vd.short_name'), Text('${v['short_name']}')),
+                    if (v['legal_representative'] != null) InfoRow(context.tr('vd.legal_rep'), Text('${v['legal_representative']}')),
+                    if (v['address'] != null) InfoRow(context.tr('vd.address'), Text('${v['address']}')),
+                    if (v['website'] != null) InfoRow(context.tr('vd.website'), Text('${v['website']}')),
+                    if (v['relationship_since'] != null) InfoRow(context.tr('vd.rel_since'), Text(formatDate('${v['relationship_since']}'), key: const Key('vd-rel-since'))),
+                    if (v['relationship_note'] != null) InfoRow(context.tr('vd.rel_note'), Text('${v['relationship_note']}')),
+                    const Divider(),
+                    VendorContactsSection(vendor: v, api: widget.api, manage: widget.manage, onChanged: _call),
+                    const Divider(),
+                    VendorSignatoriesSection(vendor: v, api: widget.api, manage: widget.manage, onChanged: _call),
                     const Divider(),
                     Row(children: [
                       Expanded(child: Text(context.tr('vendor.categories'), style: const TextStyle(fontWeight: FontWeight.w700))),

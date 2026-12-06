@@ -1,0 +1,79 @@
+{
+  "vendor": {
+    "id": "ada12e71-e2f4-4c47-a1cf-5cca66441c77",
+    "code": "NCC-00014",
+    "name": "Công ty MN6 OPD3R1",
+    "relationship_since": "2015-05-01",
+    "relationship_note": null,
+    "created_at": "2026-12-06T03:39:55.473Z"
+  },
+  "summary": {
+    "first_evidence_date": "2025-11-01",
+    "last_evidence_date": "2026-07-19",
+    "relationship_since": "2015-05-01",
+    "rfx_invited": 2,
+    "rfx_quoted": 0,
+    "rfx_awarded": 1,
+    "win_rate_pct": null,
+    "ttms_approved": 0,
+    "contracts": 1,
+    "contracts_active": 1,
+    "contract_value_vnd": "300000000.00",
+    "contracts_priced": 1,
+    "paid_vnd": "100000000.00",
+    "deliveries": 0,
+    "acceptances": 0
+  },
+  "events": [
+    {
+      "kind": "PAYMENT_PAID",
+      "event_date": "2026-07-19",
+      "ref_id": "d4ecb3fe-db78-431e-842f-5e773cef4e3d",
+      "ref_code": "HD-6H-ZJWKQV",
+      "title": "Hợp đồng lịch sử NCC",
+      "status": "PAID",
+      "amount_vnd": "100000000.00",
+      "entity": "contract"
+    },
+    {
+      "kind": "CONTRACT_SIGNED",
+      "event_date": "2026-05-20",
+      "ref_id": "d4ecb3fe-db78-431e-842f-5e773cef4e3d",
+      "ref_code": "HD-6H-ZJWKQV",
+      "title": "Hợp đồng lịch sử NCC",
+      "status": "ACTIVE",
+      "amount_vnd": "300000000.00",
+      "entity": "contract"
+    },
+    {
+      "kind": "RFX_AWARDED",
+      "event_date": "2026-02-09",
+      "ref_id": "ab187774-53d1-49dd-8c32-46444edc746c",
+      "ref_code": "RFQ-6-B46TBZ",
+      "title": "RFx kiểm thử lịch sử NCC",
+      "status": "AWARDED",
+      "amount_vnd": null,
+      "entity": "rfq"
+    },
+    {
+      "kind": "RFX_INVITED",
+      "event_date": "2026-01-30",
+      "ref_id": "ab187774-53d1-49dd-8c32-46444edc746c",
+      "ref_code": "RFQ-6-B46TBZ",
+      "title": "RFx kiểm thử lịch sử NCC",
+      "status": "AWARDED",
+      "amount_vnd": null,
+      "entity": "rfq"
+    },
+    {
+      "kind": "RFX_INVITED",
+      "event_date": "2025-11-01",
+      "ref_id": "22a9ac98-2e54-4622-8e4a-c8990ebb8ea3",
+      "ref_code": "RFQ-6-XHG3H6",
+      "title": "RFx kiểm thử lịch sử NCC",
+      "status": "CLOSED",
+      "amount_vnd": null,
+      "entity": "rfq"
+    }
+  ]
+}

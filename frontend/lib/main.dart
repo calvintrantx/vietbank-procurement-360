@@ -23,6 +23,7 @@ import 'screens/package_screens.dart';
 import 'screens/rfq_screens.dart';
 import 'screens/benchmark_screen.dart';
 import 'screens/savings_screen.dart';
+import 'screens/vendor_mn6_screens.dart';
 import 'screens/vendor_screens.dart';
 import 'screens/plan_screens.dart';
 import 'screens/ttms_screens.dart';
@@ -137,6 +138,10 @@ class _VbpAppState extends State<VbpApp> {
             GoRoute(path: '/benchmark', builder: (_, _) => const BenchmarkScreen()),
             GoRoute(path: '/rfqs/:id', builder: (_, s) => RfqDetailScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
             GoRoute(path: '/vendors', builder: (_, _) => const VendorsScreen()),
+            GoRoute(path: '/vendors/contacts', builder: (_, _) => const VendorSignatoriesScreen()),
+            GoRoute(path: '/vendors/history', builder: (_, _) => const VendorRelationshipsScreen()),
+            GoRoute(path: '/vendor-types', builder: (_, _) => const VendorTypesScreen()),
+            GoRoute(path: '/documents', builder: (_, _) => const DocumentLibraryScreen()),
             GoRoute(path: '/packages', builder: (_, _) => const PackageTypesScreen()),
             GoRoute(
               path: '/procurement-packages',

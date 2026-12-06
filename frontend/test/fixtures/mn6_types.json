@@ -1,0 +1,60 @@
+{
+  "items": [
+    {
+      "code": "OEM",
+      "name_vi": "Hãng sản xuất (OEM)",
+      "name_en": "Manufacturer (OEM)",
+      "is_active": true,
+      "sort_order": 1,
+      "vendor_count": 1
+    },
+    {
+      "code": "DISTRIBUTOR",
+      "name_vi": "Nhà phân phối",
+      "name_en": "Distributor",
+      "is_active": true,
+      "sort_order": 2,
+      "vendor_count": 2
+    },
+    {
+      "code": "SI",
+      "name_vi": "Tích hợp hệ thống (SI)",
+      "name_en": "System integrator",
+      "is_active": true,
+      "sort_order": 3,
+      "vendor_count": 1
+    },
+    {
+      "code": "SERVICE",
+      "name_vi": "Nhà cung cấp dịch vụ",
+      "name_en": "Service provider",
+      "is_active": true,
+      "sort_order": 4,
+      "vendor_count": 2
+    },
+    {
+      "code": "CONTRACTOR",
+      "name_vi": "Nhà thầu",
+      "name_en": "Contractor",
+      "is_active": true,
+      "sort_order": 5,
+      "vendor_count": 1
+    },
+    {
+      "code": "CLOUD_E6X4BK",
+      "name_vi": "Điện toán đám mây",
+      "name_en": "Cloud",
+      "is_active": false,
+      "sort_order": 7,
+      "vendor_count": 1
+    },
+    {
+      "code": "OTHER",
+      "name_vi": "Khác",
+      "name_en": "Other",
+      "is_active": true,
+      "sort_order": 99,
+      "vendor_count": 6
+    }
+  ]
+}

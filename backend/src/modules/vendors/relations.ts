@@ -146,7 +146,8 @@ export function registerVendorRelations(app: FastifyInstance) {
   // ---------- Loại NCC ----------
   r.get('/types', { schema: { tags: ['vendor'], querystring: Type.Object({ include_inactive: Type.Optional(Type.Boolean()) }) } }, async (req: any) => {
     const p = me(req);
-    if (!can(p, 'master.manage')) requirePerm(p, 'vendor.read'); // Quản trị hệ thống cấu hình danh mục loại NCC, không đọc hồ sơ NCC
+    // Danh mục loại NCC là master data: master.read / master.manage đọc được mà không cần quyền đọc hồ sơ NCC.
+    if (!can(p, 'master.manage') && !can(p, 'master.read')) requirePerm(p, 'vendor.read');
     const rows = await db.query(
       `SELECT t.code, t.name_vi, t.name_en, t.is_active, t.sort_order, (SELECT COUNT(*)::int FROM vendors v WHERE v.vendor_type = t.code) AS vendor_count
          FROM vendor_types t ${req.query.include_inactive ? '' : 'WHERE t.is_active'} ORDER BY t.sort_order, t.code`);
@@ -160,7 +161,7 @@ export function registerVendorRelations(app: FastifyInstance) {
       if (dup.rowCount) throw conflict('DUPLICATE_CODE', 'Vendor type code already exists');
       const ins = await c.query('INSERT INTO vendor_types (code, name_vi, name_en, sort_order) VALUES ($1,$2,$3,$4) RETURNING *',
         [req.body.code, req.body.name_vi, req.body.name_en, req.body.sort_order ?? 100]);
-      await writeAudit(c, { ...auditCtx(req), action: 'vendor_type.created', entity: 'vendor_type', entityId: null, after: ins.rows[0] });
+      await writeAudit(c, { ...auditCtx(req), action: 'vendor_type.created', entity: 'vendor_type', entityId: ins.rows[0].code, after: ins.rows[0] });
       return ins.rows[0];
     });
     return reply.status(201).send(row);
@@ -177,7 +178,7 @@ export function registerVendorRelations(app: FastifyInstance) {
         `UPDATE vendor_types SET name_vi = COALESCE($2, name_vi), name_en = COALESCE($3, name_en), sort_order = COALESCE($4, sort_order),
                 is_active = COALESCE($5, is_active), updated_at = now() WHERE code = $1 RETURNING *`,
         [req.params.code, b.name_vi ?? null, b.name_en ?? null, b.sort_order ?? null, b.is_active ?? null]);
-      await writeAudit(c, { ...auditCtx(req), action: 'vendor_type.updated', entity: 'vendor_type', entityId: null, before: cur.rows[0], after: up.rows[0] });
+      await writeAudit(c, { ...auditCtx(req), action: 'vendor_type.updated', entity: 'vendor_type', entityId: req.params.code, before: cur.rows[0], after: up.rows[0] });
       return up.rows[0];
     });
   });

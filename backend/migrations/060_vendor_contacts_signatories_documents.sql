@@ -92,3 +92,6 @@ CREATE INDEX IF NOT EXISTS documents_uploaded_idx ON documents (uploaded_at DESC
 UPDATE nav_menus SET route = '/vendors/contacts', availability = 'AVAILABLE', planned_phase = NULL, updated_at = now() WHERE code = 'M08_CONTACTS';
 UPDATE nav_menus SET route = '/vendors/history', availability = 'AVAILABLE', planned_phase = NULL, updated_at = now() WHERE code = 'M08_HISTORY';
 UPDATE nav_menus SET route = '/documents', availability = 'AVAILABLE', planned_phase = NULL, updated_at = now() WHERE code = 'M13_DOCUMENTS';
+-- Danh mục Loại NCC: cấu hình bởi người có master.manage; hiện trong Menu 08 với người có master.read.
+INSERT INTO nav_menus (code, parent_code, label_vi, label_en, icon, route, permission, sort_order, availability, planned_phase) VALUES
+  ('M08_TYPES', 'M08_VENDOR', 'Loại nhà cung cấp', 'Vendor types', 'category', '/vendor-types', 'master.read', 20, 'AVAILABLE', NULL);
