@@ -74,6 +74,12 @@ Lệnh này tạo 16 người dùng demo, 2 nhóm, 30 PR và 54 task. Mật kh�
 | `REFRESH_TOKEN_TTL_SEC` | | `604800` (7 ngày) | Thời hạn refresh token (giây) |
 | `JWT_ISSUER` | | `vietbank-procurement-360` | |
 | `PORT` / `HOST` | | `8080` / `0.0.0.0` | |
+| `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_CLIENT_SECRET` | Cần cho SSO Microsoft | — | Bật "Đăng nhập bằng Microsoft". Phải đặt đủ cả ba (thiếu một thì API không khởi động). Tenant và client id là GUID (không nhận `common`). Secret chỉ để ở biến môi trường. Xem `docs/17-m365-copilot-sso.md`. |
+| `ENTRA_REDIRECT_URI` | | `APP_BASE_URL` + `/api/v1/auth/sso/entra/callback` | Phải trùng Redirect URI trong app registration; production bắt buộc https. |
+| `ENTRA_AUTHORITY` | | `https://login.microsoftonline.com` | Chỉ đổi khi dùng cloud riêng. |
+| `SSO_ENTRA_AUTO_LINK_EMAIL` | | `true` | Lần đầu đăng nhập Microsoft, liên kết tài khoản ứng dụng có cùng email/UPN (chỉ trong tenant đã ghim). `false` thì Admin phải liên kết thủ công. |
+| `ENTRA_API_AUDIENCE` | Cần cho Copilot | — | Audience của token Microsoft 365 Copilot gửi tới `/api/v1/copilot/*`, ví dụ `api://<client-id>`. Để trống thì API Copilot trả 404. |
+| `ENTRA_COPILOT_SCOPE` | | `Procurement.Read` | Scope uỷ quyền bắt buộc trong token Copilot. |
 
 Biến của Compose: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `WEB_PORT` (mặc định 8088), `APP_VERSION` (tag image, mặc định 0.1.0).
 
