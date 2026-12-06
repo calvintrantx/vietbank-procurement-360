@@ -15,7 +15,7 @@ export interface Ctx {
   token: (username: string) => Promise<string>;
   api: (username: string, method: string, url: string, payload?: unknown) => Promise<{ status: number; body: any }>;
   userId: (username: string) => Promise<string>;
-  upload: (username: string, fields: Record<string, string>, filename: string, content: Buffer) => Promise<{ status: number; body: any }>;
+  upload: (username: string, fields: Record<string, string>, filename: string, content: Buffer, url?: string) => Promise<{ status: number; body: any }>;
 }
 
 export async function createCtx(overrides: Record<string, string> = {}): Promise<Ctx> {
@@ -48,14 +48,14 @@ export async function createCtx(overrides: Record<string, string> = {}): Promise
     return { status: r.statusCode, body: r.body ? safeJson(r.body) : null };
   };
   const userId = async (username: string) => (await pool.query('SELECT id FROM users WHERE username = $1', [username])).rows[0].id as string;
-  const upload: Ctx['upload'] = async (username, fields, filename, content) => {
+  const upload: Ctx['upload'] = async (username, fields, filename, content, url = '/api/v1/documents') => {
     const boundary = `----vbp360test${Math.random().toString(16).slice(2)}`;
     const chunks: Buffer[] = [];
     for (const [k, v] of Object.entries(fields)) chunks.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`));
     chunks.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: application/octet-stream\r\n\r\n`));
     chunks.push(content, Buffer.from(`\r\n--${boundary}--\r\n`));
     const r = await app.inject({
-      method: 'POST', url: '/api/v1/documents', payload: Buffer.concat(chunks),
+      method: 'POST', url, payload: Buffer.concat(chunks),
       headers: { authorization: `Bearer ${await token(username)}`, 'content-type': `multipart/form-data; boundary=${boundary}` },
     });
     return { status: r.statusCode, body: r.body ? safeJson(r.body) : null };
