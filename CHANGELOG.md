@@ -2,6 +2,18 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## PMO 05/12/2026: chốt thêm D-31…D-35 theo ủy quyền của Calvin
+
+- D-31 bắt buộc lý do khi không chọn Vendor khuyến nghị; D-32 công thức Cost Avoidance mặc định (cấu hình được, chờ Khối Tài chính); D-33 Menu tiếp tục MN-4b…MN-8 kèm E2E trình duyệt; D-34 hoãn HTTPS qua Cloudflare, ưu tiên on-prem/LAN (ATTT duyệt); D-35 AI provider tạm thời: LLM mã nguồn mở on-prem (mặc định) + Microsoft Copilot qua Teams, chờ GPU/license M365.
+- Còn chờ Calvin/Vietbank làm: cài thử bộ cài LAN trên máy khác (RSK-012), hạ tầng AI (GPU, license M365, BLK-008). Keystore Android (BLK-003) do thread riêng xử lý.
+- Việc mã phát sinh: D-31, D-32 giao thread Menu (MN-4b / Financial & Savings).
+
+## PMO 01/12/2026: chốt câu hỏi mở theo ủy quyền của Calvin
+
+- DECISION_LOG D-22…D-30 cho Q-02, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-15; D-29 tạm dùng giả lập cho UAT (Q-01, Q-11).
+- Không còn câu hỏi chờ quyết định; phần còn lại là dữ liệu/hành động của Vietbank (BLK-001…009 vẫn mở).
+- Việc mã phát sinh: D-22 (MFA bắt buộc cho SUPER_ADMIN, break-glass có lý do, cảnh báo Auditor) giao thread Core.
+
 ## [Chưa phát hành] - v0.2 (đang làm)
 
 ### Hợp đồng, thanh toán, dòng tiền và tab gói, Phase MN-5b (06/12, nhánh `feature/menu-mn5b-contract-payment`)
@@ -24,6 +36,16 @@
 - Giao diện: màn hình Gói mua sắm (tìm, lọc, nhóm theo đơn vị / mảng / loại hình / trạng thái / PIC, Bảng / Kanban, tạo gói), chi tiết gói 9 tab với sửa, liên kết / gỡ gói kế hoạch và PR qua hộp chọn (REQ-MN-033 phần Table / Kanban / Group).
 - Migration **058** (chỉ thêm). Test: 2 unit + 5 API mới, 2 test menu cũ cập nhật (backend **400/400**); 5 widget test mới (Flutter **96/96**); E2E `e2e/packages-mn5a.mjs` **34/34**. Báo cáo: `docs/test-reports/menu-mn5a.md`.
 
+### Microsoft 365 Copilot (cách B) + đăng nhập Microsoft Entra ID (05/12, nhánh `feature/m365-copilot`)
+- Calvin giao Claude tự quyết (05/12): chọn **cách B**, nhân viên hỏi trong Teams / Microsoft 365 Copilot, Copilot đọc dữ liệu qua API chỉ đọc; adapter Azure OpenAI trong ứng dụng giữ làm dự phòng. Căn cứ D-35.
+- **SSO Entra ID** (OIDC Authorization Code + PKCE) chạy song song đăng nhập mật khẩu, cấu hình bằng biến môi trường `ENTRA_*` (không hard-code secret; thiếu biến thì API từ chối khởi động). Liên kết tài khoản theo `oid`, lần đầu theo email/UPN trong tenant đã ghim; không tự tạo tài khoản; SUPER_ADMIN không được đăng nhập SSO (D-22). Vé trao đổi một lần 60 giây, lưu hash. Migration **034** (`users.entra_oid`, `sso_login_states`, `sso_tickets`, `refresh_tokens.auth_method`).
+- **API `/api/v1/copilot/*`** chỉ GET: tìm PR, chi tiết PR theo mã, công việc của tôi, tìm Knowledge Base. Xác thực bằng access token Entra uỷ quyền của chính người dùng (kiểm chữ ký JWKS, tenant, audience, issuer v1/v2, scope, chặn token ứng dụng). Áp `prAccessCond` / `taskAccessCond`, 404 ngoài phạm vi, **không trả số tiền, không trả hồ sơ mật**, KB chỉ PUBLIC/INTERNAL. Ghi `ai_requests` (tính năng mới **M365_COPILOT**, mặc định tắt) và audit `copilot.pr_viewed`.
+- Gói **Declarative Agent + API plugin** trong `m365-copilot/` (manifest, agent, plugin, OpenAPI, biểu tượng, script đóng gói).
+- Web: nút "Đăng nhập bằng Microsoft" (chỉ hiện khi máy chủ bật SSO), màn hình `#/sso`, thông báo lỗi SSO vi/en.
+- Tài liệu: `docs/17-m365-copilot-sso.md` (gồm bảng đã chạy / chưa chạy và các bước thiết lập tenant), biến môi trường trong `docs/07-deployment.md`, `deploy/.env.example`, `deploy/docker-compose.yml`.
+- 06/12: Calvin duyệt hướng AI, license M365 Copilot và máy chủ GPU; ghi vào `docs/17` kèm liên kết checklist triển khai cho IT.
+- Lượt gọi API Copilot không tính vào quota chat trong ứng dụng (có giới hạn riêng 60 lượt / phút / người dùng).
+- Test: backend **357/357**, Flutter **70/70**, chi tiết `docs/test-reports/m365-copilot-sso.md`. **Chưa chạy trên tenant Microsoft 365 thật** (IdP trong test là máy chủ giả lập cục bộ).
 ### E2E trình duyệt MN-2 › MN-4 và giao diện còn thiếu (05/12, nhánh `feature/menu-mn4b-sourcing`)
 - **E2E Playwright mới**: `e2e/planning-pr-mn23.mjs` (ngân sách gốc maker-checker, file mẫu 8 sheet, import chuẩn / thông minh, gói gắn ngân sách gốc + line item, Sổ TTNS, PR chính gắn TTNS, PR con, chặn vượt trần) **35/35 đạt**; `e2e/sourcing-mn4.mjs` (RFx từ PR, RFI độc lập, NCC đủ điều kiện + mời ngoại lệ, mẫu / nhập báo giá Excel nhiều phiên bản, so sánh, thư mời PDF, SoD, Savings theo chính sách, Price Benchmark, duyệt ngành hàng NCC) **42/42 đạt**. Báo cáo: `docs/test-reports/menu-e2e-mn2-mn4.md`, ảnh `docs/screenshots/menu-e2e/`.
 - **Chi tiết PR chính**: nút "Thêm hạng mục" (xoá dòng) và "Tạo PR con" (số lượng tách theo dòng còn lại, ngân sách, tiêu chí tách) dùng API sẵn có `POST /prs/:id/lines`, `POST /prs/:id/children`; ẩn với PR con và người không có `pr.split`.
@@ -63,6 +85,12 @@
 - Giao diện: form PR có khối "Hồ sơ TTNS / PR" (chọn TTNS, Số PR, đơn vị thụ hưởng, Technical Owner, đầu mối, tiêu chí tách ở PR con), trường kế thừa bị khoá kèm giải thích; chi tiết PR hiện hồ sơ, dòng hàng (OEM / hãng / model / SKU / bảo hành) và PR con; danh sách PR hiện chip bộ lọc submenu.
 - Test: 2 unit + 7 API mới (backend **369/369**), 3 widget test mới (Flutter **76/76**). Chưa chạy E2E trình duyệt. Báo cáo: `docs/test-reports/menu-mn3.md`.
 
+### LLM nội bộ và thiết kế kết nối Microsoft 365 Copilot (01/12, nhánh `feature/ai-onprem-llm`)
+- `deploy/docker-compose.llm.yml`: dịch vụ tuỳ chọn `llm` (Ollama) và `llm-vllm` (profile `vllm`) trong mạng `backend` internal, không mở cổng, chặn tải / thống kê ra ngoài. Hướng dẫn cài và chọn model: `docs/15-onprem-llm.md`.
+- Adapter `openai_compatible`: bỏ khối suy nghĩ `<think>…</think>` (Qwen3, DeepSeek-R1...) khỏi câu trả lời, kể cả khối bị cắt dở; test hợp đồng mới.
+- Thiết kế (chưa code) kênh Microsoft 365 Copilot: Declarative Agent + API plugin chỉ đọc, SSO Entra ID, lọc mức dữ liệu theo kênh: `docs/16-m365-copilot-integration.md`.
+- Chưa chạy với Ollama / vLLM và model thật (không có GPU, môi trường chặn tải model).
+- 05/12: ghi quyết định D-35 (Calvin): AI tạm dùng LLM mã nguồn mở nội bộ (mặc định) + Microsoft Copilot. Cập nhật DECISION_LOG, Q-08, BLK-008, docs/10, 15, 16; thêm bảng đã chạy / chưa chạy với model thật trong docs/15.
 ### Excel Template & Import kế hoạch năm, Phase MN-2b (01/12, nhánh `feature/menu-mn2-budget`)
 - Bộ đọc / ghi **XLSX nội bộ** (`backend/src/core/xlsx.ts`, chỉ dùng `node:zlib`), không thêm thư viện ngoài. Đọc giữ nguyên chuỗi số trong XML (không qua float); giới hạn số mục zip, dung lượng giải nén (chống zip bomb) và số ô; từ chối file có macro. Kiểm tra chéo: file mẫu mở được bằng openpyxl và LibreOffice (công thức Tổng hợp tính được); file điền bằng openpyxl (shared strings, ô ngày) nhập đúng.
 - **File mẫu** `Vietbank_Annual_Procurement_Planning_Template.xlsx` 8 sheet (Instructions, Organization, Procurement Packages, Package Line Items, Payment Plan, Budget Allocation, Reference Data, Summary): cột bắt buộc tô vàng, dropdown theo danh mục hiện hành (đơn vị, ngân sách gốc, ngành hàng, loại mua sắm, tiền tệ, CAPEX/OPEX, trong / ngoài kế hoạch, ưu tiên), dòng 2 ẩn chứa mã trường, công thức Thành tiền và Tổng hợp, phiên bản mẫu `VBP360-PLAN-1`; lọc được theo năm, đơn vị, mảng mua sắm; tiếng Việt hoặc tiếng Anh. Cột `cf.<key>` nhận Dynamic Fields (custom_fields).
