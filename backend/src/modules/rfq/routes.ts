@@ -9,6 +9,7 @@ import { withTx, type DbClient } from '../../db/pool.js';
 import { rfqAccessCond } from './access.js';
 import { computeSavings, evaluateQuotes, FINANCIAL_DICTIONARY, type CostAvoidanceBasis } from './evaluation.js';
 import { costAvoidancePolicy, vendorEligibility } from './eligibility.js';
+import { vendorCanTransact } from '../vendors/status.js';
 
 export const RFQ_STATUSES = ['DRAFT', 'ISSUED', 'CLOSED', 'AWARDED', 'CANCELLED'] as const;
 export const RFX_KINDS = ['RFI', 'RFQ', 'RFP'] as const;
@@ -40,7 +41,7 @@ export async function loadRfq(c: DbClient, p: Principal, id: string, forUpdate =
 export async function activeVendor(c: DbClient, vendorId: string) {
   const v = await c.query('SELECT id, code, name, status FROM vendors WHERE id = $1', [vendorId]);
   if (!v.rowCount) throw badRequest('INVALID_VENDOR', 'Vendor not found');
-  if (v.rows[0].status !== 'ACTIVE') throw unprocessable('VENDOR_NOT_ACTIVE', `Vendor ${v.rows[0].code} is ${v.rows[0].status} and cannot be selected`);
+  if (!vendorCanTransact(v.rows[0].status)) throw unprocessable('VENDOR_NOT_ACTIVE', `Vendor ${v.rows[0].code} is ${v.rows[0].status} and cannot be selected`);
   return v.rows[0];
 }
 

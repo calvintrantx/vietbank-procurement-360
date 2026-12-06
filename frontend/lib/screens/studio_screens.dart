@@ -15,13 +15,14 @@ import '../widgets/forms.dart';
 
 /// Administration Studio (Phase B): danh sách cấu hình, vòng đời phiên bản Maker › Checker › Approver,
 /// giám sát Automation và Formula tester. Mọi kiểm tra quyền / SoD do backend quyết định; giao diện chỉ ẩn nút theo quyền.
-const studioKinds = ['CUSTOM_FIELD_SET', 'AUTOMATION_RULE', 'WORKFLOW', 'FINANCE_POLICY', 'DOCUMENT_TEMPLATE'];
+const studioKinds = ['CUSTOM_FIELD_SET', 'AUTOMATION_RULE', 'WORKFLOW', 'FINANCE_POLICY', 'DOCUMENT_TEMPLATE', 'VENDOR_SCORECARD'];
 
 const _templates = <String, String>{
   'CUSTOM_FIELD_SET': '{\n  "entity": "pr",\n  "fields": [\n    { "key": "cost_center", "label_vi": "Trung tâm chi phí", "label_en": "Cost center", "type": "TEXT" }\n  ]\n}',
   'AUTOMATION_RULE': '{\n  "trigger": { "event": "PR_RECEIVED" },\n  "actions": [\n    { "type": "NOTIFY", "recipients": [{ "type": "role", "value": "MANAGER" }], "title": "PR {{code}} vừa được tiếp nhận" }\n  ]\n}',
   'FINANCE_POLICY': '{\n  "policy": "COST_AVOIDANCE",\n  "cost_avoidance_basis": "AVERAGE_INITIAL",\n  "benchmark_fallback": "AVERAGE_INITIAL",\n  "finance_confirmed": false,\n  "note": "Chờ Khối Tài chính xác nhận"\n}',
   'DOCUMENT_TEMPLATE': '{\n  "scope": "RFX_INVITATION",\n  "title": "THƯ MỜI BÁO GIÁ {{rfx.code}}",\n  "sections": [\n    { "body": "Kính gửi: {{vendor.name}}" },\n    { "heading": "Thời hạn", "body": "Hạn nộp báo giá: {{rfx.due_date}}" }\n  ],\n  "include_items_table": true,\n  "footer": "{{issuer.name}} · {{today}}"\n}',
+  'VENDOR_SCORECARD': '{\n  "criteria": [\n    { "code": "quality", "name_vi": "Chất lượng", "name_en": "Quality", "weight": 40 },\n    { "code": "delivery", "name_vi": "Giao hàng đúng hạn", "name_en": "On-time delivery", "weight": 30 },\n    { "code": "service", "name_vi": "Dịch vụ / bảo hành", "name_en": "Service", "weight": 30 }\n  ],\n  "period_types": ["Q", "H", "FY"],\n  "evaluator_roles": ["MANAGER", "PROC_ADMIN"]\n}',
   'WORKFLOW': '{\n  "entity": "pr",\n  "nodes": [\n    { "id": "start", "type": "START" },\n    { "id": "end", "type": "END" }\n  ],\n  "edges": [ { "from": "start", "to": "end" } ]\n}',
 };
 

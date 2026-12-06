@@ -14,6 +14,7 @@ import { recheckContractSignatory } from '../vendors/signatory.js';
 import { getSetting, nextSeqCode } from '../../core/codes.js';
 import { fromCents, toCents } from '../../core/money.js';
 import { assertActiveUser, type AuditCtx } from '../pr/service.js';
+import { vendorCanTransact } from '../vendors/status.js';
 
 export const CONTRACT_STATUSES = ['DRAFT', 'ACTIVE', 'COMPLETED', 'TERMINATED', 'CANCELLED'] as const;
 export const DOC_TYPES = ['CONTRACT', 'APPENDIX', 'PO'] as const;
@@ -154,7 +155,7 @@ export async function createContract(c: DbClient, p: Principal, input: ContractI
   if (!scopeOf(p, 'contract.create')) throw forbidden('Missing permission contract.create');
   const v = await c.query('SELECT status, code FROM vendors WHERE id = $1', [input.vendor_id]);
   if (!v.rowCount) throw badRequest('INVALID_VENDOR', 'Vendor not found');
-  if (v.rows[0].status !== 'ACTIVE') throw unprocessable('VENDOR_NOT_ACTIVE', `Vendor ${v.rows[0].code} is ${v.rows[0].status}`);
+  if (!vendorCanTransact(v.rows[0].status)) throw unprocessable('VENDOR_NOT_ACTIVE', `Vendor ${v.rows[0].code} is ${v.rows[0].status}`);
   await assertActiveUser(c, input.owner_id, 'owner_id');
   await assertActiveUser(c, input.renewal_owner_id, 'renewal_owner_id');
   assertRenewal({ ...input, renewal_count: 0 });

@@ -152,6 +152,8 @@ check('Chuẩn bị dữ liệu: NCC, 2 người ký, hợp đồng, tài liệu
   r = await w.catch(() => null);
   check('Uỷ quyền thiếu số giấy uỷ quyền bị từ chối (400 AUTHORIZATION_NO_REQUIRED)', r?.status() === 400 && (await r.json()).error?.code === 'AUTHORIZATION_NO_REQUIRED');
   await page.waitForTimeout(1500);
+  // MN-6b: lỗi trong chi tiết NCC hiện bằng hộp thoại (snackbar bị lớp phủ che); đóng trước khi thao tác tiếp.
+  await s.button('Đóng');
   await s.button('Thêm người ký');
   await s.type(s.field('Họ tên'), 'Phạm Uỷ Quyền');
   await s.type(s.field('Chức vụ'), 'Phó Giám đốc');

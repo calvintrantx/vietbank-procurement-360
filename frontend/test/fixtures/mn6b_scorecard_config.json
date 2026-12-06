@@ -1,0 +1,31 @@
+{
+  "source": "STUDIO",
+  "code": "SCX_WDD7N1",
+  "version_no": 1,
+  "payload": {
+    "criteria": [
+      {
+        "code": "quality",
+        "weight": 50,
+        "name_vi": "Chất lượng"
+      },
+      {
+        "code": "sla",
+        "weight": 30,
+        "name_vi": "Đáp ứng SLA"
+      },
+      {
+        "code": "innovation",
+        "weight": 20,
+        "name_vi": "Đổi mới"
+      }
+    ],
+    "period_types": [
+      "FY"
+    ],
+    "evaluator_roles": [
+      "MANAGER",
+      "PROC_ADMIN"
+    ]
+  }
+}

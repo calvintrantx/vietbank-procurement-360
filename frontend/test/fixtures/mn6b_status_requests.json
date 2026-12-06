@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "id": "6b35b7e8-0245-49d4-a380-33feba12e66c",
+      "vendor_id": "60628cde-38e3-4780-9a7e-f30ff2e91318",
+      "vendor_code": "NCC-00010",
+      "vendor_name": "Công ty MN6B 28P6O5",
+      "from_status": "ACTIVE",
+      "to_status": "SUSPENDED",
+      "reason": "Tạm ngừng do chậm giao hàng 3 lần",
+      "status": "PENDING",
+      "requested_at": "2026-12-06T04:12:17.726Z",
+      "requested_by_name": "Tạ Minh Sơn",
+      "requested_by": "8b8aaecd-7a70-4106-8772-d561de2cb2c6",
+      "decided_at": null,
+      "decided_by_name": null,
+      "decision_note": null
+    }
+  ],
+  "total": 1
+}

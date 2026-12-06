@@ -11,8 +11,9 @@ import { checkExpression, evalCondition, evalExpr, ExprError, type Context } fro
 import { PERMISSIONS } from '../../core/rbac/catalog.js';
 import { EVENTS, DYNAMIC_RECIPIENTS } from '../notifications/engine.js';
 import { previewTemplate, validateDocumentTemplate, validateFinancePolicy } from './documents.js';
+import { validateVendorScorecard, weightedTotal } from './vendor-scorecard.js';
 
-export const CONFIG_KINDS = ['CUSTOM_FIELD_SET', 'AUTOMATION_RULE', 'WORKFLOW', 'FINANCE_POLICY', 'DOCUMENT_TEMPLATE'] as const;
+export const CONFIG_KINDS = ['CUSTOM_FIELD_SET', 'AUTOMATION_RULE', 'WORKFLOW', 'FINANCE_POLICY', 'DOCUMENT_TEMPLATE', 'VENDOR_SCORECARD'] as const;
 export type ConfigKind = (typeof CONFIG_KINDS)[number];
 
 export interface ValidationIssue { level: 'error' | 'warning'; path: string; message: string }
@@ -542,6 +543,7 @@ export function validatePayload(kind: ConfigKind, payload: unknown): ValidationR
     case 'WORKFLOW': return validateWorkflow(payload);
     case 'FINANCE_POLICY': return validateFinancePolicy(payload);
     case 'DOCUMENT_TEMPLATE': return validateDocumentTemplate(payload);
+    case 'VENDOR_SCORECARD': return validateVendorScorecard(payload);
   }
 }
 
@@ -552,6 +554,11 @@ export function testPayload(kind: ConfigKind, payload: any, sample: any) {
     case 'WORKFLOW': return simulateWorkflow(payload, sample ?? {});
     case 'FINANCE_POLICY': return { policy: payload, applies: 'GET /rfqs/savings, GET /rfqs/:id/savings' };
     case 'DOCUMENT_TEMPLATE': return previewTemplate(payload, sample ?? {});
+    case 'VENDOR_SCORECARD': {
+      // Chạy thử: chấm mọi tiêu chí theo điểm mẫu (mặc định 4) và trả tổng thang 100.
+      const scores = (payload?.criteria ?? []).map((c: any) => ({ code: c.code, weight: c.weight, score: Number(sample?.scores?.[c.code] ?? 4) }));
+      return { scores, total_score: weightedTotal(scores), applies: 'POST /vendors/:id/scorecards' };
+    }
   }
 }
 

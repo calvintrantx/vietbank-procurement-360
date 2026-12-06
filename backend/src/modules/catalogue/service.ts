@@ -34,7 +34,7 @@ export interface ItemInput {
 
 async function assertItemRefs(c: DbClient, b: ItemInput) {
   if (b.category_id && !(await c.query('SELECT 1 FROM categories WHERE id = $1 AND is_active', [b.category_id])).rowCount) throw badRequest('INVALID_CATEGORY', 'Unknown category');
-  if (b.default_vendor_id && !(await c.query(`SELECT 1 FROM vendors WHERE id = $1 AND status = 'ACTIVE'`, [b.default_vendor_id])).rowCount) throw badRequest('INVALID_VENDOR', 'Default vendor must be active');
+  if (b.default_vendor_id && !(await c.query(`SELECT 1 FROM vendors WHERE id = $1 AND status IN ('ACTIVE', 'CONDITIONAL')`, [b.default_vendor_id])).rowCount) throw badRequest('INVALID_VENDOR', 'Default vendor must be active');
   if (b.procurement_pic_id && !(await c.query(`SELECT 1 FROM users WHERE id = $1 AND status = 'active' AND deleted_at IS NULL`, [b.procurement_pic_id])).rowCount) throw badRequest('INVALID_USER', 'Procurement PIC must be an active user');
 }
 

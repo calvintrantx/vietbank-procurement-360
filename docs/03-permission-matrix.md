@@ -76,6 +76,7 @@
 | `rfq.award` | Chọn nhà cung cấp trúng (khác người tạo RFQ) | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `vendor.read` | Xem nhà cung cấp | ALL | ALL | ALL | ALL | ALL | ALL | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | — | — | — | ALL | — | — |
 | `vendor.manage` | Thêm/sửa nhà cung cấp | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `vendor.status_approve` | Duyệt đề nghị đổi trạng thái nhà cung cấp (khác người đề nghị) | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `contract.read` | Xem hợp đồng / phụ lục / PO | ALL | ALL | ALL | TEAM | OWN | ALL | ALL | ALL | — | ALL | ALL | ALL | ALL | ALL | — | — | — | ALL | — | OWN |
 | `contract.create` | Tạo hợp đồng / phụ lục / PO | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `contract.update` | Cập nhật hợp đồng, Payment Milestone | ALL | ALL | ALL | TEAM | OWN | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -111,9 +112,9 @@
 
 | Mã | Tên (VI) | Tên (EN) | Trách nhiệm | Số quyền |
 |---|---|---|---|:-:|
-| SUPER_ADMIN | Siêu quản trị | Super Administrator | Toàn quyền trừ xem hồ sơ mật: hồ sơ mật chỉ truy cập kiểu break-glass (nhập lý do, có thời hạn, ghi audit, báo Auditor). Bắt buộc MFA (D-22). Mọi thao tác đều được ghi audit; nên giao cho rất ít người | 74 |
-| DIRECTOR | Giám đốc Mua sắm | Procurement Director | Quản trị tổng thể, báo cáo, phê duyệt | 75 |
-| MANAGER | Trưởng phòng Mua sắm | Procurement Manager | Quản lý nhân sự, giao việc, KPI/SLA | 61 |
+| SUPER_ADMIN | Siêu quản trị | Super Administrator | Toàn quyền trừ xem hồ sơ mật: hồ sơ mật chỉ truy cập kiểu break-glass (nhập lý do, có thời hạn, ghi audit, báo Auditor). Bắt buộc MFA (D-22). Mọi thao tác đều được ghi audit; nên giao cho rất ít người | 75 |
+| DIRECTOR | Giám đốc Mua sắm | Procurement Director | Quản trị tổng thể, báo cáo, phê duyệt | 76 |
+| MANAGER | Trưởng phòng Mua sắm | Procurement Manager | Quản lý nhân sự, giao việc, KPI/SLA | 62 |
 | TEAM_LEAD | Trưởng nhóm | Team Lead | Điều phối, kiểm tra tiến độ, review TTMS | 38 |
 | PURCHASER | Chuyên viên mua sắm | Purchaser | Nhập liệu, cập nhật PR, task, deadline, ngày hoàn thành, lập TTMS | 33 |
 | PROC_ADMIN | Quản trị nghiệp vụ Mua sắm | Procurement Administrator | Hành chính nghiệp vụ: tổng hợp hồ sơ, báo cáo, theo dõi trình ký, hỗ trợ thanh toán, Task được giao | 31 |

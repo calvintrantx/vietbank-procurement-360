@@ -1,11 +1,11 @@
 {
   "vendor": {
-    "id": "ada12e71-e2f4-4c47-a1cf-5cca66441c77",
-    "code": "NCC-00014",
-    "name": "Công ty MN6 OPD3R1",
+    "id": "e59acf8a-8681-4286-adb1-d8c26ac8b97b",
+    "code": "NCC-00018",
+    "name": "Công ty MN6 5MRWXV",
     "relationship_since": "2015-05-01",
     "relationship_note": null,
-    "created_at": "2026-12-06T03:39:55.473Z"
+    "created_at": "2026-12-06T04:12:20.448Z"
   },
   "summary": {
     "first_evidence_date": "2025-11-01",
@@ -28,8 +28,8 @@
     {
       "kind": "PAYMENT_PAID",
       "event_date": "2026-07-19",
-      "ref_id": "d4ecb3fe-db78-431e-842f-5e773cef4e3d",
-      "ref_code": "HD-6H-ZJWKQV",
+      "ref_id": "46c86c96-d24f-4705-9d22-87d1db4f9248",
+      "ref_code": "HD-6H-WPHIXH",
       "title": "Hợp đồng lịch sử NCC",
       "status": "PAID",
       "amount_vnd": "100000000.00",
@@ -38,8 +38,8 @@
     {
       "kind": "CONTRACT_SIGNED",
       "event_date": "2026-05-20",
-      "ref_id": "d4ecb3fe-db78-431e-842f-5e773cef4e3d",
-      "ref_code": "HD-6H-ZJWKQV",
+      "ref_id": "46c86c96-d24f-4705-9d22-87d1db4f9248",
+      "ref_code": "HD-6H-WPHIXH",
       "title": "Hợp đồng lịch sử NCC",
       "status": "ACTIVE",
       "amount_vnd": "300000000.00",
@@ -48,8 +48,8 @@
     {
       "kind": "RFX_AWARDED",
       "event_date": "2026-02-09",
-      "ref_id": "ab187774-53d1-49dd-8c32-46444edc746c",
-      "ref_code": "RFQ-6-B46TBZ",
+      "ref_id": "97340ae2-4081-4f11-b379-7b4e10aa3fa3",
+      "ref_code": "RFQ-6-BCCSUK",
       "title": "RFx kiểm thử lịch sử NCC",
       "status": "AWARDED",
       "amount_vnd": null,
@@ -58,8 +58,8 @@
     {
       "kind": "RFX_INVITED",
       "event_date": "2026-01-30",
-      "ref_id": "ab187774-53d1-49dd-8c32-46444edc746c",
-      "ref_code": "RFQ-6-B46TBZ",
+      "ref_id": "97340ae2-4081-4f11-b379-7b4e10aa3fa3",
+      "ref_code": "RFQ-6-BCCSUK",
       "title": "RFx kiểm thử lịch sử NCC",
       "status": "AWARDED",
       "amount_vnd": null,
@@ -68,8 +68,8 @@
     {
       "kind": "RFX_INVITED",
       "event_date": "2025-11-01",
-      "ref_id": "22a9ac98-2e54-4622-8e4a-c8990ebb8ea3",
-      "ref_code": "RFQ-6-XHG3H6",
+      "ref_id": "d55a3daa-4f06-46d0-97c6-981c64ded474",
+      "ref_code": "RFQ-6-EZWK56",
       "title": "RFx kiểm thử lịch sử NCC",
       "status": "CLOSED",
       "amount_vnd": null,

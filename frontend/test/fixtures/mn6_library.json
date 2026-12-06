@@ -1,18 +1,18 @@
 {
   "items": [
     {
-      "id": "596c73e6-abb2-4f8c-b1e1-6fe13db73cab",
+      "id": "6a9ed4ba-ef89-417d-8765-9ba8abe8289a",
       "entity": "contract",
-      "entity_id": "c060ad8f-f37d-4df0-9336-44a8d5615292",
+      "entity_id": "1c36bd6d-30a2-4951-b7d4-f3569a88a5bc",
       "doc_kind": "CONTRACT_SIGNED",
-      "filename": "hop-dong-0APEBO.pdf",
+      "filename": "hop-dong-ZTO5BL.pdf",
       "mime_type": "application/pdf",
       "size_bytes": "15",
-      "uploaded_at": "2026-12-06T03:39:55.630Z",
+      "uploaded_at": "2026-12-06T04:12:20.631Z",
       "scan_status": "CLEAN",
       "is_confidential": false,
       "uploaded_by_name": "Trần Thị Bình",
-      "ref_code": "HD-6D-5T1GX8",
+      "ref_code": "HD-6D-7VP4MU",
       "ref_title": "Hợp đồng kho tài liệu MN-6",
       "contract_id": null
     }

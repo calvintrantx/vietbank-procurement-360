@@ -6,6 +6,7 @@ import { fxRateOf, getSetting, nextSeqCode } from '../../core/codes.js';
 import type { AuditCtx } from '../pr/service.js';
 import { buildCommitteeSteps, nextAfterApproval, selectInternalSteps, type RuleRow } from './approval.js';
 import { notifyPendingApproval, notifyTtmsApproved, notifyTtmsReturned } from '../notifications/hooks.js';
+import { vendorCanTransact } from '../vendors/status.js';
 
 export const TTMS_STATUSES = ['DRAFT', 'INTERNAL_REVIEW', 'RETURNED', 'INTERNAL_APPROVED', 'COMMITTEE_REVIEW', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
 export const DECISIONS = ['approve', 'reject', 'return', 'request_revision'] as const;
@@ -94,7 +95,7 @@ async function writeLines(c: DbClient, p: Principal, ttmsId: string, rawLines: T
   for (const l of lines) {
     const v = vendors.rows.find((x) => x.id === l.vendor_id);
     if (!v) throw badRequest('INVALID_VENDOR', 'Vendor not found');
-    if (v.status !== 'ACTIVE') throw unprocessable('VENDOR_NOT_ACTIVE', `Vendor ${v.code} is ${v.status} and cannot be selected`);
+    if (!vendorCanTransact(v.status)) throw unprocessable('VENDOR_NOT_ACTIVE', `Vendor ${v.code} is ${v.status} and cannot be selected`);
   }
   for (const l of lines) {
     const fx = await fxRateOf(c, l.currency ?? 'VND');

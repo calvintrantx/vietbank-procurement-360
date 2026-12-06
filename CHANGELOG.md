@@ -4,6 +4,14 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### Due Diligence, Scorecard cấu hình, trạng thái NCC, Phase MN-6b (06/12, nhánh `feature/menu-mn6b-vendor-dd`)
+- **Due Diligence có nguồn** (REQ-MN-044): nguồn thông tin, số / mã tra cứu, ngày của nguồn, cờ "Có AI hỗ trợ soạn"; trạng thái Chưa xác minh / Đã xác minh / Không xác minh được. Người xác minh phải khác người nhập (service + CHECK DB), xác minh cần nguồn và ngày nguồn. Màn hình "Due Diligence" (Menu 08) lọc trạng thái xác minh, sắp hết hạn 30 ngày.
+- **Scorecard theo tiêu chí cấu hình** (REQ-MN-045): loại cấu hình mới `VENDOR_SCORECARD` trong Administration Studio (tiêu chí, trọng số tổng 100, loại kỳ Q / H / FY, vai trò được chấm; Maker-Checker, phiên bản). Form chấm điểm lấy tiêu chí đang hiệu lực; mỗi lần chấm lưu ảnh chụp tiêu chí và trọng số nên điểm cũ không đổi khi cấu hình đổi. Màn hình "Đánh giá & Scorecard".
+- **6 trạng thái NCC** (Đủ điều kiện, Có điều kiện, Hạn chế, Tạm ngừng, Danh sách đen, Ngừng hoạt động). Đổi trạng thái qua đề nghị có lý do và phê duyệt bởi người có quyền mới `vendor.status_approve` (Trưởng phòng, Giám đốc), khác người đề nghị; màn hình "Đổi trạng thái NCC chờ duyệt". Hạn chế / Tạm ngừng / Danh sách đen / Ngừng hoạt động: không mời RFx, không chọn trong TTMS, không tạo HĐ / PO mới, không duyệt ngành hàng.
+- Lỗi thao tác trong chi tiết NCC hiện trong hộp thoại thay cho snackbar (snackbar bị lớp phủ che).
+- Sửa vòng import `contracts/service › vendors › app` làm 2 file test không nạp được: tách trạng thái NCC sang module thuần `vendors/status.ts`.
+- Migration `061_vendor_dd_scorecard_status.sql`.
+
 ### Nhà cung cấp và kho tài liệu, Phase MN-6 (06/12, nhánh `feature/menu-mn6-vendor`)
 - **Hồ sơ NCC mở rộng** (REQ-MN-041): tên viết tắt, địa chỉ, website, người đại diện theo pháp luật, ngày bắt đầu quan hệ (người dùng nhập), ghi chú quan hệ; sửa hồ sơ có `version`. **Loại NCC cấu hình được**: bảng `vendor_types` thay CHECK cố định, màn hình "Loại nhà cung cấp" (Quản trị hệ thống quản lý danh mục, không đọc hồ sơ NCC).
 - **Nhiều người liên hệ** theo vai trò, một đầu mối chính / NCC, xoá mềm, audit.

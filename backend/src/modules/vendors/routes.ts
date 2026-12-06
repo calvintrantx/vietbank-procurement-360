@@ -7,6 +7,8 @@ import { requirePerm, SqlParams } from '../../core/rbac/policy.js';
 import { DateStr, lit, Paging, Uuid } from '../../core/schemas.js';
 import { withTx } from '../../db/pool.js';
 import { assertVendorType, registerVendorRelations, vendorContacts, vendorSignatories } from './relations.js';
+import { DdSourceFields, pendingStatusRequest, recordScorecard, registerVendorGovernance, VENDOR_STATUSES, vendorCanTransact, vendorDueDiligence, vendorScorecards } from './governance.js';
+export { VENDOR_STATUSES } from './governance.js';
 
 /** Loại NCC mặc định (seed). Từ MN-6 danh mục cấu hình trong bảng vendor_types (`/vendors/types`). */
 export const VENDOR_TYPES = ['OEM', 'DISTRIBUTOR', 'SI', 'SERVICE', 'CONTRACTOR', 'OTHER'] as const;
@@ -18,7 +20,6 @@ export function scorecardTotal(s: Record<keyof typeof SCORE_WEIGHTS, number>): n
   const t = (Object.keys(SCORE_WEIGHTS) as (keyof typeof SCORE_WEIGHTS)[]).reduce((a, k) => a + (s[k] / 5) * SCORE_WEIGHTS[k], 0);
   return Math.round(t * 100) / 100;
 }
-export const VENDOR_STATUSES = ['ACTIVE', 'BLACKLISTED', 'INACTIVE'] as const;
 
 const fields = {
   name: Type.String({ minLength: 2, maxLength: 300 }),
@@ -37,12 +38,14 @@ const fields = {
 /** Trường tuỳ chọn cập nhật được bằng PATCH (null = xoá). */
 const OPTIONAL_FIELDS = ['tax_code', 'contact_name', 'email', 'phone', 'short_name', 'address', 'website', 'legal_representative', 'relationship_since', 'relationship_note'] as const;
 const VENDOR_COLS = `v.id, v.code, v.name, v.short_name, v.tax_code, v.vendor_type, vt.name_vi AS vendor_type_name_vi, vt.name_en AS vendor_type_name_en, v.status,
-  v.contact_name, v.email, v.phone, v.address, v.website, v.legal_representative, v.relationship_since, v.relationship_note, v.version, v.created_at`;
+  v.contact_name, v.email, v.phone, v.address, v.website, v.legal_representative, v.relationship_since, v.relationship_note, v.version, v.created_at,
+  v.status_reason, v.status_changed_at`;
 
 const routes: FastifyPluginAsync = async (app) => {
   const { db } = app;
   app.addHook('onRequest', app.authenticate);
   registerVendorRelations(app as any);
+  registerVendorGovernance(app as any);
 
   app.get('/', {
     schema: {
@@ -67,21 +70,22 @@ const routes: FastifyPluginAsync = async (app) => {
     requirePerm(me(req), 'vendor.read');
     const v = await db.query(`SELECT ${VENDOR_COLS} FROM vendors v LEFT JOIN vendor_types vt ON vt.code = v.vendor_type WHERE v.id = $1`, [req.params.id]);
     if (!v.rowCount) throw notFound('Vendor');
-    const [dd, sc, cats, contacts, signatories] = await Promise.all([
-      db.query(`SELECT d.id, d.check_type, d.result, d.valid_until, d.notes, d.checked_at, u.full_name AS checked_by_name
-                  FROM vendor_due_diligence d JOIN users u ON u.id = d.checked_by WHERE d.vendor_id = $1 ORDER BY d.checked_at DESC`, [req.params.id]),
-      db.query(`SELECT s.id, s.period, s.quality, s.delivery, s.price, s.service, s.compliance, s.total_score, s.comment, s.evaluated_at, u.full_name AS evaluated_by_name
-                  FROM vendor_scorecards s JOIN users u ON u.id = s.evaluated_by WHERE s.vendor_id = $1 ORDER BY s.period DESC`, [req.params.id]),
+    const [ddRows, scRows, cats, contacts, signatories, pending] = await Promise.all([
+      vendorDueDiligence(db, req.params.id),
+      vendorScorecards(db, req.params.id),
       db.query(`SELECT vc.category_id, cat.code AS category_code, cat.name_vi AS category_name, vc.status, vc.valid_until, vc.note, vc.approved_at, u.full_name AS approved_by_name,
                        (vc.status = 'APPROVED' AND (vc.valid_until IS NULL OR vc.valid_until >= CURRENT_DATE)) AS is_effective
                   FROM vendor_categories vc JOIN categories cat ON cat.id = vc.category_id JOIN users u ON u.id = vc.approved_by
                  WHERE vc.vendor_id = $1 ORDER BY cat.code`, [req.params.id]),
       vendorContacts(db, req.params.id),
       vendorSignatories(db, req.params.id),
+      pendingStatusRequest(db, req.params.id),
     ]);
-    const scores = sc.rows.map((r) => Number(r.total_score));
+    const due_diligence = ddRows.map(({ checked_by, ...x }: any) => x);
+    const scores = scRows.map((r: any) => Number(r.total_score));
     return {
-      ...v.rows[0], due_diligence: dd.rows, scorecards: sc.rows, categories: cats.rows, contacts, signatories,
+      ...v.rows[0], due_diligence, scorecards: scRows, categories: cats.rows, contacts, signatories, pending_status_request: pending,
+      can_transact: vendorCanTransact(v.rows[0].status),
       average_score: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100 : null,
     };
   });
@@ -91,7 +95,7 @@ const routes: FastifyPluginAsync = async (app) => {
       tags: ['vendor'], params: Type.Object({ id: Uuid }),
       body: Type.Object({
         check_type: lit(DD_TYPES), result: lit(DD_RESULTS),
-        valid_until: Type.Optional(Type.String({ format: 'date' })), notes: Type.Optional(Type.String({ maxLength: 2000 })),
+        valid_until: Type.Optional(Type.String({ format: 'date' })), notes: Type.Optional(Type.String({ maxLength: 2000 })), ...DdSourceFields,
       }),
     },
   }, async (req, reply) => {
@@ -101,8 +105,10 @@ const routes: FastifyPluginAsync = async (app) => {
       const v = await c.query('SELECT id FROM vendors WHERE id = $1', [req.params.id]);
       if (!v.rowCount) throw notFound('Vendor');
       const r = await c.query(
-        `INSERT INTO vendor_due_diligence (vendor_id, check_type, result, valid_until, notes, checked_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
-        [req.params.id, req.body.check_type, req.body.result, req.body.valid_until ?? null, req.body.notes ?? null, p.id]);
+        `INSERT INTO vendor_due_diligence (vendor_id, check_type, result, valid_until, notes, checked_by, source, source_ref, source_date, ai_assisted)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+        [req.params.id, req.body.check_type, req.body.result, req.body.valid_until ?? null, req.body.notes ?? null, p.id,
+         req.body.source ?? null, req.body.source_ref ?? null, req.body.source_date ?? null, req.body.ai_assisted ?? false]);
       await writeAudit(c, { ...auditCtx(req), action: 'vendor.due_diligence_recorded', entity: 'vendor', entityId: req.params.id, after: r.rows[0] });
       return r.rows[0];
     });
@@ -115,27 +121,16 @@ const routes: FastifyPluginAsync = async (app) => {
       tags: ['vendor'], params: Type.Object({ id: Uuid }),
       body: Type.Object({
         period: Type.String({ pattern: '^[0-9]{4}-(Q[1-4]|H[12]|FY)$' }),
-        quality: Score, delivery: Score, price: Score, service: Score, compliance: Score,
+        // Điểm theo mã tiêu chí của cấu hình VENDOR_SCORECARD đang hiệu lực (MN-6b). 5 trường cũ vẫn nhận khi dùng bộ mặc định.
+        scores: Type.Optional(Type.Record(Type.String({ pattern: '^[a-z][a-z0-9_]{1,29}$' }), Type.Integer({ minimum: 1, maximum: 5 }))),
+        quality: Type.Optional(Score), delivery: Type.Optional(Score), price: Type.Optional(Score), service: Type.Optional(Score), compliance: Type.Optional(Score),
         comment: Type.Optional(Type.String({ maxLength: 2000 })),
       }),
     },
   }, async (req, reply) => {
     const p = me(req);
     requirePerm(p, 'vendor.manage');
-    const b = req.body;
-    const total = scorecardTotal(b);
-    const row = await withTx(db, async (c) => {
-      const v = await c.query('SELECT id FROM vendors WHERE id = $1', [req.params.id]);
-      if (!v.rowCount) throw notFound('Vendor');
-      const dup = await c.query('SELECT 1 FROM vendor_scorecards WHERE vendor_id = $1 AND period = $2', [req.params.id, b.period]);
-      if (dup.rowCount) throw conflict('DUPLICATE_SCORECARD', `A scorecard for ${b.period} already exists`);
-      const r = await c.query(
-        `INSERT INTO vendor_scorecards (vendor_id, period, quality, delivery, price, service, compliance, total_score, comment, evaluated_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
-        [req.params.id, b.period, b.quality, b.delivery, b.price, b.service, b.compliance, total, b.comment ?? null, p.id]);
-      await writeAudit(c, { ...auditCtx(req), action: 'vendor.scorecard_recorded', entity: 'vendor', entityId: req.params.id, after: r.rows[0] });
-      return r.rows[0];
-    });
+    const row = await withTx(db, (c) => recordScorecard(c, p, auditCtx(req), req.params.id, req.body));
     return reply.status(201).send(row);
   });
 
@@ -177,14 +172,15 @@ const routes: FastifyPluginAsync = async (app) => {
       if (!cur.rowCount) throw notFound('Vendor');
       const b = req.body;
       if (b.version !== undefined && b.version !== cur.rows[0].version) throw conflict('VERSION_CONFLICT', 'The record was modified by someone else. Reload and try again.', { currentVersion: cur.rows[0].version });
-      if (b.status && b.status !== cur.rows[0].status && !b.status_reason) throw conflict('REASON_REQUIRED', 'A reason is required to change vendor status');
+      // MN-6b: đổi trạng thái phải qua đề nghị + phê duyệt (POST /vendors/:id/status-requests).
+      if (b.status && b.status !== cur.rows[0].status) throw conflict('STATUS_APPROVAL_REQUIRED', 'Vendor status changes need a reason and approval: use POST /vendors/:id/status-requests');
       if (b.vendor_type && b.vendor_type !== cur.rows[0].vendor_type) await assertVendorType(c, b.vendor_type);
       if (b.tax_code && b.tax_code !== cur.rows[0].tax_code) {
         const dup = await c.query('SELECT code FROM vendors WHERE tax_code = $1 AND id <> $2', [b.tax_code, req.params.id]);
         if (dup.rowCount) throw conflict('DUPLICATE_TAX_CODE', `Vendor with this tax code already exists (${dup.rows[0].code})`);
       }
-      const params: unknown[] = [req.params.id, b.name ?? null, b.vendor_type ?? null, b.status ?? null];
-      const sets = ['name = COALESCE($2, name)', 'vendor_type = COALESCE($3, vendor_type)', 'status = COALESCE($4, status)'];
+      const params: unknown[] = [req.params.id, b.name ?? null, b.vendor_type ?? null];
+      const sets = ['name = COALESCE($2, name)', 'vendor_type = COALESCE($3, vendor_type)'];
       for (const f of OPTIONAL_FIELDS) {
         if ((b as any)[f] !== undefined) { params.push((b as any)[f]); sets.push(`${f} = $${params.length}`); }
       }
@@ -214,7 +210,7 @@ const routes: FastifyPluginAsync = async (app) => {
       if (!v.rowCount) throw notFound('Vendor');
       const cat = await c.query('SELECT id FROM categories WHERE id = $1', [req.params.categoryId]);
       if (!cat.rowCount) throw badRequest('INVALID_CATEGORY', 'Category not found');
-      if (req.body.status === 'APPROVED' && v.rows[0].status !== 'ACTIVE') throw conflict('VENDOR_NOT_ACTIVE', 'Only an active vendor can be approved for a category');
+      if (req.body.status === 'APPROVED' && !vendorCanTransact(v.rows[0].status)) throw conflict('VENDOR_NOT_ACTIVE', 'Only an active (or conditional) vendor can be approved for a category');
       if (req.body.status === 'SUSPENDED' && !(req.body.note ?? '').trim()) throw conflict('REASON_REQUIRED', 'A note is required to suspend a category approval');
       const before = (await c.query('SELECT status, valid_until, note FROM vendor_categories WHERE vendor_id = $1 AND category_id = $2', [req.params.id, req.params.categoryId])).rows[0] ?? null;
       const r = await c.query(
