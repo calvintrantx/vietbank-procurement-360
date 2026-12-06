@@ -1,0 +1,450 @@
+{
+  "id": "5dbfb2c9-fa2a-4da7-983c-e59222cbbbb2",
+  "generated_at": "2026-12-06T04:45:18.371Z",
+  "widgets": [
+    {
+      "id": "w1",
+      "status": "OK",
+      "applied_filters": [
+        "fiscal_year"
+      ],
+      "result": {
+        "dataset": "package",
+        "columns": [
+          {
+            "key": "active",
+            "kind": "measure",
+            "label": [
+              "Gói đang thực hiện",
+              "Open packages"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          }
+        ],
+        "rows": [
+          {
+            "active": 1
+          }
+        ],
+        "truncated": false,
+        "financial": "N/A"
+      }
+    },
+    {
+      "id": "w2",
+      "status": "OK",
+      "applied_filters": [
+        "fiscal_year"
+      ],
+      "result": {
+        "dataset": "package",
+        "columns": [
+          {
+            "key": "delayed",
+            "kind": "measure",
+            "label": [
+              "Gói chậm tiến độ",
+              "Delayed packages"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          }
+        ],
+        "rows": [
+          {
+            "delayed": 1
+          }
+        ],
+        "truncated": false,
+        "financial": "N/A"
+      }
+    },
+    {
+      "id": "w3",
+      "status": "OK",
+      "applied_filters": [
+        "fiscal_year"
+      ],
+      "result": {
+        "dataset": "package",
+        "columns": [
+          {
+            "key": "overdue_milestones",
+            "kind": "measure",
+            "label": [
+              "Mốc quá hạn",
+              "Overdue milestones"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          }
+        ],
+        "rows": [
+          {
+            "overdue_milestones": 1
+          }
+        ],
+        "truncated": false,
+        "financial": "N/A"
+      }
+    },
+    {
+      "id": "w4",
+      "status": "OK",
+      "applied_filters": [
+        "fiscal_year"
+      ],
+      "result": {
+        "dataset": "package",
+        "columns": [
+          {
+            "key": "high_risks",
+            "kind": "measure",
+            "label": [
+              "Rủi ro cao đang mở",
+              "Open high risks"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          }
+        ],
+        "rows": [
+          {
+            "high_risks": 1
+          }
+        ],
+        "truncated": false,
+        "financial": "N/A"
+      }
+    },
+    {
+      "id": "w5",
+      "status": "OK",
+      "applied_filters": [
+        "fiscal_year"
+      ],
+      "result": {
+        "dataset": "package",
+        "columns": [
+          {
+            "key": "status",
+            "kind": "dimension",
+            "label": [
+              "Trạng thái",
+              "Status"
+            ],
+            "type": "string"
+          },
+          {
+            "key": "packages",
+            "kind": "measure",
+            "label": [
+              "Số gói",
+              "Packages"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          }
+        ],
+        "rows": [
+          {
+            "status": "IN_PROGRESS",
+            "packages": 1
+          }
+        ],
+        "truncated": false,
+        "financial": "N/A"
+      }
+    },
+    {
+      "id": "w6",
+      "status": "OK",
+      "applied_filters": [
+        "fiscal_year"
+      ],
+      "result": {
+        "dataset": "package",
+        "columns": [
+          {
+            "key": "schedule",
+            "kind": "dimension",
+            "label": [
+              "Tình trạng tiến độ",
+              "Schedule state"
+            ],
+            "type": "string"
+          },
+          {
+            "key": "packages",
+            "kind": "measure",
+            "label": [
+              "Số gói",
+              "Packages"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          }
+        ],
+        "rows": [
+          {
+            "schedule": "DELAYED",
+            "packages": 1
+          }
+        ],
+        "truncated": false,
+        "financial": "N/A"
+      }
+    },
+    {
+      "id": "w7",
+      "status": "OK",
+      "applied_filters": [
+        "fiscal_year"
+      ],
+      "result": {
+        "dataset": "package",
+        "columns": [
+          {
+            "key": "department",
+            "kind": "dimension",
+            "label": [
+              "Đơn vị đề xuất",
+              "Requesting unit"
+            ],
+            "type": "string"
+          },
+          {
+            "key": "active",
+            "kind": "measure",
+            "label": [
+              "Gói đang thực hiện",
+              "Open packages"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          },
+          {
+            "key": "delayed",
+            "kind": "measure",
+            "label": [
+              "Gói chậm tiến độ",
+              "Delayed packages"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          }
+        ],
+        "rows": [
+          {
+            "department": "Khối Công nghệ Thông tin",
+            "active": 1,
+            "delayed": 1
+          }
+        ],
+        "truncated": false,
+        "financial": "N/A"
+      }
+    },
+    {
+      "id": "w8",
+      "status": "OK",
+      "applied_filters": [
+        "fiscal_year"
+      ],
+      "result": {
+        "dataset": "package",
+        "columns": [
+          {
+            "key": "risk_level",
+            "kind": "dimension",
+            "label": [
+              "Mức rủi ro",
+              "Risk level"
+            ],
+            "type": "string"
+          },
+          {
+            "key": "packages",
+            "kind": "measure",
+            "label": [
+              "Số gói",
+              "Packages"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          },
+          {
+            "key": "open_risks",
+            "kind": "measure",
+            "label": [
+              "Rủi ro đang mở",
+              "Open risks"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          }
+        ],
+        "rows": [
+          {
+            "risk_level": "LOW",
+            "packages": 1,
+            "open_risks": 2
+          }
+        ],
+        "truncated": false,
+        "financial": "N/A"
+      }
+    },
+    {
+      "id": "w9",
+      "status": "OK",
+      "applied_filters": [
+        "fiscal_year"
+      ],
+      "result": {
+        "dataset": "package",
+        "columns": [
+          {
+            "key": "package_type",
+            "kind": "dimension",
+            "label": [
+              "Loại gói",
+              "Package type"
+            ],
+            "type": "string"
+          },
+          {
+            "key": "plan_budget_vnd",
+            "kind": "measure",
+            "label": [
+              "Ngân sách kế hoạch liên kết (VND)",
+              "Linked plan budget (VND)"
+            ],
+            "unit": "VND",
+            "masked": false,
+            "partial": false
+          },
+          {
+            "key": "contingency_vnd",
+            "kind": "measure",
+            "label": [
+              "Dự phòng của gói (VND)",
+              "Package contingency (VND)"
+            ],
+            "unit": "VND",
+            "masked": false,
+            "partial": false
+          }
+        ],
+        "rows": [
+          {
+            "package_type": "—",
+            "plan_budget_vnd": "500000000",
+            "contingency_vnd": "50000000"
+          }
+        ],
+        "truncated": false,
+        "financial": "FULL"
+      }
+    },
+    {
+      "id": "w10",
+      "status": "OK",
+      "applied_filters": [
+        "fiscal_year"
+      ],
+      "result": {
+        "dataset": "package",
+        "columns": [
+          {
+            "key": "pic",
+            "kind": "dimension",
+            "label": [
+              "Người phụ trách",
+              "PIC"
+            ],
+            "type": "string"
+          },
+          {
+            "key": "active",
+            "kind": "measure",
+            "label": [
+              "Gói đang thực hiện",
+              "Open packages"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          },
+          {
+            "key": "delayed",
+            "kind": "measure",
+            "label": [
+              "Gói chậm tiến độ",
+              "Delayed packages"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          },
+          {
+            "key": "avg_progress",
+            "kind": "measure",
+            "label": [
+              "Tiến độ bình quân",
+              "Average progress"
+            ],
+            "unit": "PERCENT",
+            "masked": false,
+            "partial": false
+          },
+          {
+            "key": "overdue_milestones",
+            "kind": "measure",
+            "label": [
+              "Mốc quá hạn",
+              "Overdue milestones"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          },
+          {
+            "key": "high_risks",
+            "kind": "measure",
+            "label": [
+              "Rủi ro cao đang mở",
+              "Open high risks"
+            ],
+            "unit": "COUNT",
+            "masked": false,
+            "partial": false
+          }
+        ],
+        "rows": [
+          {
+            "pic": "Trần Thị Bình",
+            "active": 1,
+            "delayed": 1,
+            "avg_progress": 40,
+            "overdue_milestones": 1,
+            "high_risks": 1
+          }
+        ],
+        "truncated": false,
+        "financial": "N/A"
+      }
+    }
+  ]
+}

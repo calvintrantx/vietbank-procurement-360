@@ -17,6 +17,8 @@ export const CHART_TYPES = ['kpi_card', 'bar', 'stacked_bar', 'line', 'area', 'p
 export interface Widget {
   id: string; title_vi: string; title_en: string; chart: (typeof CHART_TYPES)[number]; query: Query;
   layout: { x: number; y: number; w: number; h: number }; note?: string;
+  /** MN-7 (AT-MN-28): widget ẩn vẫn nằm trong bố cục nhưng không truy vấn, không hiển thị khi xem. */
+  hidden?: boolean;
 }
 
 /** Kiểm tra cấu hình widget theo whitelist (khi `p` có giá trị: người lưu phải được dùng nguồn dữ liệu đó). */
@@ -76,6 +78,7 @@ export async function dashboardData(c: DbClient, p: Principal, id: string, b: { 
   const out: Record<string, unknown>[] = [];
   for (const w of d.widgets as Widget[]) {
     if (b.widgets && !b.widgets.includes(w.id)) continue;
+    if (w.hidden) { out.push({ id: w.id, status: 'HIDDEN' }); continue; }
     const ds = DATASETS[w.query.dataset];
     if (!ds || !p.perms[ds.perm]) { out.push({ id: w.id, status: 'NO_ACCESS' }); continue; }
     // Bộ lọc chung chỉ áp dụng cho widget có chiều tương ứng; bộ lọc trùng trường trong widget được thay bằng bộ lọc chung

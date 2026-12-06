@@ -229,8 +229,10 @@ class _DashGrid extends StatelessWidget {
 // =====================================================================================================================
 
 class DashboardViewScreen extends StatefulWidget {
-  const DashboardViewScreen({super.key, required this.id});
+  const DashboardViewScreen({super.key, required this.id, this.backTo = '/analytics'});
   final String id;
+  /// Nút quay lại (Package Dashboard quay về danh sách gói).
+  final String backTo;
 
   @override
   State<DashboardViewScreen> createState() => _DashboardViewScreenState();
@@ -339,10 +341,23 @@ class _DashboardViewScreenState extends State<DashboardViewScreen> {
       list.add(w);
     } else {
       final i = list.indexWhere((e) => e['id'] == existing['id']);
-      list[i] = {...w, 'layout': {...(existing['layout'] as Map), 'w': (w['layout'] as Map)['w'], 'h': (w['layout'] as Map)['h']}};
+      list[i] = {...w, 'layout': {...(existing['layout'] as Map), 'w': (w['layout'] as Map)['w'], 'h': (w['layout'] as Map)['h']}, if (existing['hidden'] == true) 'hidden': true};
       final l = list[i]['layout'] as Map;
       if ((l['x'] as int) + (l['w'] as int) > 12) l['x'] = 12 - (l['w'] as int);
     }
+    await _saveWidgets(list, okKey: 'common.saved');
+  }
+
+  /// Sắp xếp / ẩn hiện / đổi kích thước (AT-MN-28, 29): bố cục mới được xếp lại trên lưới 12 cột theo thứ tự đã chọn.
+  Future<void> _arrange() async {
+    final ordered = _widgets..sort(compareLayout);
+    final result = await showDialog<List<Map<String, dynamic>>>(context: context, builder: (_) => LayoutEditorDialog(widgets: ordered.map(_cleanWidget).toList()));
+    if (result == null) return;
+    await _saveWidgets(packLayout(result), okKey: 'common.saved');
+  }
+
+  Future<void> _setHidden(Map<String, dynamic> w, bool hidden) async {
+    final list = (_widgets..sort(compareLayout)).map(_cleanWidget).map((e) => e['id'] == w['id'] ? withHidden(e, hidden) : e).toList();
     await _saveWidgets(list, okKey: 'common.saved');
   }
 
@@ -447,11 +462,8 @@ class _DashboardViewScreenState extends State<DashboardViewScreen> {
     final lang = context.lang;
     final d = _dash!;
     final user = context.watch<AppState>().user;
-    final widgets = _widgets..sort((a, b) {
-      final la = a['layout'] as Map, lb = b['layout'] as Map;
-      final c = (la['y'] as int).compareTo(lb['y'] as int);
-      return c != 0 ? c : (la['x'] as int).compareTo(lb['x'] as int);
-    });
+    // Khi xem: bỏ widget ẩn; khi sửa: vẫn hiện (mờ) để bật lại.
+    final widgets = (_widgets..sort(compareLayout)).where((w) => _editing || w['hidden'] != true).toList();
     return RefreshIndicator(
       onRefresh: _loadData,
       child: ListView(
@@ -459,7 +471,7 @@ class _DashboardViewScreenState extends State<DashboardViewScreen> {
         children: [
           Row(
             children: [
-              IconButton(tooltip: context.tr('common.back'), onPressed: () => context.go('/analytics'), icon: const Icon(Icons.arrow_back)),
+              IconButton(tooltip: context.tr('common.back'), onPressed: () => context.go(widget.backTo), icon: const Icon(Icons.arrow_back)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -486,6 +498,7 @@ class _DashboardViewScreenState extends State<DashboardViewScreen> {
                 ),
               PopupMenuButton<String>(
                 key: const Key('an-menu'),
+                tooltip: context.tr('an.more_actions'),
                 onSelected: (v) => switch (v) {
                   'copy' => _saveAsCopy(),
                   'share' => _toggleShare(),
@@ -535,12 +548,20 @@ class _DashboardViewScreenState extends State<DashboardViewScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: FilledButton.icon(
-                  key: const Key('an-add-widget'),
-                  onPressed: () => _addOrEditWidget(),
-                  icon: const Icon(Icons.add_chart),
-                  label: Text(context.tr('an.add_widget')),
-                ),
+                child: Wrap(spacing: 8, runSpacing: 8, children: [
+                  FilledButton.icon(
+                    key: const Key('an-add-widget'),
+                    onPressed: () => _addOrEditWidget(),
+                    icon: const Icon(Icons.add_chart),
+                    label: Text(context.tr('an.add_widget')),
+                  ),
+                  OutlinedButton.icon(
+                    key: const Key('an-layout'),
+                    onPressed: _widgets.isEmpty ? null : _arrange,
+                    icon: const Icon(Icons.view_quilt_outlined),
+                    label: Text(context.tr('an.layout')),
+                  ),
+                ]),
               ),
             ),
           if (widgets.isEmpty)
@@ -568,7 +589,10 @@ class _DashboardViewScreenState extends State<DashboardViewScreen> {
                         return SizedBox(
                           width: ww,
                           height: (l['h'] as int) * 78.0 + ((l['h'] as int) - 1) * gap,
-                          child: DashboardWidgetCard(
+                          child: w['hidden'] == true
+                              ? _HiddenWidgetCard(widgetDef: w, onShow: () => _setHidden(w, false))
+                              : DashboardWidgetCard(
+                            key: Key('an-w-${w['id']}'),
                             widgetDef: w,
                             data: _data[w['id']],
                             catalog: _catalog!,
@@ -588,6 +612,195 @@ class _DashboardViewScreenState extends State<DashboardViewScreen> {
         ],
       ),
     );
+  }
+}
+
+/// Thứ tự hiển thị: theo hàng (y) rồi cột (x).
+int compareLayout(Map a, Map b) {
+  final la = a['layout'] as Map, lb = b['layout'] as Map;
+  final c = (la['y'] as int).compareTo(lb['y'] as int);
+  return c != 0 ? c : (la['x'] as int).compareTo(lb['x'] as int);
+}
+
+Map<String, dynamic> withHidden(Map<String, dynamic> w, bool hidden) {
+  final m = {...w}..remove('hidden');
+  if (hidden) m['hidden'] = true;
+  return m;
+}
+
+/// Xếp lại toạ độ trên lưới 12 cột theo thứ tự danh sách (giữ w / h); widget không vừa hàng thì xuống hàng mới.
+List<Map<String, dynamic>> packLayout(List<Map<String, dynamic>> ordered) {
+  var x = 0, y = 0, rowH = 0;
+  return [
+    for (final w in ordered)
+      () {
+        final l = w['layout'] as Map;
+        final ww = (l['w'] as int).clamp(1, 12), hh = (l['h'] as int).clamp(1, 12);
+        if (x + ww > 12) {
+          x = 0;
+          y += rowH;
+          rowH = 0;
+        }
+        final out = {...w, 'layout': {'x': x, 'y': math.min(y, 500), 'w': ww, 'h': hh}};
+        x += ww;
+        rowH = math.max(rowH, hh);
+        return out;
+      }(),
+  ];
+}
+
+class _HiddenWidgetCard extends StatelessWidget {
+  const _HiddenWidgetCard({required this.widgetDef, required this.onShow});
+  final Map<String, dynamic> widgetDef;
+  final VoidCallback onShow;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = widgetDef['id'];
+    return Opacity(
+      opacity: 0.6,
+      child: Card(
+        key: Key('an-hidden-$id'),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(pickLabel([widgetDef['title_vi'], widgetDef['title_en']], context.lang), style: const TextStyle(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 4),
+            Row(children: [
+              const Icon(Icons.visibility_off_outlined, size: 16),
+              const SizedBox(width: 4),
+              Expanded(child: Text(context.tr('an.hidden'))),
+              TextButton(key: Key('an-show-$id'), onPressed: onShow, child: Text(context.tr('an.show_widget'))),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Hộp thoại sắp xếp: kéo-thả (ReorderableListView), lên / xuống, ẩn / hiện, độ rộng / chiều cao.
+class LayoutEditorDialog extends StatefulWidget {
+  const LayoutEditorDialog({super.key, required this.widgets});
+  final List<Map<String, dynamic>> widgets;
+
+  @override
+  State<LayoutEditorDialog> createState() => _LayoutEditorDialogState();
+}
+
+class _LayoutEditorDialogState extends State<LayoutEditorDialog> {
+  late final List<Map<String, dynamic>> _items = [for (final w in widget.widgets) {...w, 'layout': {...(w['layout'] as Map)}}];
+  static const _widths = [3, 4, 6, 8, 12];
+
+  void _move(int from, int to) => setState(() {
+    final it = _items.removeAt(from);
+    _items.insert(to, it);
+  });
+
+  void _set(int i, String key, int v) => setState(() {
+    final l = {...(_items[i]['layout'] as Map), key: v};
+    _items[i] = {..._items[i], 'layout': l};
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = context.lang;
+    return AlertDialog(
+      title: Text(context.tr('an.layout')),
+      content: SizedBox(
+        width: 640,
+        height: 480,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(context.tr('an.layout_hint'), style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 8),
+          Expanded(
+            child: ReorderableListView.builder(
+              buildDefaultDragHandles: false,
+              itemCount: _items.length,
+              onReorderItem: (from, to) => _move(from, to),
+              itemBuilder: (context, i) {
+                final w = _items[i];
+                final id = w['id'] as String;
+                final l = w['layout'] as Map;
+                final shown = w['hidden'] != true;
+                return Material(
+                  key: ValueKey(id),
+                  child: ListTile(
+                    key: Key('lay-row-$id'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: ReorderableDragStartListener(index: i, child: Icon(Icons.drag_indicator, key: Key('lay-drag-$id'))),
+                    title: Text(pickLabel([w['title_vi'], w['title_en']], lang), maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: shown ? null : Theme.of(context).colorScheme.outline)),
+                    subtitle: Text(shown ? context.tr('an.show') : context.tr('an.hidden')),
+                    trailing: Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      DropdownButton<int>(
+                        key: Key('lay-w-$id'),
+                        value: _widths.contains(l['w']) ? l['w'] as int : null,
+                        hint: Text('${l['w']}/12'),
+                        items: [for (final n in _widths) DropdownMenuItem(value: n, child: Text(context.tr('an.width_n', {'n': n})))],
+                        onChanged: (v) => v == null ? null : _set(i, 'w', v),
+                      ),
+                      DropdownButton<int>(
+                        key: Key('lay-h-$id'),
+                        value: l['h'] as int,
+                        items: [for (var n = 1; n <= 8; n++) DropdownMenuItem(value: n, child: Text('h$n'))],
+                        onChanged: (v) => v == null ? null : _set(i, 'h', v),
+                      ),
+                      IconButton(key: Key('lay-up-$id'), tooltip: context.tr('an.move_up'), icon: const Icon(Icons.arrow_upward, size: 18), onPressed: i == 0 ? null : () => _move(i, i - 1)),
+                      IconButton(key: Key('lay-down-$id'), tooltip: context.tr('an.move_down'), icon: const Icon(Icons.arrow_downward, size: 18),
+                          onPressed: i == _items.length - 1 ? null : () => _move(i, i + 1)),
+                      Switch(key: Key('lay-show-$id'), value: shown, onChanged: (v) => setState(() => _items[i] = withHidden(_items[i], !v))),
+                    ]),
+                  ),
+                );
+              },
+            ),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.tr('common.cancel'))),
+        FilledButton(key: const Key('lay-save'), onPressed: () => Navigator.pop(context, _items), child: Text(context.tr('common.save'))),
+      ],
+    );
+  }
+}
+
+/// Package Dashboard (Menu 06, MN-7): mở mẫu PACKAGE_DASHBOARD của Reporting Engine; người dùng lưu bản sao để tuỳ chỉnh.
+class PackageDashboardScreen extends StatefulWidget {
+  const PackageDashboardScreen({super.key});
+  @override
+  State<PackageDashboardScreen> createState() => _PackageDashboardScreenState();
+}
+
+class _PackageDashboardScreenState extends State<PackageDashboardScreen> {
+  String? _id;
+  Object? _error;
+  bool _missing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final r = await context.read<AppState>().api.get('/analytics/dashboards') as Map;
+      final d = (r['items'] as List).cast<Map>().where((x) => x['code'] == 'PACKAGE_DASHBOARD').firstOrNull;
+      if (mounted) setState(() => d == null ? _missing = true : _id = d['id'] as String);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_missing) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(context.tr('pkgdash.missing'), key: const Key('pkgdash-missing'))));
+    if (_id == null) return LoadingOrError(error: _error, onRetry: _load);
+    return DashboardViewScreen(key: ValueKey(_id), id: _id!, backTo: '/procurement-packages');
   }
 }
 
@@ -864,6 +1077,7 @@ class _DrillDialogState extends State<DrillDialog> {
     'pr' => '/prs/${it['id']}',
     'task' => '/tasks?open=${it['id']}',
     'kpi_evaluation' => '/kpi/evaluations/${it['id']}',
+    'package' => '/procurement-packages/${it['id']}',
     _ => null,
   };
 

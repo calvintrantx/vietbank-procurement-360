@@ -27,7 +27,7 @@ const QuerySchema = Type.Object({
 }, { additionalProperties: false });
 const WidgetSchema = Type.Object({
   id: Type.String({ pattern: '^[A-Za-z0-9_-]{1,40}$' }), title_vi: Type.String({ minLength: 1, maxLength: 200 }), title_en: Type.String({ minLength: 1, maxLength: 200 }),
-  chart: lit(CHART_TYPES), query: QuerySchema, note: Type.Optional(Type.String({ maxLength: 1000 })),
+  chart: lit(CHART_TYPES), query: QuerySchema, note: Type.Optional(Type.String({ maxLength: 1000 })), hidden: Type.Optional(Type.Boolean()),
   layout: Type.Object({ x: Type.Integer({ minimum: 0, maximum: 11 }), y: Type.Integer({ minimum: 0, maximum: 500 }), w: Type.Integer({ minimum: 1, maximum: 12 }), h: Type.Integer({ minimum: 1, maximum: 12 }) }),
 });
 
