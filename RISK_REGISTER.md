@@ -34,7 +34,7 @@
 | RSK-009 | Risk | Medium | Giá trị pháp lý stamp thay chữ ký số chưa được Pháp chế xác nhận | Closed | Calvin / Pháp chế | Pháp chế xác nhận bằng văn bản | No |
 | RSK-010 | Risk | Medium | ClamAV chưa thử; quét mã độc tích hợp chỉ cơ bản | Open | Core | Bật CLAMAV_HOST và test trước Go-live | Yes |
 | RSK-011 | Risk | Low | Không chạy lại được Flutter test trong môi trường rà soát | Open | PMO | Dùng CI làm bằng chứng; chạy lại khi có Flutter SDK | No |
-| RSK-012 | Risk | Medium | Bản build Windows mới nhất chưa cài thử | Open | Build Windows | Cài thử bản mới, nâng cấp CSDL, đăng nhập; Calvin cài thử bộ cài LAN trên máy khác | No |
+| RSK-012 | Risk | Medium | Bản build Windows mới nhất chưa cài thử | Open | Build Windows | Cài thử bản mới, nâng cấp CSDL, đăng nhập; Calvin cài thử bộ cài LAN trên máy khác. 06/12: bộ cài LAN (PR #25) đã cài thử trên máy sạch Linux và truy cập từ máy khác qua IP LAN (lan-smoke 15/15); script Windows .ps1 vẫn chưa chạy trên Windows | No |
 | RSK-013 | Risk | Medium | Android APK chưa thử trên điện thoại | Open | Build Windows | Cài APK trên thiết bị thật trỏ tới API truy cập được | No |
 | RSK-014 | Risk | Low | Coverage nhánh (branches) 70%, module master 69,9% lines | Open | Core | Bổ sung test master, users, contracts | No |
 | ISS-001 | Issue | Medium | PR #1–#5 đã merge vào main (28/11) | Closed | Calvin | Đã merge theo thứ tự PR #1…#5 (Q-13); hồi quy toàn hệ thống theo T-QA-002 | No |
