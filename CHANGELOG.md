@@ -2,6 +2,10 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## Regression trên main sau khi gộp Menu (06/12/2026)
+
+- Chạy lại toàn bộ trên `main` (e5ef61f), DB E2E mới: backend 447/447, Flutter 133/133, E2E 14 script 399/399 sau khi sửa 3 script (smoke dùng `API_URL`; admin-studio cuộn tìm phiên bản hiệu lực; acceptance-mn8 `rowButton` cuộn hàng vào khung nhìn). Không có lỗi sản phẩm. Báo cáo `docs/test-reports/main-regression-2026-12-06.md`.
+
 ## PMO 05/12/2026: chốt thêm D-31…D-35 theo ủy quyền của Calvin
 
 - D-31 bắt buộc lý do khi không chọn Vendor khuyến nghị; D-32 công thức Cost Avoidance mặc định (cấu hình được, chờ Khối Tài chính); D-33 Menu tiếp tục MN-4b…MN-8 kèm E2E trình duyệt; D-34 hoãn HTTPS qua Cloudflare, ưu tiên on-prem/LAN (ATTT duyệt); D-35 AI provider tạm thời: LLM mã nguồn mở on-prem (mặc định) + Microsoft Copilot qua Teams, chờ GPU/license M365.

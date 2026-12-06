@@ -9,6 +9,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright'); // dùng bản Playwright cài sẵn (NODE_PATH) hoặc npm i -D playwright
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8088';
+// Stack Docker phục vụ API cùng origin (/api/v1); stack dev tách cổng thì đặt API_URL.
+const API = process.env.API_URL ?? `${BASE}/api/v1`;
 const PASSWORD = process.env.DEMO_PASSWORD ?? 'Demo@Vbp360!2026';
 const OUT = process.env.SHOT_DIR ?? 'docs/screenshots';
 const results = [];
@@ -153,7 +155,7 @@ if (PSQL) {
     check('Must-change-password account is forced to Change password', await waitHas(cp, 'Bạn cần đổi mật khẩu trước khi sử dụng hệ thống'));
     await cp.waitForTimeout(500);
     await cp.screenshot({ path: `${OUT}/09-change-password.png` });
-    const blocked = await cp.evaluate(async () => (await fetch('/api/v1/prs')).status);
+    const blocked = await cp.evaluate(async (api) => (await fetch(`${api}/prs`)).status, API);
     check('API without token is rejected (401)', blocked === 401);
     await c.close();
   } finally {

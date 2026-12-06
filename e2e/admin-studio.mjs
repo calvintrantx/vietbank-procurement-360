@@ -107,7 +107,14 @@ async function openVersion(page, versionNo) {
   check('Status becomes Đã phát hành', await has(s.page, 'Đã phát hành'));
   await s.page.screenshot({ path: `${OUT}/studio-03-published.png` });
   await s.page.goto(`${BASE}/#/studio`); await s.page.waitForTimeout(1200);
-  check('List shows active v1', await has(s.page, 'Đang hiệu lực: v1'));
+  // Danh sách dựng lười: nếu quy tắc nằm dưới khung nhìn thì cuộn tìm; chụp ảnh khi không thấy để chẩn đoán.
+  let active = await has(s.page, 'Đang hiệu lực: v1', 8000);
+  for (let i = 0; !active && i < 8; i++) {
+    await s.page.mouse.move(860, 600); await s.page.mouse.wheel(0, 500); await s.page.waitForTimeout(400);
+    active = await has(s.page, 'Đang hiệu lực: v1', 1500);
+  }
+  if (!active) await s.page.screenshot({ path: `${OUT}/studio-03b-list-missing-active.png` });
+  check('List shows active v1', active);
   await s.page.getByRole('tab', { name: 'Thử công thức' }).click(); await s.page.waitForTimeout(1000);
   await click(s.page, 'Tính thử');
   check('Formula evaluates ROUND(3*125000*1.1) = 412500', await has(s.page, '412500'));
