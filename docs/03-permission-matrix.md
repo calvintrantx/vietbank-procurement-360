@@ -60,6 +60,8 @@
 | `plan.update` | Sửa hạng mục kế hoạch, đề xuất điều chỉnh | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | OWN | — | DEPT | — | — | — |
 | `plan.approve` | Duyệt kế hoạch và điều chỉnh kế hoạch | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `budget.manage` | Lập, sửa và đề xuất điều chỉnh ngân sách gốc (Budget Master); duyệt dùng plan.approve | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `package.read` | Xem gói mua sắm (Menu 06) theo phạm vi; số liệu tài chính của gói theo pr.view_financial | ALL | ALL | ALL | ALL | OWN | ALL | ALL | ALL | — | — | — | — | ALL | ALL | DEPT | — | DEPT | — | — | — |
+| `package.manage` | Tạo, sửa gói mua sắm và liên kết kế hoạch / PR (phạm vi own: gói mình là PIC / quản lý / người tạo) | ALL | ALL | ALL | OWN | OWN | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `plan.unit_confirm` | Trưởng đơn vị xác nhận / trả lại kế hoạch của đơn vị trước khi gửi Phòng Mua sắm | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | DEPT | — | — | — |
 | `catalogue.manage` | Quản lý danh mục hàng hoá chuẩn và hạng mục mua sắm theo năm | ALL | ALL | ALL | — | — | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `catalogue.approve` | Duyệt hạng mục mua sắm theo năm | ALL | ALL | ALL | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -109,23 +111,23 @@
 
 | Mã | Tên (VI) | Tên (EN) | Trách nhiệm | Số quyền |
 |---|---|---|---|:-:|
-| SUPER_ADMIN | Siêu quản trị | Super Administrator | Toàn quyền trừ xem hồ sơ mật: hồ sơ mật chỉ truy cập kiểu break-glass (nhập lý do, có thời hạn, ghi audit, báo Auditor). Bắt buộc MFA (D-22). Mọi thao tác đều được ghi audit; nên giao cho rất ít người | 72 |
-| DIRECTOR | Giám đốc Mua sắm | Procurement Director | Quản trị tổng thể, báo cáo, phê duyệt | 73 |
-| MANAGER | Trưởng phòng Mua sắm | Procurement Manager | Quản lý nhân sự, giao việc, KPI/SLA | 59 |
-| TEAM_LEAD | Trưởng nhóm | Team Lead | Điều phối, kiểm tra tiến độ, review TTMS | 36 |
-| PURCHASER | Chuyên viên mua sắm | Purchaser | Nhập liệu, cập nhật PR, task, deadline, ngày hoàn thành, lập TTMS | 31 |
-| PROC_ADMIN | Quản trị nghiệp vụ Mua sắm | Procurement Administrator | Hành chính nghiệp vụ: tổng hợp hồ sơ, báo cáo, theo dõi trình ký, hỗ trợ thanh toán, Task được giao | 29 |
-| REPORT_ADMIN | Quản trị báo cáo | Reporting Administrator | Tổng hợp, kiểm tra và phát hành báo cáo | 19 |
-| PAYMENT_ADMIN | Quản trị thanh toán | Payment Administrator | Hồ sơ thanh toán, theo dõi tiến độ, cập nhật thanh toán | 18 |
+| SUPER_ADMIN | Siêu quản trị | Super Administrator | Toàn quyền trừ xem hồ sơ mật: hồ sơ mật chỉ truy cập kiểu break-glass (nhập lý do, có thời hạn, ghi audit, báo Auditor). Bắt buộc MFA (D-22). Mọi thao tác đều được ghi audit; nên giao cho rất ít người | 74 |
+| DIRECTOR | Giám đốc Mua sắm | Procurement Director | Quản trị tổng thể, báo cáo, phê duyệt | 75 |
+| MANAGER | Trưởng phòng Mua sắm | Procurement Manager | Quản lý nhân sự, giao việc, KPI/SLA | 61 |
+| TEAM_LEAD | Trưởng nhóm | Team Lead | Điều phối, kiểm tra tiến độ, review TTMS | 38 |
+| PURCHASER | Chuyên viên mua sắm | Purchaser | Nhập liệu, cập nhật PR, task, deadline, ngày hoàn thành, lập TTMS | 33 |
+| PROC_ADMIN | Quản trị nghiệp vụ Mua sắm | Procurement Administrator | Hành chính nghiệp vụ: tổng hợp hồ sơ, báo cáo, theo dõi trình ký, hỗ trợ thanh toán, Task được giao | 31 |
+| REPORT_ADMIN | Quản trị báo cáo | Reporting Administrator | Tổng hợp, kiểm tra và phát hành báo cáo | 20 |
+| PAYMENT_ADMIN | Quản trị thanh toán | Payment Administrator | Hồ sơ thanh toán, theo dõi tiến độ, cập nhật thanh toán | 19 |
 | ADMIN | Quản trị hệ thống | System Administrator | Tài khoản, kỹ thuật, cấu hình. Không đọc hồ sơ mật, không phê duyệt, không xem tài chính | 13 |
 | COMMITTEE | Thành viên HĐQLMS | Procurement Committee Member | Phê duyệt TTMS cấp Hội đồng Quản lý Mua sắm | 14 |
 | COMMITTEE_VICE_CHAIR | Phó Chủ tịch HĐQLMS | Procurement Committee Vice Chairman | Phê duyệt TTMS cấp HĐQLMS | 14 |
 | COMMITTEE_CHAIR | Chủ tịch HĐQLMS | Procurement Committee Chairman | Phê duyệt cuối cùng TTMS cấp HĐQLMS | 14 |
-| FINANCE | Tài chính / Kế toán | Finance / Accounting | Xem ngân sách, giá trị, xác nhận thanh toán | 14 |
-| AUDITOR | Kiểm toán | Auditor | Chỉ đọc, kiểm tra audit trail | 21 |
-| REQUESTOR | Đơn vị yêu cầu | Requestor | Tạo & theo dõi PR, đề xuất kế hoạch của đơn vị mình | 12 |
+| FINANCE | Tài chính / Kế toán | Finance / Accounting | Xem ngân sách, giá trị, xác nhận thanh toán | 15 |
+| AUDITOR | Kiểm toán | Auditor | Chỉ đọc, kiểm tra audit trail | 22 |
+| REQUESTOR | Đơn vị yêu cầu | Requestor | Tạo & theo dõi PR, đề xuất kế hoạch của đơn vị mình | 13 |
 | GUEST | Khách | Guest | Chỉ xem dữ liệu được cấp quyền | 4 |
-| UNIT_HEAD | Trưởng đơn vị yêu cầu | Requesting Unit Head | Xem và xác nhận / trả lại kế hoạch mua sắm của đơn vị mình trước khi gửi Phòng Mua sắm; theo dõi PR của đơn vị | 12 |
+| UNIT_HEAD | Trưởng đơn vị yêu cầu | Requesting Unit Head | Xem và xác nhận / trả lại kế hoạch mua sắm của đơn vị mình trước khi gửi Phòng Mua sắm; theo dõi PR của đơn vị | 13 |
 | LEGAL | Pháp chế | Legal | Xem hồ sơ phục vụ rà soát pháp lý (không xem tài chính) | 6 |
 | BUSINESS_ADMIN | Quản trị cấu hình nghiệp vụ | Business Configuration Administrator | Soạn cấu hình Low-code (trường động, quy trình, tự động hoá) trong Administration Studio. Không đọc hồ sơ, không phê duyệt cấu hình của mình | 4 |
 | CONTRACT_OWNER | Chủ sở hữu hợp đồng | Contract Owner | Theo dõi hợp đồng được giao | 8 |

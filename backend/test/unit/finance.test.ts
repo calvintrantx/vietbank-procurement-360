@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocate, computeChain, rootOf } from '../../src/modules/finance/engine.js';
+import { allocate, computeChain, rootOf, figuresForPrSet, topmostOf } from '../../src/modules/finance/engine.js';
 import { fromCents, toCents } from '../../src/core/money.js';
 import { buildCommitteeSteps, nextAfterApproval, selectInternalSteps, type RuleRow } from '../../src/modules/ttms/approval.js';
 import { milestoneFigures } from '../../src/modules/contracts/service.js';
@@ -144,5 +144,26 @@ describe('export & upload hardening', () => {
     expect(detectMime('a.pdf', Buffer.from('MZ\x90\x00'))).toBeNull();
     expect(detectMime('evil.exe', Buffer.from('%PDF-1.7'))).toBeNull();
     expect(detectMime('x.png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]))).toBe('image/png');
+  });
+});
+
+describe('Package aggregation over a PR set (MN-5a)', () => {
+  // R gốc › C1 con › G cháu; C2 con khác; X PR gốc khác.
+  const prParent = new Map<string, string | null>([['R', null], ['C1', 'R'], ['G', 'C1'], ['C2', 'R'], ['X', null]]);
+  const f = (n: number) => ({ inApproval: 0n, committed: BigInt(n), ordered: 0n, paid: 0n });
+  const own = new Map([['R', f(100)], ['C1', f(40)], ['G', f(10)], ['C2', f(30)], ['X', f(7)]]);
+
+  it('keeps only the topmost PRs of the set', () => {
+    expect([...topmostOf(prParent, ['G', 'R', 'C1'])]).toEqual(['R']);
+    expect([...topmostOf(prParent, ['G', 'C2'])].sort()).toEqual(['C2', 'G']);
+  });
+
+  it('counts each PR once, with its whole subtree, whatever children are linked too', () => {
+    expect(figuresForPrSet(prParent, own, ['R', 'C1', 'G']).total.committed).toBe(180n);
+    expect(figuresForPrSet(prParent, own, ['C1']).total.committed).toBe(50n);
+    const r = figuresForPrSet(prParent, own, ['C1', 'X']);
+    expect(r.total.committed).toBe(57n);
+    expect(r.byPr.get('C1')!.committed).toBe(50n);
+    expect(figuresForPrSet(prParent, own, []).total.committed).toBe(0n);
   });
 });

@@ -3,6 +3,11 @@ import { computeChain, type ChainInput, type ChainResult } from './engine.js';
 
 /** Đọc dữ liệu thô từ DB rồi tính chuỗi số liệu (dữ liệu thật, không hard-code). */
 export async function loadChain(c: DbClient): Promise<ChainResult> {
+  return computeChain(await loadChainInput(c));
+}
+
+/** Dữ liệu thô của chuỗi số liệu (dùng khi cần cả quan hệ PR cha / con, ví dụ tổng hợp gói mua sắm). */
+export async function loadChainInput(c: DbClient): Promise<ChainInput> {
   const [prs, links, lines, ttms, cls, pays] = await Promise.all([
     c.query(`SELECT id, parent_id FROM purchase_requests WHERE deleted_at IS NULL`),
     c.query(`SELECT l.pr_id, l.plan_item_id, l.allocated_amount_vnd
@@ -27,5 +32,5 @@ export async function loadChain(c: DbClient): Promise<ChainResult> {
     contractLines: cls.rows.map((r) => ({ id: r.id, contractId: r.contract_id, ttmsLineId: r.ttms_line_id, totalVnd: BigInt(r.total_vnd) })),
     payments: pays.rows.map((r) => ({ contractId: r.contract_id, amountVnd: BigInt(r.amount_vnd), type: r.payment_type })),
   };
-  return computeChain(input);
+  return input;
 }
