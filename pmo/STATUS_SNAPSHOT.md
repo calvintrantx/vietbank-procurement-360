@@ -6,18 +6,18 @@
 | Chỉ số | Giá trị |
 |---|---|
 | Yêu cầu (tổng / hiện hành) | 251 / 250 |
-| Implemented (Dev) | 100 (40.0%) |
-| Partially Implemented | 98 |
+| Implemented (Dev) | 102 (40.8%) |
+| Partially Implemented | 97 |
 | Integrated | 103 (41.2%) |
-| Có test chạy đạt (Testing + Verified) | 160 (64.0%) |
+| Có test chạy đạt (Testing + Verified) | 164 (65.6%) |
 | Verified | 16 (6.4%) |
 | Completed (DoD) | 0 |
 | Blocked | 43 |
-| Not Started | 21 |
+| Not Started | 20 |
 | Defect mở (High+) | 6 (1) |
-| Test case Passed / Not Run / Blocked | 154 / 191 / 43 |
+| Test case Passed / Not Run / Blocked | 158 / 191 / 43 |
 | Release checklist Must đạt | 2/26 |
-| Effort còn lại (ngày công) | 791–1629 |
+| Effort còn lại (ngày công) | 785–1619 |
 
 ## Module Status Summary
 
@@ -34,9 +34,9 @@
 | M09 | Vendor Management | 8 | 2 | 5 | 3 | 3 | 0 | 8 | 0 | 0% |
 | M10 | RFQ, Quotation & Negotiation | 13 | 4 | 8 | 3 | 12 | 0 | 13 | 1 | 0% |
 | M11 | TTMS/PO & Approval | 17 | 10 | 7 | 4 | 13 | 0 | 17 | 2 | 0% |
-| M12 | Contract & Appendix | 7 | 1 | 4 | 2 | 3 | 0 | 7 | 0 | 0% |
+| M12 | Contract & Appendix | 7 | 1 | 4 | 2 | 4 | 0 | 7 | 0 | 0% |
 | M13 | Delivery & Acceptance | 1 | 1 | 0 | 0 | 1 | 0 | 1 | 0 | 0% |
-| M14 | Payment, Budget Control & Finance | 9 | 3 | 4 | 3 | 5 | 0 | 9 | 1 | 0% |
+| M14 | Payment, Budget Control & Finance | 9 | 5 | 3 | 3 | 8 | 0 | 9 | 1 | 0% |
 | M15 | Document Management & Security | 9 | 4 | 5 | 5 | 6 | 1 | 8 | 0 | 11% |
 | M16 | Task Management | 4 | 1 | 2 | 1 | 2 | 1 | 3 | 0 | 25% |
 | M17 | KPI & Performance | 6 | 3 | 3 | 3 | 6 | 0 | 6 | 1 | 0% |

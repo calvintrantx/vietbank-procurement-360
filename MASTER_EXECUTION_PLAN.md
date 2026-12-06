@@ -6,7 +6,7 @@ Designed by Calvin Tran.
 
 ## Tóm tắt
 
-- Effort còn lại: **791–1629 ngày công** (243 task). Tuần tương đối tính với giả định 2 FTE/phase; không phải deadline.
+- Effort còn lại: **785–1619 ngày công** (243 task). Tuần tương đối tính với giả định 2 FTE/phase; không phải deadline.
 - Critical Path: Register duyệt → DEF-002 + PR Closed → E2E luồng ghi → hồi quy sau merge PR #1–#5 → backup/pentest/tải → máy chủ UAT HTTPS → bộ cài ký số → UAT → bàn giao.
 
 ## Phase
@@ -14,15 +14,15 @@ Designed by Calvin Tran.
 | Phase | Tên | Tasks | Effort (ngày công) | Phụ thuộc | Tuần min | Tuần max | Điều kiện ra |
 |---|---|---|---|---|---|---|---|
 | Phase 1 | Requirements Reconciliation & Architecture Review | 8 | 13–27 | — | 1–2 | 1–3 | Register được Calvin xác nhận; ADR modular monolith → microservices theo giai đoạn |
-| Phase 2 | Core System Completion & Defect Remediation | 86 | 213–431 | — | 1–22 | 1–44 | Luồng PR → TTMS → HĐ → Nghiệm thu → Thanh toán → Closed chạy E2E trên trình duyệt |
+| Phase 2 | Core System Completion & Defect Remediation | 86 | 211–428 | — | 1–22 | 1–43 | Luồng PR → TTMS → HĐ → Nghiệm thu → Thanh toán → Closed chạy E2E trên trình duyệt |
 | Phase 3 | Low-code/No-code & Configuration Platform | 27 | 171–315 | P1 | 3–20 | 4–35 | Cấu hình có Draft→Approve→Publish→Rollback; test đạt |
-| Phase 4 | Automation, SLA, KPI & Reporting | 41 | 108–229 | P2 | 23–33 | 45–67 | Báo cáo đối chiếu số liệu; job có retry/idempotency |
+| Phase 4 | Automation, SLA, KPI & Reporting | 41 | 104–222 | P2 | 23–33 | 44–66 | Báo cáo đối chiếu số liệu; job có retry/idempotency |
 | Phase 5 | Enterprise Architecture & Integration | 18 | 92–200 | P1 | 3–12 | 4–23 | SMTP/SSO hoạt động ở môi trường thử; 1 service tách thí điểm |
-| Phase 6 | AI Copilot & Business-specific AI | 20 | 66–159 | P2 | 23–29 | 45–60 | LLM thật được duyệt; bộ câu hỏi đánh giá đạt ngưỡng |
-| Phase 7 | Full System Integration | 8 | 18–37 | P3, P4, P5, P6 | 34–35 | 68–71 | Hồi quy toàn bộ đạt trên main |
-| Phase 8 | Security, Performance & Quality Assurance | 13 | 35–76 | P7 | 36–39 | 72–79 | Không còn Critical/High; NFR đạt ngưỡng duyệt |
-| Phase 9 | Cross-platform Build & Testing | 9 | 23–49 | P7 | 36–38 | 72–76 | 4 nền tảng cài & chạy luồng chính |
-| Phase 10 | Installation, UAT & Final Delivery | 13 | 52–106 | P8, P9 | 40–45 | 80–90 | Biên bản UAT; Release checklist đạt; Production Ready |
+| Phase 6 | AI Copilot & Business-specific AI | 20 | 66–159 | P2 | 23–29 | 44–59 | LLM thật được duyệt; bộ câu hỏi đánh giá đạt ngưỡng |
+| Phase 7 | Full System Integration | 8 | 18–37 | P3, P4, P5, P6 | 34–35 | 67–70 | Hồi quy toàn bộ đạt trên main |
+| Phase 8 | Security, Performance & Quality Assurance | 13 | 35–76 | P7 | 36–39 | 71–78 | Không còn Critical/High; NFR đạt ngưỡng duyệt |
+| Phase 9 | Cross-platform Build & Testing | 9 | 23–49 | P7 | 36–38 | 71–75 | 4 nền tảng cài & chạy luồng chính |
+| Phase 10 | Installation, UAT & Final Delivery | 13 | 52–106 | P8, P9 | 40–45 | 79–89 | Biên bản UAT; Release checklist đạt; Production Ready |
 
 ## Critical Path
 
