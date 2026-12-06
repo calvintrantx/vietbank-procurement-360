@@ -65,3 +65,14 @@ Vẫn **không có provider LLM thật**. Các test có "LLM" dùng máy chủ H
 | Backend typecheck | `npm run typecheck` | Sạch |
 | Backend unit + API | `npm test` | 325/325 passed, 32 file (gồm migration 015, 040, 050–052 của main cùng 031–033) |
 | Flutter | `flutter analyze && flutter test` | Không lỗi; 49/49 passed |
+
+## LLM nội bộ (01/12/2026, nhánh `feature/ai-onprem-llm`)
+
+| Bộ test | Lệnh | Kết quả |
+|---|---|---|
+| Backend typecheck | `npm run typecheck` | Sạch |
+| Backend unit + API | `npm test` | 326/326 passed, 32 file (thêm 1 test: bỏ khối `<think>`, endpoint `/v1`, tham số tool dạng object) |
+| Compose LLM | `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.llm.yml config` (cả `--profile vllm`) | Hợp lệ (chỉ kiểm cú pháp) |
+| Flutter | Không chạy lại: không đổi file frontend | Không áp dụng |
+
+**Chưa chạy:** Ollama / vLLM thật với model thật. Môi trường phát triển không có Docker daemon và GPU, và bị chặn tải model (ollama.com, Hugging Face). Cần chạy thử trên máy chủ Vietbank theo `docs/15-onprem-llm.md`.
