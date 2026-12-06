@@ -2,6 +2,18 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## PMO 05/12/2026: chốt thêm D-31…D-35 theo ủy quyền của Calvin
+
+- D-31 bắt buộc lý do khi không chọn Vendor khuyến nghị; D-32 công thức Cost Avoidance mặc định (cấu hình được, chờ Khối Tài chính); D-33 Menu tiếp tục MN-4b…MN-8 kèm E2E trình duyệt; D-34 hoãn HTTPS qua Cloudflare, ưu tiên on-prem/LAN (ATTT duyệt); D-35 AI provider tạm thời: LLM mã nguồn mở on-prem (mặc định) + Microsoft Copilot qua Teams, chờ GPU/license M365.
+- Còn chờ Calvin/Vietbank làm: cài thử bộ cài LAN trên máy khác (RSK-012), hạ tầng AI (GPU, license M365, BLK-008). Keystore Android (BLK-003) do thread riêng xử lý.
+- Việc mã phát sinh: D-31, D-32 giao thread Menu (MN-4b / Financial & Savings).
+
+## PMO 01/12/2026: chốt câu hỏi mở theo ủy quyền của Calvin
+
+- DECISION_LOG D-22…D-30 cho Q-02, Q-04, Q-05, Q-06, Q-07, Q-08, Q-09, Q-15; D-29 tạm dùng giả lập cho UAT (Q-01, Q-11).
+- Không còn câu hỏi chờ quyết định; phần còn lại là dữ liệu/hành động của Vietbank (BLK-001…009 vẫn mở).
+- Việc mã phát sinh: D-22 (MFA bắt buộc cho SUPER_ADMIN, break-glass có lý do, cảnh báo Auditor) giao thread Core.
+
 ## [Chưa phát hành] - v0.2 (đang làm)
 
 ### Nâng cấp TTNS/PR, Phase MN-3 (01/12, nhánh `feature/menu-mn3-pr`)
@@ -14,6 +26,12 @@
 - Giao diện: form PR có khối "Hồ sơ TTNS / PR" (chọn TTNS, Số PR, đơn vị thụ hưởng, Technical Owner, đầu mối, tiêu chí tách ở PR con), trường kế thừa bị khoá kèm giải thích; chi tiết PR hiện hồ sơ, dòng hàng (OEM / hãng / model / SKU / bảo hành) và PR con; danh sách PR hiện chip bộ lọc submenu.
 - Test: 2 unit + 7 API mới (backend **369/369**), 3 widget test mới (Flutter **76/76**). Chưa chạy E2E trình duyệt. Báo cáo: `docs/test-reports/menu-mn3.md`.
 
+### LLM nội bộ và thiết kế kết nối Microsoft 365 Copilot (01/12, nhánh `feature/ai-onprem-llm`)
+- `deploy/docker-compose.llm.yml`: dịch vụ tuỳ chọn `llm` (Ollama) và `llm-vllm` (profile `vllm`) trong mạng `backend` internal, không mở cổng, chặn tải / thống kê ra ngoài. Hướng dẫn cài và chọn model: `docs/15-onprem-llm.md`.
+- Adapter `openai_compatible`: bỏ khối suy nghĩ `<think>…</think>` (Qwen3, DeepSeek-R1...) khỏi câu trả lời, kể cả khối bị cắt dở; test hợp đồng mới.
+- Thiết kế (chưa code) kênh Microsoft 365 Copilot: Declarative Agent + API plugin chỉ đọc, SSO Entra ID, lọc mức dữ liệu theo kênh: `docs/16-m365-copilot-integration.md`.
+- Chưa chạy với Ollama / vLLM và model thật (không có GPU, môi trường chặn tải model).
+- 05/12: ghi quyết định D-35 (Calvin): AI tạm dùng LLM mã nguồn mở nội bộ (mặc định) + Microsoft Copilot. Cập nhật DECISION_LOG, Q-08, BLK-008, docs/10, 15, 16; thêm bảng đã chạy / chưa chạy với model thật trong docs/15.
 ### Excel Template & Import kế hoạch năm, Phase MN-2b (01/12, nhánh `feature/menu-mn2-budget`)
 - Bộ đọc / ghi **XLSX nội bộ** (`backend/src/core/xlsx.ts`, chỉ dùng `node:zlib`), không thêm thư viện ngoài. Đọc giữ nguyên chuỗi số trong XML (không qua float); giới hạn số mục zip, dung lượng giải nén (chống zip bomb) và số ô; từ chối file có macro. Kiểm tra chéo: file mẫu mở được bằng openpyxl và LibreOffice (công thức Tổng hợp tính được); file điền bằng openpyxl (shared strings, ô ngày) nhập đúng.
 - **File mẫu** `Vietbank_Annual_Procurement_Planning_Template.xlsx` 8 sheet (Instructions, Organization, Procurement Packages, Package Line Items, Payment Plan, Budget Allocation, Reference Data, Summary): cột bắt buộc tô vàng, dropdown theo danh mục hiện hành (đơn vị, ngân sách gốc, ngành hàng, loại mua sắm, tiền tệ, CAPEX/OPEX, trong / ngoài kế hoạch, ưu tiên), dòng 2 ẩn chứa mã trường, công thức Thành tiền và Tổng hợp, phiên bản mẫu `VBP360-PLAN-1`; lọc được theo năm, đơn vị, mảng mua sắm; tiếng Việt hoặc tiếng Anh. Cột `cf.<key>` nhận Dynamic Fields (custom_fields).
