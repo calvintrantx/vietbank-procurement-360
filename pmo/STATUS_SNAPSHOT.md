@@ -6,16 +6,16 @@
 | Chỉ số | Giá trị |
 |---|---|
 | Yêu cầu (tổng / hiện hành) | 251 / 250 |
-| Implemented (Dev) | 107 (42.8%) |
-| Partially Implemented | 93 |
+| Implemented (Dev) | 108 (43.2%) |
+| Partially Implemented | 92 |
 | Integrated | 103 (41.2%) |
-| Có test chạy đạt (Testing + Verified) | 170 (68.0%) |
+| Có test chạy đạt (Testing + Verified) | 171 (68.4%) |
 | Verified | 16 (6.4%) |
 | Completed (DoD) | 0 |
 | Blocked | 43 |
 | Not Started | 19 |
 | Defect mở (High+) | 6 (1) |
-| Test case Passed / Not Run / Blocked | 164 / 191 / 43 |
+| Test case Passed / Not Run / Blocked | 167 / 191 / 43 |
 | Release checklist Must đạt | 2/26 |
 | Effort còn lại (ngày công) | 773–1600 |
 
@@ -33,14 +33,14 @@
 | M08 | Assignment, Workload & Capacity | 3 | 2 | 1 | 2 | 3 | 0 | 3 | 0 | 0% |
 | M09 | Vendor Management | 8 | 7 | 1 | 3 | 8 | 0 | 8 | 0 | 0% |
 | M10 | RFQ, Quotation & Negotiation | 13 | 4 | 8 | 3 | 12 | 0 | 13 | 1 | 0% |
-| M11 | TTMS/PO & Approval | 17 | 10 | 7 | 4 | 13 | 0 | 17 | 2 | 0% |
+| M11 | TTMS/PO & Approval | 17 | 11 | 6 | 4 | 13 | 0 | 17 | 2 | 0% |
 | M12 | Contract & Appendix | 7 | 1 | 4 | 2 | 4 | 0 | 7 | 0 | 0% |
 | M13 | Delivery & Acceptance | 1 | 1 | 0 | 0 | 1 | 0 | 1 | 0 | 0% |
 | M14 | Payment, Budget Control & Finance | 9 | 5 | 3 | 3 | 8 | 0 | 9 | 1 | 0% |
 | M15 | Document Management & Security | 9 | 4 | 5 | 5 | 7 | 1 | 8 | 0 | 11% |
 | M16 | Task Management | 4 | 1 | 2 | 1 | 2 | 1 | 3 | 0 | 25% |
 | M17 | KPI & Performance | 6 | 3 | 3 | 3 | 6 | 0 | 6 | 1 | 0% |
-| M18 | Dashboard & Reporting | 11 | 4 | 7 | 5 | 6 | 0 | 11 | 1 | 0% |
+| M18 | Dashboard & Reporting | 11 | 4 | 7 | 5 | 7 | 0 | 11 | 1 | 0% |
 | M19 | Notification & Automation | 12 | 5 | 5 | 7 | 11 | 0 | 12 | 2 | 0% |
 | M20 | Low-code Administration Studio | 10 | 1 | 5 | 6 | 6 | 0 | 10 | 0 | 0% |
 | M21 | AI Copilot & AI Studio | 19 | 9 | 3 | 11 | 10 | 0 | 19 | 7 | 0% |
