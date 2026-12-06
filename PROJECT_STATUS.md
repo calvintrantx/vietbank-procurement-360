@@ -48,6 +48,7 @@
 | Giao diện còn thiếu | Quản trị thông báo, cấp quyền hồ sơ, chứng từ thanh toán (tải lên), cổng NCC |
 | Ma trận phân quyền | Đã sinh lại từ mã nguồn: 66 quyền (gồm 4 quyền AI, 3 quyền giao hàng), 19 vai trò |
 | AI Copilot (đã merge vào main qua PR #2, 28/11) | Phase 1 + lõi Phase 2 đã lập trình: gateway, KB có phiên bản, AI Search, tra cứu dữ liệu qua Reporting Engine, Admin Console, Monitoring. Backend 253/253 test, Flutter 26/26, E2E trình duyệt 20/20. **Chưa gọi LLM thật** (chưa có provider được duyệt / khoá API), đang chạy chế độ tra cứu KB. Phase 3–5 chưa làm. Xem `docs/10-ai-copilot.md` |
+| LLM nội bộ + thiết kế M365 Copilot (nhánh `feature/ai-onprem-llm`, 01/12) | Gói Docker tuỳ chọn Ollama / vLLM, hướng dẫn `docs/15-onprem-llm.md`, lọc khối `<think>`. Thiết kế kết nối Microsoft 365 Copilot `docs/16` chờ duyệt. **Chưa chạy với model thật** |
 | AI Copilot vòng 2 (nhánh `feature/ai-copilot-2`, 28/11) | Thêm adapter Bedrock / Vertex AI; khung đánh giá Giai đoạn 5 (tab Đánh giá, bộ 16 câu khởi tạo, chế độ tra cứu 14/14 đạt, 2 bỏ qua); khung đề xuất hành động Giai đoạn 4 (Level 2/3, người dùng xác nhận mới chạy, mặc định tắt). Backend 280/280, Flutter 31/31, E2E 25/25. **Vẫn chưa gọi LLM thật**; Giai đoạn 3 và AI tạo báo cáo chưa làm |
 | Stamp + phiếu trình ký PDF (PR) | Đã làm, đã test backend và xem PDF; chưa cho TTMS |
 | Chặn yêu cầu thanh toán đợt khi mốc chưa nghiệm thu | Đã làm (backend, test, thông báo); chưa thử trên giao diện |

@@ -16,6 +16,12 @@
 
 ## [Chưa phát hành] - v0.2 (đang làm)
 
+### LLM nội bộ và thiết kế kết nối Microsoft 365 Copilot (01/12, nhánh `feature/ai-onprem-llm`)
+- `deploy/docker-compose.llm.yml`: dịch vụ tuỳ chọn `llm` (Ollama) và `llm-vllm` (profile `vllm`) trong mạng `backend` internal, không mở cổng, chặn tải / thống kê ra ngoài. Hướng dẫn cài và chọn model: `docs/15-onprem-llm.md`.
+- Adapter `openai_compatible`: bỏ khối suy nghĩ `<think>…</think>` (Qwen3, DeepSeek-R1...) khỏi câu trả lời, kể cả khối bị cắt dở; test hợp đồng mới.
+- Thiết kế (chưa code) kênh Microsoft 365 Copilot: Declarative Agent + API plugin chỉ đọc, SSO Entra ID, lọc mức dữ liệu theo kênh: `docs/16-m365-copilot-integration.md`.
+- Chưa chạy với Ollama / vLLM và model thật (không có GPU, môi trường chặn tải model).
+- 05/12: ghi quyết định D-35 (Calvin): AI tạm dùng LLM mã nguồn mở nội bộ (mặc định) + Microsoft Copilot. Cập nhật DECISION_LOG, Q-08, BLK-008, docs/10, 15, 16; thêm bảng đã chạy / chưa chạy với model thật trong docs/15.
 ### Excel Template & Import kế hoạch năm, Phase MN-2b (01/12, nhánh `feature/menu-mn2-budget`)
 - Bộ đọc / ghi **XLSX nội bộ** (`backend/src/core/xlsx.ts`, chỉ dùng `node:zlib`), không thêm thư viện ngoài. Đọc giữ nguyên chuỗi số trong XML (không qua float); giới hạn số mục zip, dung lượng giải nén (chống zip bomb) và số ô; từ chối file có macro. Kiểm tra chéo: file mẫu mở được bằng openpyxl và LibreOffice (công thức Tổng hợp tính được); file điền bằng openpyxl (shared strings, ô ngày) nhập đúng.
 - **File mẫu** `Vietbank_Annual_Procurement_Planning_Template.xlsx` 8 sheet (Instructions, Organization, Procurement Packages, Package Line Items, Payment Plan, Budget Allocation, Reference Data, Summary): cột bắt buộc tô vàng, dropdown theo danh mục hiện hành (đơn vị, ngân sách gốc, ngành hàng, loại mua sắm, tiền tệ, CAPEX/OPEX, trong / ngoài kế hoạch, ưu tiên), dòng 2 ẩn chứa mã trường, công thức Thành tiền và Tổng hợp, phiên bản mẫu `VBP360-PLAN-1`; lọc được theo năm, đơn vị, mảng mua sắm; tiếng Việt hoặc tiếng Anh. Cột `cf.<key>` nhận Dynamic Fields (custom_fields).
