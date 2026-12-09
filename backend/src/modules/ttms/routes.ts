@@ -4,9 +4,11 @@ import { auditCtx, me } from '../../app.js';
 import { requirePerm, SqlParams, ttmsAccessCond } from '../../core/rbac/policy.js';
 import { Currency, DateStr, lit, Money, Paging, Pct, Qty, Uuid, Version } from '../../core/schemas.js';
 import { withTx } from '../../db/pool.js';
+import { writeAudit } from '../../core/audit.js';
+import { renderTtmsApprovalSheet, ttmsSheetData } from '../pr/approval-sheet.js';
 import {
   addComment, cancelTtms, createDelegation, createTtms, DECISIONS, decideTtms, revokeDelegation, submitTtms, TTMS_JOINS, TTMS_SELECT,
-  TTMS_STATUSES, ttmsDetail, updateTtms,
+  TTMS_STATUSES, ttmsDetail, updateTtms, loadTtms,
 } from './service.js';
 
 const LineBody = Type.Object({
@@ -93,6 +95,22 @@ const routes: FastifyPluginAsync = async (app) => {
     const p = me(req);
     requirePerm(p, 'ttms.read');
     return ttmsDetail(db, p, req.params.id);
+  });
+
+  // DEF-003: phiếu trình ký TTMS (stamp tên + giờ duyệt từng bước, ô ký tay), dùng chung khuôn với phiếu PR.
+  app.get('/:id/approval-sheet', { schema: { tags: ['ttms'], params: Type.Object({ id: Uuid }) } }, async (req, reply) => {
+    const p = me(req);
+    requirePerm(p, 'ttms.read');
+    const { t, approvals } = await withTx(db, async (c) => {
+      const t = await loadTtms(c, p, req.params.id);
+      const approvals = await ttmsSheetData(c, t.id);
+      await writeAudit(c, { ...auditCtx(req), action: 'ttms.approval_sheet_printed', entity: 'ttms', entityId: t.id, after: { steps: approvals.length } });
+      return { t, approvals };
+    });
+    const pdf = await renderTtmsApprovalSheet(t, approvals, p.fullName ?? p.username);
+    return reply.header('Content-Type', 'application/pdf')
+      .header('Content-Disposition', `attachment; filename="phieu-trinh-ky-${String(t.code).replace(/[^A-Za-z0-9-]/g, '_')}.pdf"`)
+      .header('Cache-Control', 'no-store').send(pdf);
   });
 
   app.post('/', {

@@ -7,6 +7,7 @@ import { writeAudit } from '../core/audit.js';
 import { hashPassword } from '../core/password.js';
 import { fromCents, toCents } from '../core/money.js';
 import { DEMO_USERS } from './seed.js';
+import { selectTtmsMatrixSteps } from '../modules/ttms/approval.js';
 
 type C = pg.PoolClient;
 
@@ -195,7 +196,8 @@ export async function seedDemoV2(c: C, password: string): Promise<{ plans: numbe
 
   // TTMS đã duyệt cho PR đã qua bước phê duyệt
   let ttmsNo = 0; let contractNo = 0; let milestoneNo = 0; let paymentNo = 0;
-  const rules = (await c.query(`SELECT min_amount_vnd, max_amount_vnd, step_no, required_role_code FROM approval_rules WHERE stage = 'INTERNAL' AND category_id IS NULL AND purchase_type IS NULL`)).rows;
+  // TTMS dùng chung Approval Matrix với PR (DEF-002): lịch sử duyệt mẫu lấy theo cấu hình chung của ma trận.
+  const matrix = (await c.query(`SELECT pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code, level_name, approver_user_id FROM approval_matrix WHERE is_active AND pr_type IS NULL`)).rows;
   const approverOf: Record<string, string> = { TEAM_LEAD: 'lead.it', MANAGER: 'manager', DIRECTOR: 'director' };
   for (const link of PR_LINKS) {
     const pr = prs[link.pr];
@@ -222,12 +224,12 @@ export async function seedDemoV2(c: C, password: string): Promise<{ plans: numbe
     }
     const tot = await c.query(`UPDATE ttms SET total_vnd = (SELECT SUM(total_vnd) FROM ttms_lines WHERE ttms_id = $1) WHERE id = $1 RETURNING total_vnd`, [ttmsId]);
     const total = BigInt(tot.rows[0].total_vnd);
-    const steps = rules.filter((r) => BigInt(r.min_amount_vnd) <= total && (r.max_amount_vnd === null || total < BigInt(r.max_amount_vnd)));
+    const steps = selectTtmsMatrixSteps(matrix, [], total, total >= 1_000_000_000n);
     for (const s of steps) {
       await c.query(
-        `INSERT INTO ttms_approvals (ttms_id, round_no, stage, step_no, required_role_code, status, decided_by, comment, doc_version, activated_at, decided_at)
-         VALUES ($1, 1, 'INTERNAL', $2, $3, 'approved', $4, 'Đồng ý', 1, now() - interval '19 days', now() - interval '17 days')`,
-        [ttmsId, s.step_no, s.required_role_code, U(approverOf[s.required_role_code] ?? 'manager')]);
+        `INSERT INTO ttms_approvals (ttms_id, round_no, stage, step_no, required_role_code, level_name, status, decided_by, comment, doc_version, activated_at, decided_at)
+         VALUES ($1, 1, 'INTERNAL', $2, $3, $5, 'approved', $4, 'Đồng ý', 1, now() - interval '19 days', now() - interval '17 days')`,
+        [ttmsId, s.step_no, s.required_role_code, U(approverOf[s.required_role_code!] ?? 'manager'), s.level_name ?? null]);
     }
     const committee = total >= 1_000_000_000n;
     if (committee) {

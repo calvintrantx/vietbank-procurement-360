@@ -4,7 +4,8 @@ import { loadPrincipal, prAccessCond, scopeOf, SqlParams, ttmsAccessCond, ttmsSc
 import { writeAudit } from '../../core/audit.js';
 import { fxRateOf, getSetting, nextSeqCode } from '../../core/codes.js';
 import type { AuditCtx } from '../pr/service.js';
-import { buildCommitteeSteps, nextAfterApproval, selectInternalSteps, type RuleRow } from './approval.js';
+import { buildCommitteeSteps, nextAfterApproval, selectTtmsMatrixSteps } from './approval.js';
+import type { MatrixRow } from '../pr/approval.js';
 import { notifyPendingApproval, notifyTtmsApproved, notifyTtmsReturned } from '../notifications/hooks.js';
 import { vendorCanTransact } from '../vendors/status.js';
 
@@ -178,16 +179,17 @@ export async function submitTtms(c: DbClient, p: Principal, id: string, version:
   checkVersion(t, version);
   if (!EDITABLE.includes(t.status)) throw conflict('INVALID_TRANSITION', `Cannot submit from ${t.status}`);
   const lines = await c.query(
-    `SELECT tl.total_vnd, pr.category_id, pr.purchase_type FROM ttms_lines tl JOIN pr_line_items li ON li.id = tl.pr_line_id
+    `SELECT tl.total_vnd, pr.pr_type FROM ttms_lines tl JOIN pr_line_items li ON li.id = tl.pr_line_id
        JOIN purchase_requests pr ON pr.id = li.pr_id WHERE tl.ttms_id = $1`, [id]);
   if (!lines.rowCount) throw unprocessable('LINES_REQUIRED', 'A TTMS needs at least one line');
   const total = BigInt(t.total_vnd);
-  const rules = (await c.query<RuleRow>(`SELECT stage, category_id, purchase_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code
-                                           FROM approval_rules WHERE is_active`)).rows;
-  const steps = selectInternalSteps(rules, total, lines.rows.map((x) => x.category_id).filter(Boolean), lines.rows.map((x) => x.purchase_type).filter(Boolean));
-  if (!steps.length) throw unprocessable('NO_APPROVAL_RULE', 'No internal approval rule matches this TTMS; configure approval rules first');
   const threshold = BigInt(await getSetting<string>(c, 'committee.threshold_vnd', '1000000000'));
   const committeeRequired = total >= threshold;
+  // DEF-002: một nguồn thẩm quyền duy nhất là Approval Matrix cấu hình (Maker-Checker), dùng chung với PR.
+  const matrix = (await c.query<MatrixRow>(
+    'SELECT pr_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code, level_name, approver_user_id FROM approval_matrix WHERE is_active')).rows;
+  const steps = selectTtmsMatrixSteps(matrix, lines.rows.map((x) => x.pr_type).filter(Boolean), total, committeeRequired);
+  if (!steps.length && !committeeRequired) throw unprocessable('NO_APPROVAL_RULE', 'The approval matrix has no internal level for this TTMS; configure the approval matrix first');
   if (committeeRequired) {
     const seats = await activeSeats(c);
     const mode = await getSetting<'parallel' | 'sequential'>(c, 'committee.members_mode', 'parallel');
@@ -195,17 +197,22 @@ export async function submitTtms(c: DbClient, p: Principal, id: string, version:
   }
   const round = (await c.query('SELECT COALESCE(MAX(round_no), 0) + 1 AS n FROM ttms_approvals WHERE ttms_id = $1', [id])).rows[0].n;
   const docVersion = t.status === 'RETURNED' ? t.doc_version + 1 : t.doc_version;
-  const firstInternal = Math.min(...steps.filter((s) => s.stage === 'INTERNAL').map((s) => s.step_no));
+  // Không còn cấp nội bộ (mọi cấp của dải là HĐQLMS) thì kích hoạt ngay bước HĐQLMS đầu tiên.
+  const firstStage = steps.some((s) => s.stage === 'INTERNAL') ? 'INTERNAL' : 'COMMITTEE';
+  const firstStep = Math.min(...steps.filter((s) => s.stage === firstStage).map((s) => s.step_no));
   for (const s of steps) {
-    const active = s.stage === 'INTERNAL' && s.step_no === firstInternal;
+    const active = s.stage === firstStage && s.step_no === firstStep;
     await c.query(
-      `INSERT INTO ttms_approvals (ttms_id, round_no, stage, step_no, required_role_code, assigned_user_id, seat, status, doc_version, activated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [id, round, s.stage, s.step_no, s.required_role_code, s.assigned_user_id ?? null, s.seat ?? null, active ? 'pending' : 'waiting', docVersion, active ? new Date() : null]);
+      `INSERT INTO ttms_approvals (ttms_id, round_no, stage, step_no, required_role_code, assigned_user_id, seat, level_name, status, doc_version, activated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      [id, round, s.stage, s.step_no, s.required_role_code, s.assigned_user_id ?? null, s.seat ?? null, s.level_name ?? null, active ? 'pending' : 'waiting', docVersion, active ? new Date() : null]);
   }
-  await c.query(`UPDATE ttms SET status = 'INTERNAL_REVIEW', doc_version = $2, committee_required = $3, submitted_at = now(),
-                   updated_by = $4, updated_at = now(), version = version + 1 WHERE id = $1`, [id, docVersion, committeeRequired, p.id]);
-  await writeAudit(c, { ...ctx, action: 'ttms.submitted', entity: 'ttms', entityId: id, before: { status: t.status }, after: { status: 'INTERNAL_REVIEW', round, doc_version: docVersion, committee_required: committeeRequired, steps } });
+  const toStatus = firstStage === 'INTERNAL' ? 'INTERNAL_REVIEW' : 'COMMITTEE_REVIEW';
+  await c.query(`UPDATE ttms SET status = $5::varchar, doc_version = $2, committee_required = $3, submitted_at = now(),
+                   internal_approved_at = CASE WHEN $5::varchar = 'COMMITTEE_REVIEW' THEN now() ELSE internal_approved_at END,
+                   locked_at = CASE WHEN $5::varchar = 'COMMITTEE_REVIEW' THEN now() ELSE locked_at END,
+                   updated_by = $4, updated_at = now(), version = version + 1 WHERE id = $1`, [id, docVersion, committeeRequired, p.id, toStatus]);
+  await writeAudit(c, { ...ctx, action: 'ttms.submitted', entity: 'ttms', entityId: id, before: { status: t.status }, after: { status: toStatus, round, doc_version: docVersion, committee_required: committeeRequired, approval_source: 'approval_matrix', steps } });
   await notifyPendingApproval(c, p, id);
 }
 
@@ -241,6 +248,8 @@ export async function findActableStep(c: DbClient, p: Principal, t: Record<strin
         if (!scopeOf(cand.principal, 'ttms.committee')) continue;
       } else {
         if (!cand.principal.roles.includes(a.required_role_code)) continue;
+        // Cấp có người phê duyệt chỉ định trong Approval Matrix: chỉ người đó (hoặc người được người đó uỷ quyền) duyệt.
+        if (a.assigned_user_id && a.assigned_user_id !== cand.id) continue;
         const params = new SqlParams();
         const idP = params.add(t.id);
         const ok = await c.query(`SELECT ${ttmsScopeCond(cand.principal, 'ttms.approve', 't', params)} AS ok FROM ttms t WHERE t.id = ${idP}`, params.values);
@@ -338,7 +347,7 @@ export async function ttmsDetail(c: DbClient, p: Principal, id: string) {
                                WHERE cl.ttms_line_id = tl.id AND ct.deleted_at IS NULL AND ct.status <> 'CANCELLED'), 0) AS qty_contracted
                FROM ttms_lines tl JOIN pr_line_items li ON li.id = tl.pr_line_id JOIN purchase_requests pr ON pr.id = li.pr_id
                LEFT JOIN vendors v ON v.id = tl.vendor_id WHERE tl.ttms_id = $1 ORDER BY pr.code, li.line_no, v.code`, [id]),
-    c.query(`SELECT a.id, a.round_no, a.stage, a.step_no, a.required_role_code, a.seat, a.status, a.comment, a.conditions, a.doc_version,
+    c.query(`SELECT a.id, a.round_no, a.stage, a.step_no, a.required_role_code, a.level_name, a.seat, a.status, a.comment, a.conditions, a.doc_version,
                     a.activated_at, a.decided_at, au.full_name AS assigned_user_name, du.full_name AS decided_by_name, ob.full_name AS on_behalf_of_name
                FROM ttms_approvals a LEFT JOIN users au ON au.id = a.assigned_user_id LEFT JOIN users du ON du.id = a.decided_by
                LEFT JOIN users ob ON ob.id = a.on_behalf_of WHERE a.ttms_id = $1 ORDER BY a.round_no, a.stage DESC, a.step_no, a.seat`, [id]),

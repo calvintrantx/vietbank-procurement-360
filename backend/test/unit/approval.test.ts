@@ -75,3 +75,31 @@ describe('Designated approver (người duyệt chỉ định)', () => {
     expect(selectApprovalSteps(rows, 'it', '10')[0]).toMatchObject({ level_name: 'Cấp 1', approver_user_id: 'u-m1' });
   });
 });
+
+describe('selectTtmsMatrixSteps (DEF-002: TTMS dùng chung Approval Matrix)', async () => {
+  const { selectTtmsMatrixSteps } = await import('../../src/modules/ttms/approval.js');
+  const M = 1_000_000n;
+  const rows = [
+    { pr_type: null, min_amount_vnd: '0', max_amount_vnd: '50000000', step_no: 1, required_role_code: 'MANAGER', level_name: 'Approver 1', approver_user_id: null },
+    { pr_type: null, min_amount_vnd: '1500000000', max_amount_vnd: '2000000000', step_no: 1, required_role_code: 'MANAGER', level_name: 'Approver 1', approver_user_id: 'u-1' },
+    { pr_type: null, min_amount_vnd: '1500000000', max_amount_vnd: '2000000000', step_no: 2, required_role_code: 'DIRECTOR', level_name: 'Approver 2', approver_user_id: null },
+    { pr_type: null, min_amount_vnd: '1500000000', max_amount_vnd: '2000000000', step_no: 3, required_role_code: 'COMMITTEE', level_name: 'Approver 3', approver_user_id: null },
+    { pr_type: 'it', min_amount_vnd: '0', max_amount_vnd: '50000000', step_no: 1, required_role_code: 'TEAM_LEAD', level_name: 'IT 1', approver_user_id: null },
+  ];
+  it('uses the "≤ threshold" band like PR (exactly 50M belongs to the ≤ 50M band)', () => {
+    expect(selectTtmsMatrixSteps(rows, [], 50n * M, false).map((s) => s.required_role_code)).toEqual(['MANAGER']);
+  });
+  it('uses the PR-type specific rows only when every line has the same type', () => {
+    expect(selectTtmsMatrixSteps(rows, ['it', 'it'], 10n * M, false).map((s) => s.required_role_code)).toEqual(['TEAM_LEAD']);
+    expect(selectTtmsMatrixSteps(rows, ['it', 'goods'], 10n * M, false).map((s) => s.required_role_code)).toEqual(['MANAGER']);
+  });
+  it('drops committee-role levels when the committee stage applies, keeps level names and designated approvers', () => {
+    const s = selectTtmsMatrixSteps(rows, [], 1600n * M, true);
+    expect(s.map((x) => `${x.step_no}:${x.required_role_code}:${x.level_name}`)).toEqual(['1:MANAGER:Approver 1', '2:DIRECTOR:Approver 2']);
+    expect(s[0].assigned_user_id).toBe('u-1');
+    expect(selectTtmsMatrixSteps(rows, [], 1600n * M, false).map((x) => x.required_role_code)).toEqual(['MANAGER', 'DIRECTOR', 'COMMITTEE']);
+  });
+  it('fails closed when no band matches', () => {
+    expect(() => selectTtmsMatrixSteps(rows, [], 100n * M, false)).toThrow(/No approval matrix rule/);
+  });
+});

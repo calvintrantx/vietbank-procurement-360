@@ -218,6 +218,18 @@ class _TtmsDialogState extends State<_TtmsDialog> {
     }
   }
 
+  /// Phiếu trình ký TTMS (stamp tên + giờ duyệt từng bước, ô ký tay), DEF-003.
+  Future<void> _approvalSheet() async {
+    try {
+      final bytes = await _api.getBytes('/ttms/${widget.id}/approval-sheet');
+      final name = 'phieu-trinh-ky-${(_t!['code'] as String).replaceAll(RegExp(r'[^A-Za-z0-9-]'), '_')}.pdf';
+      final path = await saveBytesFile(name, bytes);
+      if (mounted) showSnack(context, path == null ? context.tr('sheet.saved') : context.tr('sheet.saved_to', {'path': path}));
+    } catch (e) {
+      if (mounted) showSnack(context, context.errorText(e), error: true);
+    }
+  }
+
   Future<void> _comment() async {
     final c = await askComment(context, title: context.tr('ttms.comment'), required: true);
     if (c == null) return;
@@ -269,7 +281,7 @@ class _TtmsDialogState extends State<_TtmsDialog> {
                       const Divider(),
                       Text(context.tr('ttms.approvals'), style: const TextStyle(fontWeight: FontWeight.w700)),
                       for (final a in t['approvals'] as List)
-                        Text('${a['stage']} · ${a['seat'] ?? a['required_role_code']} · ${a['status']}${a['decided_by_name'] != null ? ' · ${a['decided_by_name']}' : ''}${a['comment'] != null ? ' · ${a['comment']}' : ''}'),
+                        Text('${a['stage']} · ${a['seat'] ?? (a['level_name'] != null ? '${a['level_name']} (${a['required_role_code']})' : a['required_role_code'])} · ${a['status']}${a['decided_by_name'] != null ? ' · ${a['decided_by_name']}' : ''}${a['comment'] != null ? ' · ${a['comment']}' : ''}'),
                     ],
                     if ((t['comments'] as List).isNotEmpty) ...[
                       const Divider(),
@@ -285,6 +297,8 @@ class _TtmsDialogState extends State<_TtmsDialog> {
       actions: [
         if (t != null && !_busy) ...[
           TextButton(onPressed: _comment, child: Text(context.tr('ttms.comment'))),
+          if ((t['approvals'] as List? ?? const []).isNotEmpty)
+            TextButton.icon(key: const Key('ttms-approval-sheet'), onPressed: _approvalSheet, icon: const Icon(Icons.print_outlined, size: 18), label: Text(context.tr('sheet.print'))),
           TextButton.icon(key: const Key('ttms-document'), onPressed: _document, icon: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: Text(context.tr('ttms.document'))),
           for (final a in (t['allowed_actions'] as List).cast<String>()) FilledButton.tonal(key: Key('ttms-act-$a'), onPressed: () => _action(a), child: Text(context.tr('ttms.act.$a'))),
         ],
