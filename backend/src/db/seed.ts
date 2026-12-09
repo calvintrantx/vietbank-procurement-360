@@ -157,17 +157,7 @@ export async function seedReferenceV2(c: C): Promise<void> {
   for (const [code, parent, vi, en] of subs) {
     await c.query(`INSERT INTO categories (code, name_vi, name_en, parent_id) SELECT $1,$2,$3,id FROM categories WHERE code = $4 ON CONFLICT (code) DO NOTHING`, [code, vi, en, parent]);
   }
-  // Quy tắc phê duyệt TTMS nội bộ GIẢ LẬP: < 500 triệu: Trưởng nhóm -> Trưởng phòng; >= 500 triệu: + Giám đốc.
-  const hasRules = await c.query(`SELECT 1 FROM approval_rules WHERE stage = 'INTERNAL' LIMIT 1`);
-  if (!hasRules.rowCount) {
-    const rules: [number, number | null, number, string][] = [
-      [0, 500_000_000, 1, 'TEAM_LEAD'], [0, 500_000_000, 2, 'MANAGER'],
-      [500_000_000, null, 1, 'TEAM_LEAD'], [500_000_000, null, 2, 'MANAGER'], [500_000_000, null, 3, 'DIRECTOR'],
-    ];
-    for (const [min, max, step, role] of rules) {
-      await c.query(`INSERT INTO approval_rules (stage, min_amount_vnd, max_amount_vnd, step_no, required_role_code) VALUES ('INTERNAL',$1,$2,$3,$4)`, [min, max, step, role]);
-    }
-  }
+  // TTMS dùng chung Approval Matrix với PR (DEF-002, migration 017): không còn seed bảng approval_rules.
   const settings: [string, unknown, string][] = [
     ['committee.threshold_vnd', '1000000000', 'TTMS từ giá trị này (VND, gồm VAT) phải trình HĐQLMS - GIẢ LẬP, cần Vietbank xác nhận'],
     ['committee.members_mode', 'parallel', 'parallel: 3 thành viên duyệt song song; sequential: lần lượt'],

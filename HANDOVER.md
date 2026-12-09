@@ -1,5 +1,14 @@
 # HANDOVER
 
+## Bàn giao v0.2.0 (09/12/2026)
+
+- Trạng thái và việc còn lại: `PROJECT_STATUS.md` mục đầu. Kết quả test: `docs/test-reports/release-0.2.0-2026-12-09.md`.
+- Thay đổi thẩm quyền: TTMS dùng chung **Approval Matrix** với PR (`selectTtmsMatrixSteps` trong `backend/src/modules/ttms/approval.ts`). Bảng `approval_rules` ngừng dùng (giữ để tra cứu, PUT trả 410). Sửa cấp duyệt TTMS = sửa Approval Matrix qua màn hình cấu hình (Maker-Checker).
+- Migration mới: `017_ttms_unified_matrix.sql`. Core còn trống 018–029, AI 035+, Menu 063+.
+- Bản cài: tag `v0.2.0` kích hoạt `release.yml` (Web, Windows Setup.exe, APK/AAB ký, iOS chưa ký). Mặc định `API_BASE_URL=http://192.168.2.243:8080/api/v1` (máy chủ thử trên laptop Calvin); bản chính thức đặt biến repo `API_BASE_URL`.
+- Môi trường cloud: Flutter tải về `/opt/fl/flutter` (storage.googleapis.com truy cập được); Docker `nohup dockerd &`; bundle LAN `FLUTTER=/opt/fl/flutter/bin/flutter CORP_CA=/root/.ccr/ca-bundle.crt deploy/lan/build-bundle.sh`.
+
+
 ## PMO 28/11/2026 (Master Requirements Reconciliation)
 
 - Nguồn sự thật duy nhất cho yêu cầu, task, rủi ro, quyết định, kiểm thử: `pmo/data/*.csv`. Sinh lại toàn bộ báo cáo: `python3 pmo/generate.py` (cần openpyxl, python-docx, matplotlib).

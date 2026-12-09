@@ -2,6 +2,16 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## v0.2.0 bản bàn giao dùng thử (09/12/2026)
+
+### Sửa lỗi kiểm soát (từ Sổ rủi ro)
+- **DEF-002 (High): TTMS dùng chung Approval Matrix cấu hình (9 dải, đổi qua Maker-Checker) với PR.** Trước đây TTMS lấy cấp duyệt từ bảng `approval_rules` riêng mà một người có `master.manage` sửa được không qua kiểm soát kép. Nay: dải "≤ ngưỡng" giống PR; nếu mọi dòng TTMS cùng loại PR thì dùng cấu hình riêng của loại đó; người phê duyệt chỉ định trong ma trận được áp dụng (chỉ người đó hoặc người được uỷ quyền duyệt); khi TTMS phải trình HĐQLMS, các cấp có vai trò HĐQLMS chuyển sang giai đoạn HĐQLMS theo ghế (không duyệt lặp). Lịch sử duyệt hiện tên cấp (Approver 1…). `PUT /master/approval-rules` trả `410`. Migration `017_ttms_unified_matrix.sql` (thêm `ttms_approvals.level_name`).
+  - Ảnh hưởng nghiệp vụ với cấu hình mặc định (giả lập): TTMS ≤ 100 triệu chỉ cần Trưởng phòng; 100 triệu – 1 tỷ cần Trưởng phòng › Giám đốc; trên 1 tỷ: Trưởng phòng › Giám đốc › HĐQLMS 5 ghế. Bước Trưởng nhóm cũ không còn.
+- **DEF-003: Phiếu trình ký cho TTMS** (`GET /ttms/:id/approval-sheet`, nút "In phiếu trình ký" trong chi tiết TTMS): stamp tên + ngày giờ duyệt từng bước, ghi rõ duyệt thay, 5 ghế HĐQLMS, ô ký tay; kiểm soát phạm vi, ghi nhật ký.
+
+### Kiểm thử (chạy thật 09/12)
+- Backend 452/452 (thêm 5 test), Flutter analyze sạch + 133/133, E2E trình duyệt: acceptance-mn8 59/59 (lượt đầu 58/59 do mục xem trước chập chờn đã biết, chạy lại đạt), smoke 18/18, packages-mn5a 34/34, contracts-cashflow-mn5b 40/40. Báo cáo `docs/test-reports/release-0.2.0-2026-12-09.md`.
+
 ## Regression trên main sau khi gộp Menu (06/12/2026)
 
 - Chạy lại toàn bộ trên `main` (e5ef61f), DB E2E mới: backend 447/447, Flutter 133/133, E2E 14 script 399/399 sau khi sửa 3 script (smoke dùng `API_URL`; admin-studio cuộn tìm phiên bản hiệu lực; acceptance-mn8 `rowButton` cuộn hàng vào khung nhìn). Không có lỗi sản phẩm. Báo cáo `docs/test-reports/main-regression-2026-12-06.md`.

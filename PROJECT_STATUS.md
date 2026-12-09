@@ -1,5 +1,25 @@
 # PROJECT STATUS: VIETBANK PROCUREMENT 360
 
+## Trạng thái bàn giao v0.2.0 (09/12/2026), đọc mục này trước
+
+**Mức hiện tại: bản dùng thử nội bộ (UAT) trên mạng LAN, dữ liệu giả lập. Chưa Go-live.**
+
+| Hạng mục | Trạng thái 09/12/2026 |
+|---|---|
+| Mã nguồn | Toàn bộ nhánh đã gộp vào `main` (PR #1–#27); PR #28 v0.2.0 (DEF-002, DEF-003) |
+| Chức năng | 8 menu bắt buộc + Menu MN-1…MN-8, AI Copilot (chỉ tra cứu), Administration Studio, SSO Entra (chưa thử tenant thật) |
+| Lỗi Critical | 0 đã biết |
+| Lỗi High | 0 mở (DEF-002 đóng 09/12). BLK-001…009 là việc chờ Vietbank, không phải lỗi mã |
+| Lỗi Medium còn mở | DEF-004 tải lại trang Web phải đăng nhập lại (cố ý: token chỉ trong bộ nhớ, an toàn hơn; làm HttpOnly cookie khi có HTTPS), DEF-005 chạy nhiều instance (chỉ ảnh hưởng khi mở rộng), DEF-006 cấp quyền khi nâng cấp (API tự `seedReference` khi khởi động nên đã giảm), DEF-007 Gantt dạng bảng (Low) |
+| Kiểm thử 09/12 | Backend 452/452, Flutter 133/133, E2E 151/151 trên 4 script liên quan (`docs/test-reports/release-0.2.0-2026-12-09.md`); 10 script E2E còn lại đạt ngày 06/12 |
+| Bản Web / Windows / Android | Build bằng GitHub Actions `release.yml` (tag `v0.2.0`). APK ký bằng keystore phát hành. Windows chưa ký mã (cần chứng thư Vietbank, D-25) |
+| Bộ cài máy chủ LAN | Docker: `deploy/lan/` (bundle offline). Laptop Calvin: máy chủ portable (Node + PostgreSQL) tại `C:\Users\calvi\vb360`, cổng 8080 |
+| iOS | Chưa build (cần Apple Developer + macOS ký; tuỳ chọn theo Calvin 06/12). iPhone dùng bản Web |
+| Chỉ Calvin / Vietbank làm được | Chứng thư ký mã Windows, Apple Developer, máy chủ UAT + HTTPS nội bộ, SMTP hộp thư muasam@, quy chế thẩm quyền thật (số cấp 9 dải), xác nhận KPI / Cost Avoidance, GPU + license M365 Copilot cho AI, pentest ATTT |
+
+Các mục bên dưới là lịch sử theo từng đợt (giữ để truy vết).
+
+
 ## Trạng thái nhánh sau đợt merge 28/11/2026
 
 | PR | Nội dung | Kết quả |

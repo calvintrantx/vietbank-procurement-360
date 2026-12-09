@@ -198,27 +198,27 @@ async function sectionTtms() {
   const ttmsOfA = await api('buyer1', 'GET', `/ttms?q=${encodeURIComponent(TAG)}`);
   check('AT-MN-16: hai TTMS cùng tham chiếu PR A', (ttmsOfA.body?.items ?? []).filter((x) => x.code === t1.code || x.code === t2.code).length === 2);
 
-  // ---- AT-MN-17: gửi duyệt và phê duyệt TTMS (Team Lead › Manager, bắt buộc PDF đã duyệt) ----
+  // ---- AT-MN-17: gửi duyệt và phê duyệt TTMS (Approval Matrix dải 100–200 triệu: Approver 1 Trưởng phòng › Approver 2 Giám đốc, bắt buộc PDF đã duyệt) ----
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: 'Đóng', exact: true }).last().click(); await page.waitForTimeout(800);
   await page.getByText(t1.code).first().click(); await page.waitForTimeout(1500);
   resp = s.waitResp(/^POST \/api\/v1\/ttms\/[^/]+\/submit$/);
   await page.getByRole('button', { name: 'Gửi duyệt', exact: true }).click();
   r = await resp;
-  check('AT-MN-17: người lập gửi duyệt TTMS (200, chờ Trưởng nhóm)', r.status() === 200 && (await r.json()).status === 'INTERNAL_REVIEW', String(r.status()));
+  check('AT-MN-17: người lập gửi duyệt TTMS (200, chờ Trưởng phòng)', r.status() === 200 && (await r.json()).status === 'INTERNAL_REVIEW', String(r.status()));
   await s.ctx.close();
 
-  const lead = await session('lead.it');
+  const lead = await session('manager');
   await lead.go('/ttms');
   await lead.page.getByText(t1.code).first().click(); await lead.page.waitForTimeout(1500);
   await lead.page.getByRole('button', { name: 'Phê duyệt', exact: true }).click(); await lead.page.waitForTimeout(800);
   resp = lead.waitResp(/^POST \/api\/v1\/ttms\/[^/]+\/decision$/);
   await lead.page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   r = await resp;
-  check('AT-MN-17: Trưởng nhóm phê duyệt bước 1 (200)', r.status() === 200, String(r.status()));
+  check('AT-MN-17: Trưởng phòng (Approver 1) phê duyệt bước 1 (200)', r.status() === 200, String(r.status()));
   await lead.ctx.close();
 
-  const mgr = await session('manager');
+  const mgr = await session('director');
   await mgr.go('/ttms');
   await mgr.page.getByText(t1.code).first().click(); await mgr.page.waitForTimeout(1500);
   await mgr.page.getByRole('button', { name: 'Phê duyệt', exact: true }).click(); await mgr.page.waitForTimeout(800);
@@ -226,7 +226,7 @@ async function sectionTtms() {
   await mgr.page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   r = await resp;
   await mgr.page.waitForTimeout(800);
-  check('AT-MN-17: Trưởng phòng duyệt bước cuối khi chưa có PDF đã duyệt bị chặn (422) và thấy được lý do',
+  check('AT-MN-17: Giám đốc (Approver 2) duyệt bước cuối khi chưa có PDF đã duyệt bị chặn (422) và thấy được lý do',
     r.status() === 422 && await has(mgr.page, 'Cần tải lên bản TTMS đã duyệt'), String(r.status()));
   await mgr.page.screenshot({ path: `${OUT}/acc-03-ttms-final-doc-required.png` });
   await mgr.ctx.close();
@@ -246,8 +246,8 @@ async function sectionTtms() {
   check('AT-MN-17: người lập tải bản TTMS đã duyệt (PDF) lên khi đang chờ duyệt (201)', r.status() === 201, String(r.status()));
   await b2.ctx.close();
 
-  // Trưởng phòng duyệt lại: thành công
-  const mgr2 = await session('manager');
+  // Giám đốc duyệt lại: thành công
+  const mgr2 = await session('director');
   await mgr2.go('/ttms');
   await mgr2.page.getByText(t1.code).first().click(); await mgr2.page.waitForTimeout(1500);
   await mgr2.page.getByRole('button', { name: 'Phê duyệt', exact: true }).click(); await mgr2.page.waitForTimeout(800);
@@ -255,11 +255,11 @@ async function sectionTtms() {
   await mgr2.page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   r = await resp;
   const fin = await r.json();
-  check('AT-MN-17: Trưởng phòng phê duyệt bước cuối, TTMS chuyển APPROVED và bị khoá', r.status() === 200 && fin.status === 'APPROVED' && !!fin.locked_at, `${r.status()} ${fin.status}`);
+  check('AT-MN-17: Giám đốc phê duyệt bước cuối, TTMS chuyển APPROVED và bị khoá', r.status() === 200 && fin.status === 'APPROVED' && !!fin.locked_at, `${r.status()} ${fin.status}`);
   await mgr2.page.waitForTimeout(800);
   await mgr2.page.screenshot({ path: `${OUT}/acc-04-ttms-approved.png` });
   const steps = (fin.approvals ?? []).map((a) => `${a.required_role_code}:${a.status}`).join(',');
-  check('AT-MN-17: lịch sử duyệt hai bước TEAM_LEAD › MANAGER đều approved', steps === 'TEAM_LEAD:approved,MANAGER:approved', steps);
+  check('AT-MN-17: lịch sử duyệt hai bước MANAGER › DIRECTOR (Approval Matrix) đều approved', steps === 'MANAGER:approved,DIRECTOR:approved', steps);
   check('AT-MN-15..17: không lỗi trang', mgr2.errors.length === 0, mgr2.errors.join(' | '));
   await mgr2.ctx.close();
 }

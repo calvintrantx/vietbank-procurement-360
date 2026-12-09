@@ -190,7 +190,7 @@ describe('Unit plan: catalogue lines, unit head confirmation, batch approval', (
     expect(link.status, JSON.stringify(link.body)).toBe(200);
     let t = (await ctx.api('buyer1', 'POST', T, { title: 'TTMS laptop', lines: [{ pr_line_id: pr.lines[0].id, vendor_id: vendor, quantity: '3', unit_price: '19000000', vat_rate: '10' }] })).body;
     t = (await ctx.api('buyer1', 'POST', `${T}/${t.id}/submit`, { version: t.version })).body;
-    t = (await ctx.api('lead.it', 'POST', `${T}/${t.id}/decision`, { action: 'approve', version: t.version })).body;
+    // Dải ≤ 100 triệu của Approval Matrix: 1 cấp (Trưởng phòng)
     expect((await ctx.upload('buyer1', { entity: 'ttms', entity_id: t.id, doc_kind: 'TTMS_APPROVED_PDF' }, 'ttms.pdf', PDF)).status).toBe(201);
     t = (await ctx.api('manager', 'POST', `${T}/${t.id}/decision`, { action: 'approve', version: t.version })).body;
     expect(t.status).toBe('APPROVED');
