@@ -48,7 +48,7 @@ import 'widgets/app_shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Ứng dụng Windows / Android / iOS: cho phép lưu nhiều địa chỉ máy chủ. Web dùng cùng địa chỉ với trang.
-  final servers = ServerBook(builtInUrl: AppConfig.apiBaseUrl, enabled: !kIsWeb);
+  final servers = ServerBook(builtInUrl: AppConfig.apiBaseUrl, enabled: !kIsWeb, presets: AppConfig.serverPresets);
   await servers.load();
   runApp(VbpApp(state: AppState(ApiClient(), servers: servers)));
 }

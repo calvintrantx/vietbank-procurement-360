@@ -11,6 +11,7 @@ Bối cảnh: bộ cài 0.2.0 trỏ cứng một địa chỉ (172.31.5.40:8080)
 - **Lịch sử theo từng địa chỉ**: thời điểm đăng nhập gần nhất, số lần dùng, lần kiểm tra gần nhất (kết nối được / không), lần kết nối được gần nhất, phiên bản máy chủ.
 - **Kiểm tra kết nối trước khi lưu** (GET `/health`, dự phòng `/api/v1/auth/sso/config`; không gửi thông tin đăng nhập). Không kết nối được thì phải bấm "Vẫn lưu" (để thêm trước địa chỉ của mạng khác).
 - **Tự chuyển máy chủ**: mở màn hình đăng nhập, nếu địa chỉ đang dùng không phản hồi thì app thử các địa chỉ đã lưu (kết nối được gần nhất trước) và chuyển sang địa chỉ đầu tiên phản hồi, có thông báo. Đăng nhập gặp lỗi mạng cũng thử như vậy, nhưng không tự gửi lại mật khẩu: người dùng bấm Đăng nhập lại.
+- **Máy chủ cài sẵn khi build** (`--dart-define=SERVER_PRESETS="Tên=địa chỉ;…"`, input `server_presets` của `release.yml`): bản 0.2.1 cài sẵn "Vietbank T7/T14" (172.31.5.40) và "BGT T17" (172.16.62.14). Mỗi địa chỉ chỉ thêm một lần; người dùng xoá hoặc đổi tên thì giữ nguyên lựa chọn của họ. 4 test mới (Flutter 158/158).
 - Trang Giới thiệu hiện máy chủ đang dùng. Phiên bản hiển thị sửa thành 0.2.1 (trước đây vẫn ghi 0.1.0).
 
 ### Bảo mật

@@ -173,6 +173,53 @@ void main() {
     });
   });
 
+  group('Máy chủ cài sẵn (SERVER_PRESETS)', () {
+    const spec = 'Vietbank T7/T14=172.31.5.40; BGT T17=172.16.62.14 ;sai=300.1.1.1;;172.16.62.14';
+    const bgt = 'http://172.16.62.14:8080/api/v1';
+
+    test('đọc danh sách, bỏ mục sai và trùng', () {
+      final p = parseServerPresets(spec);
+      expect(p.map((e) => e.url), [t14, bgt]);
+      expect(p.map((e) => e.label), ['Vietbank T7/T14', 'BGT T17']);
+    });
+
+    test('lần đầu: đặt tên địa chỉ cài sẵn và thêm BGT T17; lưu lại được', () async {
+      final prefs = MemPrefs();
+      final b = ServerBook(builtInUrl: t14, presets: spec, read: prefs.read, write: prefs.write);
+      await b.load();
+      expect(b.find(t14)!.label, 'Vietbank T7/T14');
+      expect(b.find(bgt)!.label, 'BGT T17');
+      expect(b.find(bgt)!.builtIn, isFalse);
+      await b.recordLogin(t14);
+      final b2 = ServerBook(builtInUrl: t14, presets: spec, read: prefs.read, write: prefs.write);
+      await b2.load();
+      expect(b2.entries, hasLength(2));
+    });
+
+    test('người dùng đã xoá / đổi tên thì không thêm lại, không ghi đè tên', () async {
+      final prefs = MemPrefs();
+      final b = ServerBook(builtInUrl: t14, presets: spec, read: prefs.read, write: prefs.write);
+      await b.load();
+      await b.remove(bgt);
+      await b.update(t14, input: '172.31.5.40', label: 'Văn phòng');
+      final b2 = ServerBook(builtInUrl: t14, presets: spec, read: prefs.read, write: prefs.write);
+      await b2.load();
+      expect(b2.find(bgt), isNull);
+      expect(b2.find(t14)!.label, 'Văn phòng');
+    });
+
+    test('bản cũ đã có sổ (chưa có presets): bản mới thêm máy chủ cài sẵn', () async {
+      final prefs = MemPrefs();
+      final old = book(prefs);
+      await old.add('10.20.17.5', label: 'Cũ');
+      final b = ServerBook(builtInUrl: t14, presets: spec, read: prefs.read, write: prefs.write);
+      await b.load();
+      expect(b.find(bgt), isNotNull);
+      expect(b.find(t17), isNotNull);
+      expect(jsonDecode(prefs.data!)['presetsApplied'], containsAll([t14, bgt]));
+    });
+  });
+
   group('probeServer', () {
     test('ok qua /health, có phiên bản', () async {
       final r = await probeServer(network({'172.31.5.40:8080'}), t14);
