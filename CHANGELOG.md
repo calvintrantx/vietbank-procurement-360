@@ -2,6 +2,26 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## v0.2.1 (chưa phát hành): nhiều địa chỉ máy chủ trong ứng dụng (09/12/2026)
+
+Bối cảnh: bộ cài 0.2.0 trỏ cứng một địa chỉ (172.31.5.40:8080). Laptop máy chủ thử đổi IP theo mạng (Vietbank tầng 14, BGT tầng 17…), nên mỗi lần đổi mạng phải build lại bộ cài.
+
+### Thêm
+- **Sổ địa chỉ máy chủ** ở màn hình đăng nhập của ứng dụng Windows / Android / iOS (dòng "Máy chủ: … [Đổi]"): thêm, đặt tên gợi nhớ (vd. "Vietbank T14", "BGT T17"), sửa, xoá, chọn; nhập IP, IP:cổng, tên máy tính hoặc URL đầy đủ (thiếu cổng dùng 8080). Tối đa 20 địa chỉ. Địa chỉ cài sẵn khi build luôn có mặt, không xoá được.
+- **Lịch sử theo từng địa chỉ**: thời điểm đăng nhập gần nhất, số lần dùng, lần kiểm tra gần nhất (kết nối được / không), lần kết nối được gần nhất, phiên bản máy chủ.
+- **Kiểm tra kết nối trước khi lưu** (GET `/health`, dự phòng `/api/v1/auth/sso/config`; không gửi thông tin đăng nhập). Không kết nối được thì phải bấm "Vẫn lưu" (để thêm trước địa chỉ của mạng khác).
+- **Tự chuyển máy chủ**: mở màn hình đăng nhập, nếu địa chỉ đang dùng không phản hồi thì app thử các địa chỉ đã lưu (kết nối được gần nhất trước) và chuyển sang địa chỉ đầu tiên phản hồi, có thông báo. Đăng nhập gặp lỗi mạng cũng thử như vậy, nhưng không tự gửi lại mật khẩu: người dùng bấm Đăng nhập lại.
+- Trang Giới thiệu hiện máy chủ đang dùng. Phiên bản hiển thị sửa thành 0.2.1 (trước đây vẫn ghi 0.1.0).
+
+### Bảo mật
+- Chỉ đổi máy chủ khi chưa đăng nhập; đổi máy chủ xoá token, nên token của máy chủ này không bao giờ gửi sang máy chủ khác. Chỉ tự chuyển sang địa chỉ người dùng đã tự thêm.
+- Địa chỉ có tài khoản/mật khẩu, query, fragment, đường dẫn lạ, giao thức khác http/https bị từ chối. Tệp lưu (`vbp360_servers.json` trong thư mục dữ liệu của app) không chứa mật khẩu hay token.
+- **Android:** bật `usesCleartextTraffic` để app gọi được máy chủ LAN qua `http://`. Android 9+ chặn http mặc định, nên APK 0.2.0 nhiều khả năng không kết nối được máy chủ laptop. Đánh đổi: trên LAN, dữ liệu (kể cả mật khẩu đăng nhập) đi dạng không mã hoá như bản Windows hiện tại; bỏ dòng này khi có HTTPS nội bộ (D-34).
+- Bản Web không đổi: luôn dùng cùng địa chỉ với trang.
+
+### Kiểm thử (chạy thật 09/12)
+- `flutter analyze` sạch; `flutter test` 154/154 (thêm 21 test trong `test/server_book_test.dart`); `flutter build web --release` đạt. Backend không đổi. Windows / APK build trên GitHub Actions (CI / release). Báo cáo `docs/test-reports/server-address-book-2026-12-09.md`.
+
 ## v0.2.0 bản bàn giao dùng thử (09/12/2026)
 
 ### Sửa lỗi kiểm soát (từ Sổ rủi ro)
