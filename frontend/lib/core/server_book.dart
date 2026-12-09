@@ -141,22 +141,65 @@ String? normalizeServerUrl(String input) {
   return '$scheme://$host$portPart$_apiPath';
 }
 
+/// Đọc danh sách máy chủ cài sẵn `Tên=địa chỉ;…` (SERVER_PRESETS). Bỏ qua mục sai định dạng; tên không bắt buộc.
+List<({String label, String url})> parseServerPresets(String spec) {
+  final out = <({String label, String url})>[];
+  for (final part in spec.split(';')) {
+    final p = part.trim();
+    if (p.isEmpty) continue;
+    final eq = p.lastIndexOf('=');
+    final label = eq > 0 ? p.substring(0, eq).trim() : '';
+    final url = normalizeServerUrl(eq >= 0 ? p.substring(eq + 1) : p);
+    if (url == null || out.any((o) => o.url == url)) continue;
+    out.add((label: label.length > 40 ? label.substring(0, 40) : label, url: url));
+  }
+  return out;
+}
+
 /// Sổ địa chỉ máy chủ: nhiều địa chỉ (IP hoặc tên máy) đặt tên theo nơi làm việc, lưu lịch sử,
 /// tự thử địa chỉ khác khi địa chỉ đang dùng không phản hồi. Chỉ phía ứng dụng, không đổi gì ở máy chủ.
 class ServerBook extends ChangeNotifier {
   ServerBook({
     required String builtInUrl,
     this.enabled = true,
+    String presets = '',
     Future<String?> Function()? read,
     Future<void> Function(String json)? write,
     DateTime Function()? clock,
   })  : _read = read ?? prefs.readServerPrefs,
         _write = write ?? prefs.writeServerPrefs,
-        _clock = clock ?? DateTime.now {
+        _clock = clock ?? DateTime.now,
+        _presets = parseServerPresets(presets) {
     final b = normalizeServerUrl(builtInUrl);
     _builtInUrl = b ?? builtInUrl;
     _entries.add(ServerEntry(url: _builtInUrl, builtIn: true));
     _activeUrl = _builtInUrl;
+    _applyPresets();
+  }
+
+  final List<({String label, String url})> _presets;
+
+  /// Địa chỉ cài sẵn đã từng thêm vào sổ: không thêm lại sau khi người dùng xoá.
+  final Set<String> _presetsApplied = {};
+
+  /// Thêm các máy chủ cài sẵn chưa từng thêm; đặt tên cho địa chỉ cài sẵn chính nếu chưa có tên.
+  bool _applyPresets() {
+    var changed = false;
+    for (final p in _presets) {
+      if (_presetsApplied.contains(p.url)) continue;
+      _presetsApplied.add(p.url);
+      final e = find(p.url);
+      if (e == null) {
+        if (_entries.length >= maxEntries) continue;
+        _entries.add(ServerEntry(url: p.url, label: p.label, addedAt: _clock()));
+      } else if (e.label.trim().isEmpty && p.label.isNotEmpty) {
+        e.label = p.label;
+      } else {
+        continue;
+      }
+      changed = true;
+    }
+    return changed;
   }
 
   /// Sổ chỉ nằm trong bộ nhớ (không đọc/ghi tệp) và tắt giao diện chọn máy chủ: dùng cho Web và test cũ.
@@ -232,7 +275,14 @@ class ServerBook extends ChangeNotifier {
       if (!_entries.any((e) => e.url == _builtInUrl)) _entries.add(built);
       final a = normalizeServerUrl(j['active']?.toString() ?? '');
       _activeUrl = (a != null && find(a) != null) ? a : _builtInUrl;
-      notifyListeners();
+      _presetsApplied
+        ..clear()
+        ..addAll((j['presetsApplied'] as List? ?? const []).map((e) => e.toString()));
+      if (_applyPresets()) {
+        await _save();
+      } else {
+        notifyListeners();
+      }
     } catch (_) {
       // Tệp hỏng: giữ địa chỉ cài sẵn, lần lưu sau sẽ ghi đè.
     }
@@ -255,7 +305,12 @@ class ServerBook extends ChangeNotifier {
     notifyListeners();
     if (!enabled) return;
     try {
-      await _write(jsonEncode({'version': 1, 'active': _activeUrl, 'servers': _entries.map((e) => e.toJson()).toList()}));
+      await _write(jsonEncode({
+        'version': 1,
+        'active': _activeUrl,
+        'servers': _entries.map((e) => e.toJson()).toList(),
+        'presetsApplied': _presetsApplied.toList(),
+      }));
     } catch (e) {
       debugPrint('save server list failed: $e');
     }
