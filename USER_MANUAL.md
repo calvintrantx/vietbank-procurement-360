@@ -13,6 +13,18 @@ Trạng thái: **sơ bộ**, chỉ mô tả các màn hình đã có. Chưa qua 
 
 Chưa có màn hình: tiếp nhận PR/SLA, bàn giao, quản trị người dùng đầy đủ, RFQ, tài liệu, nghiệm thu.
 
+## Đổi địa chỉ máy chủ (ứng dụng Windows / Android)
+
+Dùng khi máy chủ đổi mạng (ví dụ laptop máy chủ chuyển từ Vietbank tầng 14 sang BGT tầng 17 thì IP đổi).
+
+1. Ở màn hình đăng nhập, dòng **Máy chủ: …** cho biết đang kết nối tới đâu. Dấu tích xanh: kết nối được; dấu đỏ: không kết nối được.
+2. Bấm **Đổi** › **Thêm máy chủ**. Ô *Tên gợi nhớ*: ví dụ `BGT T17`. Ô *Địa chỉ máy chủ*: IP của máy chủ ở mạng đó, ví dụ `10.20.17.5` (không cần gõ `http://` hay `:8080`).
+3. Bấm **Lưu**. App kiểm tra kết nối trước; nếu báo không kết nối được mà bạn chắc địa chỉ đúng (ví dụ thêm trước cho mạng khác), bấm **Vẫn lưu**.
+4. Bấm vào một dòng trong danh sách để dùng địa chỉ đó. Mỗi dòng có lịch sử: lần dùng gần nhất, số lần dùng, lần kiểm tra gần nhất.
+5. Khi mở app mà địa chỉ đang dùng không phản hồi, app tự thử các địa chỉ đã lưu và chuyển sang địa chỉ đang hoạt động (có thông báo màu cam). Không cần làm gì thêm, chỉ đăng nhập.
+
+Mẹo: nếu máy chủ là laptop Windows, có thể nhập **tên máy tính** thay cho IP; trong nhiều mạng nội bộ tên máy vẫn dùng được khi IP đổi (tuỳ cấu hình mạng, cần thử).
+
 ## RFQ / RFP và so sánh giá
 
 1. **RFQ / RFP › Tạo**: chọn PR (hạng mục lấy từ các dòng PR; PR không có dòng thì có một hạng mục trọn gói).

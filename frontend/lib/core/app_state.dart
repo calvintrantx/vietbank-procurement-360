@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'api_client.dart';
+import 'server_book.dart';
 
 class CurrentUser {
   CurrentUser(this.json);
@@ -23,11 +24,50 @@ class CurrentUser {
 
 /// Trạng thái toàn app: phiên đăng nhập, giao diện sáng/tối, ngôn ngữ, master data.
 class AppState extends ChangeNotifier {
-  AppState(this.api) {
+  AppState(this.api, {ServerBook? servers}) : servers = servers ?? ServerBook.memory(api.baseUrl) {
     api.onSessionExpired = () => logout(silent: true);
+    api.baseUrl = this.servers.activeUrl;
   }
 
   final ApiClient api;
+
+  /// Sổ địa chỉ máy chủ (nhiều IP / tên máy theo nơi làm việc, có lịch sử).
+  final ServerBook servers;
+
+  /// Thông báo một lần ở màn hình đăng nhập khi ứng dụng tự chuyển máy chủ (tên máy chủ mới).
+  String? serverSwitchNotice;
+
+  /// Đổi máy chủ đang dùng. Chỉ khi chưa đăng nhập: token của máy chủ này không được gửi sang máy chủ khác.
+  Future<void> switchServer(String url) async {
+    if (isLoggedIn) throw StateError('LOGGED_IN');
+    await servers.select(url);
+    api.baseUrl = servers.activeUrl;
+    api.accessToken = null;
+    api.refreshToken = null;
+    notifyListeners();
+  }
+
+  /// Kiểm tra máy chủ đang dùng; nếu không phản hồi thì thử các địa chỉ đã lưu và tự chuyển sang địa chỉ đầu tiên
+  /// kết nối được (chỉ các địa chỉ người dùng đã tự thêm). Trả về true nếu đã chuyển.
+  Future<bool> ensureReachableServer() async {
+    if (!servers.enabled || isLoggedIn) return false;
+    final cur = servers.activeUrl;
+    final r = await probeServer(api.httpClient, cur);
+    await servers.recordCheck(cur, r);
+    if (r.ok || isLoggedIn) {
+      notifyListeners();
+      return false;
+    }
+    final alt = await servers.findReachable(api.httpClient, except: cur);
+    if (alt == null || isLoggedIn || servers.activeUrl != cur) {
+      notifyListeners();
+      return false;
+    }
+    await switchServer(alt.url);
+    serverSwitchNotice = alt.displayName;
+    notifyListeners();
+    return true;
+  }
   CurrentUser? user;
   ThemeMode themeMode = ThemeMode.light;
   Locale locale = const Locale('vi');
@@ -69,6 +109,8 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _applySession(Map<String, dynamic> data) async {
+    await servers.recordLogin(api.baseUrl);
+    serverSwitchNotice = null;
     api.accessToken = data['accessToken'] as String;
     api.refreshToken = data['refreshToken'] as String;
     user = CurrentUser((data['user'] as Map).cast<String, dynamic>());

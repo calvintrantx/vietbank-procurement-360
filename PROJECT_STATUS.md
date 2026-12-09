@@ -17,6 +17,8 @@
 | iOS | Chưa build (cần Apple Developer + macOS ký; tuỳ chọn theo Calvin 06/12). iPhone dùng bản Web |
 | Chỉ Calvin / Vietbank làm được | Chứng thư ký mã Windows, Apple Developer, máy chủ UAT + HTTPS nội bộ, SMTP hộp thư muasam@, quy chế thẩm quyền thật (số cấp 9 dải), xác nhận KPI / Cost Avoidance, GPU + license M365 Copilot cho AI, pentest ATTT |
 
+**Cập nhật 09/12/2026 (v0.2.1, nhánh `feature/server-address-book`):** ứng dụng Windows / Android có sổ địa chỉ máy chủ (nhiều IP / tên máy theo nơi làm việc, lịch sử kết nối, tự chuyển khi địa chỉ đang dùng không phản hồi), không cần build lại bộ cài khi laptop máy chủ đổi mạng. APK bật http trong LAN (trước đây Android chặn). Flutter 154/154.
+
 Các mục bên dưới là lịch sử theo từng đợt (giữ để truy vết).
 
 

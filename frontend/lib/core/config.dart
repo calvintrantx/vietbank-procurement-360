@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 /// Cấu hình build-time (truyền qua --dart-define), không chứa secret.
 class AppConfig {
   static const appName = 'VIETBANK PROCUREMENT 360';
-  static const version = '0.1.0';
+  static const version = '0.2.1';
   static const designer = 'Designed by Calvin Tran';
 
   /// URL API. Web mặc định dùng cùng origin (nginx proxy /api -> backend), app native cần chỉ định.

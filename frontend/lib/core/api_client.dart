@@ -22,7 +22,12 @@ class ApiClient {
   ApiClient({http.Client? client, String? baseUrl}) : _http = client ?? http.Client(), baseUrl = baseUrl ?? AppConfig.apiBaseUrl;
 
   final http.Client _http;
-  final String baseUrl;
+
+  /// HTTP client dùng chung (kiểm tra kết nối máy chủ dùng lại để test giả lập được).
+  http.Client get httpClient => _http;
+
+  /// Địa chỉ API đang dùng. Chỉ đổi khi chưa đăng nhập (AppState.switchServer), để token không gửi sang máy chủ khác.
+  String baseUrl;
   String? accessToken;
   String? refreshToken;
 

@@ -4,7 +4,9 @@
     <application
         android:label="Vietbank Procurement 360"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
+        <!-- Cho phep http:// toi may chu noi bo (LAN, chua co HTTPS - D-34). Khi co HTTPS thi bo dong tren. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
