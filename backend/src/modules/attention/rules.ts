@@ -64,6 +64,8 @@ const REASONS: Record<string, [string, string]> = {
   APPROVAL_WAITING: ['Chờ bạn duyệt bước {step}, đã {hours} giờ', 'Waiting for your approval at step {step} for {hours} hour(s)'],
   CONTRACT_EXPIRY: ['Hợp đồng hết hạn sau {n} ngày', 'Contract expires in {n} day(s)'],
   CONTRACT_EXPIRY_TODAY: ['Hợp đồng hết hạn hôm nay', 'Contract expires today'],
+  CONTRACT_EXPIRED: ['Hợp đồng đã hết hạn {n} ngày nhưng vẫn ở trạng thái hiệu lực', 'Contract expired {n} day(s) ago but is still active'],
+  CONTRACT_NOTICE_MISSED: ['Đã quá hạn báo trước gia hạn / chấm dứt {n} ngày, chưa có quyết định', 'Renewal / termination notice deadline passed {n} day(s) ago with no decision'],
   CONTRACT_NOTICE: ['Hạn báo trước gia hạn / chấm dứt còn {n} ngày', 'Renewal / termination notice due in {n} day(s)'],
   CONTRACT_NOTICE_TODAY: ['Hạn báo trước gia hạn / chấm dứt là hôm nay', 'Renewal / termination notice due today'],
   PAYMENT_OVERDUE: ['Đợt thanh toán {milestone} quá hạn {n} ngày', 'Payment {milestone} overdue by {n} day(s)'],
