@@ -1,6 +1,6 @@
 # Thiết kế: "Việc cần chú ý" và bản tóm tắt hằng ngày (AI Agent, Lớp 1)
 
-Designed by Calvin Tran. Ngày 10/12/2026. Trạng thái: **chờ Calvin duyệt**.
+Designed by Calvin Tran. Ngày 10/12/2026. Trạng thái: **Calvin đã duyệt 10/12/2026**, kèm điều chỉnh ở mục 9.
 
 ## 1. Mục đích
 
@@ -131,11 +131,19 @@ Trong phạm vi của tôi (12)
 - Cách lấy danh sách người duyệt hiệu quả cho nhiều người dùng (một truy vấn gom thay vì gọi `pendingApprovers` từng TTMS).
 - Icon menu, bố cục chi tiết thẻ.
 
-## 8. Các quyết định do Claude đề xuất (Calvin kiểm tra khi đọc)
+## 8. Các quyết định do Claude đề xuất
 
 1. Gửi **07:30, chỉ ngày làm việc** theo lịch SLA; không gửi khi không có việc.
 2. **Hai nhóm** "Của tôi" / "Trong phạm vi của tôi" thay vì hai sản phẩm cho chuyên viên và lãnh đạo.
-3. **Thông báo chỉ chứa số đếm**, chi tiết xem trực tiếp có kiểm tra quyền.
-4. **Không hiển thị số tiền** ở v1.
-5. Người dùng được **tự tắt** tóm tắt; mặc định bật.
-6. Ngưỡng "sắp đến hạn" cho PR/Task là **2 ngày**, cấu hình được.
+3. Người dùng được **tự tắt** tóm tắt; mặc định bật.
+4. Ngưỡng "sắp đến hạn" cho PR/Task là **2 ngày**, cấu hình được.
+
+## 9. Điều chỉnh sau duyệt (Calvin, 10/12/2026: "giao Claude tự đánh giá sao cho thông báo và tương tác nhiều thông tin hữu ích và tốt nhất")
+
+Calvin duyệt và giao Claude tối ưu nội dung. Thay đổi so với mục 6:
+
+- **Thông báo tóm tắt có nội dung cụ thể, không chỉ số đếm:** số đếm theo mức + **tối đa 5 việc khẩn nhất** (mã, tiêu đề rút gọn, lý do, "trễ N ngày"/"còn N ngày") + "và N việc khác". **Hồ sơ mật chỉ được đếm, không ghi mã/tiêu đề** vào thông báo. Lý do: thông báo chỉ gửi trong app cho chính người đã có quyền tại thời điểm gửi; rủi ro còn lại (quyền bị thu hồi sau đó) chấp nhận được với hồ sơ thường, không chấp nhận với hồ sơ mật. Khi bật email sau này, mẫu email do Admin quyết định có dùng biến `top_items` hay không.
+- **Mỗi việc có lý do và ngữ cảnh:** `reason` dạng câu (vd. "Mốc SLA EVALUATION trễ 2 ngày làm việc", "Chờ bạn duyệt bước 2 (nội bộ) đã 30 giờ"), `owner_name` (người phụ trách), `status`, `route` mở đúng màn hình.
+- **Số tiền thanh toán đến hạn** (`amount_due_vnd`, chuỗi) hiển thị trên màn hình cho người có `payment.read`. Vẫn không đưa số tiền vào thông báo.
+- **Chatbot dùng được:** thêm công cụ Copilot Level 1 `get_my_attention` (cùng dịch vụ, chạy dưới quyền người hỏi) để trả lời "hôm nay tôi cần xử lý gì". Đây là cầu nối sang Lớp 2.
+- **Bấm thông báo tóm tắt mở thẳng màn hình "Việc cần chú ý".**

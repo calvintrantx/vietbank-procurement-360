@@ -102,6 +102,9 @@ export const TEMPLATES: Tpl[] = [
   ['EMAIL_FAILED',
     ['[Email lỗi] Không gửi được: {{title}}', 'Một email không gửi được sau nhiều lần thử. Vui lòng kiểm tra hàng đợi email.', [['Tiêu đề', '{{title}}']], sect('reason', 'Lỗi')],
     ['[Email failed] Could not send: {{title}}', 'An email could not be delivered after several attempts. Please check the email queue.', [['Subject', '{{title}}']], sect('reason', 'Error')]],
+  ['ATTENTION_DIGEST',
+    ['[Việc cần chú ý] {{headline}}', 'Tóm tắt việc cần xử lý hôm nay trong phạm vi của Anh/Chị.', [['Đã trễ', '{{overdue}}'], ['Sắp đến hạn', '{{due_soon}}'], ['Sắp tới', '{{upcoming}}'], ['Của tôi', '{{mine}}']], sect('top_items', 'Khẩn nhất') + '<p><a href="{{app_url}}/#/attention">Mở danh sách Việc cần chú ý</a></p>'],
+    ['[Needs attention] {{headline}}', 'Summary of what needs your attention today within your scope.', [['Overdue', '{{overdue}}'], ['Due soon', '{{due_soon}}'], ['Upcoming', '{{upcoming}}'], ['Mine', '{{mine}}']], sect('top_items', 'Most urgent') + '<p><a href="{{app_url}}/#/attention">Open the Needs attention list</a></p>']],
   ['MANUAL_GENERIC',
     ['[{{code}}] {{title}}', 'Anh/Chị nhận được thông tin về hồ sơ dưới đây.', [r('code', 0), r('title', 0), r('status', 0), ['Người gửi', '{{actor_name}}']], sect('message', 'Nội dung')],
     ['[{{code}}] {{title}}', 'You received information about the record below.', [r('code', 1), r('title', 1), r('status', 1), ['Sender', '{{actor_name}}']], sect('message', 'Message')]],
@@ -139,6 +142,7 @@ export const RULES: RuleDef[] = [
   ['KPI_REVIEW', 'KPI_REVIEW', 'Kỳ đánh giá KPI', 'SYSTEM', 'KPI_REVIEW', 'AUTO', { to: [d('owner')] }],
   ['SECURITY_ALERT', 'SECURITY_ALERT', 'Cảnh báo bảo mật', 'SYSTEM', 'SECURITY_ALERT', 'AUTO', { to: [role('ADMIN'), role('AUDITOR')] }],
   ['BREAK_GLASS_ACCESS', 'BREAK_GLASS_ACCESS', 'Siêu quản trị truy cập hồ sơ mật (break-glass) - báo Auditor', 'SYSTEM', 'BREAK_GLASS_ACCESS', 'AUTO', { to: [role('AUDITOR')] }],
+  ['ATTENTION_DIGEST', 'ATTENTION_DIGEST', 'Tóm tắt việc cần chú ý mỗi sáng (trong ứng dụng)', 'SYSTEM', 'ATTENTION_DIGEST', 'AUTO', { to: [d('owner')] }, false],
   ['EMAIL_FAILED', 'EMAIL_FAILED', 'Email gửi thất bại (chỉ thông báo trong ứng dụng)', 'SYSTEM', 'EMAIL_FAILED', 'AUTO', { to: [d('notification_admins')] }, false],
   ['MANUAL_PROCUREMENT', 'MANUAL', 'Gửi thủ công từ muasam@', 'PROCUREMENT', 'MANUAL_GENERIC', 'MANUAL', { to: [d('owner')] }],
   ['MANUAL_COMMITTEE', 'MANUAL', 'Gửi thủ công từ hoidongquanlymuasam@', 'COMMITTEE', 'MANUAL_GENERIC', 'MANUAL', { to: [d('owner')] }],
@@ -172,6 +176,9 @@ export async function seedNotifications(c: C): Promise<void> {
     ['notification.contract_expiry_days', [60, 30], 'Các mốc cảnh báo hợp đồng sắp hết hạn (số ngày trước ngày hết hạn)'],
     ['notification.contract_notice_days', [30, 14, 7], 'Các mốc cảnh báo trước HẠN BÁO TRƯỚC gia hạn / chấm dứt hợp đồng (số ngày trước hạn báo trước)'],
     ['notification.payment_upcoming_days', 7, 'Cảnh báo thanh toán sắp đến hạn trước số ngày này'],
+    ['attention.digest_enabled', true, 'Bật / tắt tóm tắt "Việc cần chú ý" mỗi sáng cho toàn hệ thống'],
+    ['attention.digest_time', '07:30', 'Giờ gửi tóm tắt "Việc cần chú ý" (giờ Việt Nam, HH:MM), chỉ ngày làm việc'],
+    ['attention.due_soon_days', 2, 'PR / Task còn số ngày này trở xuống được coi là "sắp đến hạn"'],
   ];
   for (const [key, value, desc] of settings) {
     await c.query(`INSERT INTO system_settings (key, value, description) VALUES ($1, $2::jsonb, $3) ON CONFLICT (key) DO NOTHING`, [key, JSON.stringify(value), desc]);
