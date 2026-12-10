@@ -32,6 +32,7 @@ import 'screens/plan_screens.dart';
 import 'screens/ttms_screens.dart';
 import 'screens/login_screen.dart';
 import 'screens/sso_callback_screen.dart';
+import 'screens/attention_screen.dart';
 import 'screens/notification_screens.dart';
 import 'screens/pr_detail_screen.dart';
 import 'screens/pr_form_screen.dart';
@@ -167,6 +168,7 @@ class _VbpAppState extends State<VbpApp> {
               builder: (_, s) => PackageDetailScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!),
             ),
             GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
+            GoRoute(path: '/attention', builder: (_, _) => const AttentionScreen()),
             GoRoute(path: '/users', builder: (_, _) => const UsersScreen()),
             GoRoute(path: '/security', builder: (_, _) => const SecurityScreen()),
             GoRoute(path: '/studio', builder: (_, s) => StudioScreen(key: ValueKey(s.uri.toString()), kind: s.uri.queryParameters['kind'])),
