@@ -2,6 +2,20 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## Chưa phát hành: Việc cần chú ý và bản tóm tắt buổi sáng, AI Agent lớp 1 (10/12/2026)
+
+### Thêm
+- **Màn hình Tổng quan › Việc cần chú ý** (`/attention`, menu `M01_ATTENTION`, migration `063`): gom 7 loại việc trong phạm vi quyền (mốc SLA, hạn PR, hạn công việc, bước TTMS chờ tôi duyệt, hết hạn hợp đồng, hạn báo trước, thanh toán đến hạn), chia 3 mức Đã trễ / Sắp đến hạn / Sắp tới, nhóm Của tôi / Trong phạm vi, lọc theo loại. Mỗi dòng có lý do, người phụ trách, số tiền đến hạn (chỉ người có `payment.read`). Thẻ tóm tắt trên Dashboard.
+- **Bản tóm tắt buổi sáng** trong ứng dụng: 07:30 ngày làm việc, mỗi người tối đa 1 lần/ngày, không gửi khi không có việc; nêu số đếm và tối đa 5 việc khẩn nhất; bấm mở `/attention`. Người dùng tự tắt/bật (có audit). Tham số trong `system_settings` (`attention.*`).
+- API `GET /attention`, `GET/PUT /attention/preferences`; công cụ AI Copilot `get_my_attention` (chỉ đọc).
+
+### Bảo mật
+- Dùng lại điều kiện phạm vi của từng module; bản tóm tắt dựng quyền riêng từng người. Hồ sơ mật chỉ được đếm trong thông báo, không lộ mã/tiêu đề. Số tiền không bao giờ vào thông báo. Không có hành động thay người (không duyệt, không chuyển trạng thái).
+- Chạy nhiều instance: khoá ngày bằng khoá chính trong cùng transaction với `emit()`; chạy song song chỉ gửi 1 bản (có test).
+
+### Kiểm thử (chạy thật 10/12)
+- Backend 473/473 (thêm 21 test), Flutter 165/165 (thêm 7 test), `flutter analyze` sạch. Báo cáo `docs/test-reports/attention-digest-2026-12-10.md`. Tài liệu `docs/18-attention-digest.md`.
+
 ## v0.2.1 (chưa phát hành): nhiều địa chỉ máy chủ trong ứng dụng (09/12/2026)
 
 Bối cảnh: bộ cài 0.2.0 trỏ cứng một địa chỉ (172.31.5.40:8080). Laptop máy chủ thử đổi IP theo mạng (Vietbank tầng 14, BGT tầng 17…), nên mỗi lần đổi mạng phải build lại bộ cài.

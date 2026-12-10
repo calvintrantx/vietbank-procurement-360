@@ -19,6 +19,8 @@
 
 **Cập nhật 09/12/2026 (v0.2.1, nhánh `feature/server-address-book`):** ứng dụng Windows / Android có sổ địa chỉ máy chủ (nhiều IP / tên máy theo nơi làm việc, lịch sử kết nối, tự chuyển khi địa chỉ đang dùng không phản hồi), không cần build lại bộ cài khi laptop máy chủ đổi mạng. APK bật http trong LAN (trước đây Android chặn). Flutter 154/154.
 
+**Cập nhật 10/12/2026 (nhánh `claude/modest-mendel-t76bfi`, PR #32):** AI Agent lớp 1 (quy tắc, không gọi LLM): màn hình **Việc cần chú ý**, thẻ trên Dashboard, bản tóm tắt buổi sáng trong ứng dụng 07:30 ngày làm việc, công cụ Copilot `get_my_attention`. Migration 063. Backend 473/473, Flutter 165/165. Chưa: email bản tóm tắt (cần SMTP), lớp 2 LLM (cần provider được duyệt), E2E trình duyệt màn hình mới. Xem `docs/18-attention-digest.md`.
+
 Các mục bên dưới là lịch sử theo từng đợt (giữ để truy vết).
 
 
