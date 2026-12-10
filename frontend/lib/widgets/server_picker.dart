@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../core/app_state.dart';
 import '../core/format.dart';
 import '../core/i18n.dart';
+import '../core/lan_discovery.dart';
 import '../core/server_book.dart';
+import 'server_discovery.dart';
 
 /// Dòng "Máy chủ: …  [Đổi]" ở màn hình đăng nhập (chỉ ứng dụng Windows / Android / iOS).
 class ServerPickerTile extends StatelessWidget {
@@ -35,6 +37,13 @@ class ServerPickerTile extends StatelessWidget {
               ],
             ),
           ),
+          if (lanDiscoverySupported)
+            IconButton(
+              key: const Key('server-discover'),
+              tooltip: context.tr('srv.discover'),
+              icon: const Icon(Icons.wifi_find),
+              onPressed: () => showServerDiscovery(context),
+            ),
           TextButton(key: const Key('server-change'), onPressed: () => showServerManager(context), child: Text(context.tr('srv.change'))),
         ],
       ),
@@ -195,6 +204,13 @@ class _ServerManagerDialogState extends State<ServerManagerDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.tr('srv.close'))),
+        if (lanDiscoverySupported)
+          OutlinedButton.icon(
+            key: const Key('server-manager-discover'),
+            onPressed: () => showServerDiscovery(context),
+            icon: const Icon(Icons.wifi_find),
+            label: Text(context.tr('srv.discover')),
+          ),
         FilledButton.icon(key: const Key('server-add'), onPressed: () => _edit(), icon: const Icon(Icons.add), label: Text(context.tr('srv.add'))),
       ],
     );

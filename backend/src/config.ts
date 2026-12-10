@@ -1,3 +1,5 @@
+import os from 'node:os';
+
 /**
  * Cấu hình ứng dụng - chỉ đọc từ biến môi trường (không hard-code secrets).
  */
@@ -31,6 +33,11 @@ export interface AppConfig {
    * false: tắt hẳn, không phụ thuộc cài đặt kiểm soát auth.allow_remember_password trong DB.
    */
   allowRememberPassword: boolean;
+  /**
+   * Tự tìm máy chủ trong LAN (UDP, nút "Tìm máy chủ" của ứng dụng). DISCOVERY_ENABLED=false: không mở cổng UDP.
+   * Chỉ trả lời tên máy chủ (SERVER_NAME, mặc định tên máy) và phiên bản. Xem src/modules/discovery/responder.ts.
+   */
+  discovery: { enabled: boolean; port: number; serverName: string };
 }
 
 export interface EntraConfig {
@@ -86,6 +93,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     documentStorageDir: env.DOCUMENT_STORAGE_DIR ?? './data/documents',
     maxUploadMb: Number(env.MAX_UPLOAD_MB ?? 25),
     allowRememberPassword: (env.ALLOW_REMEMBER_PASSWORD ?? 'true').trim().toLowerCase() !== 'false',
+    discovery: {
+      enabled: (env.DISCOVERY_ENABLED ?? 'true').trim().toLowerCase() !== 'false',
+      port: Number(env.DISCOVERY_PORT ?? 47360),
+      serverName: env.SERVER_NAME?.trim() || os.hostname(),
+    },
     clamav: env.CLAMAV_HOST?.trim() ? { host: env.CLAMAV_HOST.trim(), port: Number(env.CLAMAV_PORT ?? 3310) } : null,
     entra: loadEntra(env, nodeEnv),
   };

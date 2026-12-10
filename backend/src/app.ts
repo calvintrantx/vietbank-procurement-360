@@ -54,7 +54,7 @@ declare module 'fastify' {
   }
 }
 
-export const APP_VERSION = '0.2.2';
+export const APP_VERSION = '0.2.3';
 
 /** Route vẫn dùng được khi tài khoản bắt buộc đổi mật khẩu. */
 const PASSWORD_CHANGE_ALLOWED = new Set(['/api/v1/auth/me', '/api/v1/auth/change-password']);
