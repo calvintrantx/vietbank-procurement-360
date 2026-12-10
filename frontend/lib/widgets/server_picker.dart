@@ -158,7 +158,8 @@ class _ServerManagerDialogState extends State<ServerManagerDialog> {
                           children: [
                             Text(e.displayName, style: const TextStyle(fontWeight: FontWeight.w600)),
                             if (e.url == book.activeUrl) _Chip(context.tr('srv.in_use'), scheme.primary),
-                            if (e.builtIn) _Chip(context.tr('srv.built_in'), scheme.outline),
+                            if (e.url == book.defaultUrl) _Chip(context.tr('srv.default'), scheme.tertiary),
+                            if (e.builtIn && e.url != book.defaultUrl) _Chip(context.tr('srv.built_in'), scheme.outline),
                           ],
                         ),
                         subtitle: Text('${e.url}\n${_history(context, e)}', style: const TextStyle(fontSize: 12)),
@@ -179,7 +180,7 @@ class _ServerManagerDialogState extends State<ServerManagerDialog> {
                               itemBuilder: (_) => [
                                 PopupMenuItem(value: 'test', child: Text(context.tr('srv.test'))),
                                 PopupMenuItem(value: 'edit', child: Text(context.tr('srv.edit'))),
-                                if (!e.builtIn) PopupMenuItem(value: 'delete', child: Text(context.tr('srv.delete'))),
+                                if (!book.isLocked(e.url)) PopupMenuItem(value: 'delete', child: Text(context.tr('srv.delete'))),
                               ],
                             ),
                           ],
@@ -301,7 +302,8 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final builtIn = widget.entry?.builtIn == true;
+    final e0 = widget.entry;
+    final builtIn = e0 != null && (e0.builtIn || context.read<AppState>().servers.isLocked(e0.url));
     final url = normalizeServerUrl(_addr.text);
     final failedHere = _probe != null && !_probe!.ok && _probedUrl == url;
     return AlertDialog(

@@ -141,6 +141,21 @@ const routes: FastifyPluginAsync = async (app) => {
     return reply.status(204).send();
   });
 
+  /**
+   * Tuỳ chọn hiển thị ở màn hình đăng nhập (công khai, không cần đăng nhập, không lộ thông tin người dùng).
+   * rememberPasswordAllowed = công tắc cứng .env ALLOW_REMEMBER_PASSWORD VÀ cài đặt kiểm soát auth.allow_remember_password.
+   * Ứng dụng ẩn ô "Ghi nhớ mật khẩu" và xoá mật khẩu đã lưu khi giá trị là false.
+   */
+  app.get('/login-options', { schema: { tags: ['auth'], security: [] } }, async () => {
+    let allowed = config.allowRememberPassword;
+    if (allowed) {
+      const r = await db.query(`SELECT value FROM system_settings WHERE key = 'auth.allow_remember_password'`);
+      // Chưa có dòng cài đặt (DB cũ chưa chạy migration 018): mặc định cho phép như migration.
+      allowed = r.rowCount ? r.rows[0].value === true : true;
+    }
+    return { rememberPasswordAllowed: allowed };
+  });
+
   app.get('/me', { onRequest: [app.authenticate], schema: { tags: ['auth'] } }, async (req) => {
     const p = me(req);
     const u = (await db.query('SELECT mfa_enabled, preferred_language, title FROM users WHERE id = $1', [p.id])).rows[0];

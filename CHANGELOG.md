@@ -2,6 +2,25 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## v0.2.2 (chưa phát hành): máy chủ mặc định VB Floor 10, Ghi nhớ mật khẩu (10/12/2026)
+
+Bối cảnh: Calvin cần mọi người cài app trên PC/laptop tại VB Floor 10 mở là chạy được, và muốn có ô "Ghi nhớ mật khẩu".
+
+### Thêm
+- **Máy chủ mặc định** (`--dart-define=DEFAULT_SERVER=<tên hoặc địa chỉ>`, input `default_server` của `release.yml`): app mở lần đầu dùng máy chủ này; máy chủ mặc định có nhãn "Mặc định", không xoá / đổi địa chỉ được. Bản cài đổi máy chủ mặc định (kể cả nâng cấp từ 0.2.1) thì lần mở đầu tiên chuyển sang máy chủ mới, sau đó giữ lựa chọn của người dùng.
+- **Cấu hình máy chủ lúc cài** (không build lại): `ERP_Procurement_Setup.exe /SERVER="VB Floor 10=<IP>"` [`/SERVERDEFAULT=...`] hoặc `iscc /DSiteServers=... /DSiteDefault=...`; bộ cài ghi `vbp360_site.json` cạnh `ERP_Procurement.exe` (lọc ký tự, xoá khi gỡ cài đặt). Tệp hỏng thì bỏ qua.
+- **Ô "Ghi nhớ mật khẩu / Remember password"** ở màn hình đăng nhập (Windows / Android / iOS): lưu tài khoản + mật khẩu theo từng máy chủ trong kho an toàn của hệ điều hành (`flutter_secure_storage`), 30 ngày. Đã lưu thì điền sẵn và tick. Bỏ tick xoá ngay; đổi mật khẩu, sai mật khẩu, tài khoản bị khoá cũng xoá; mật khẩu tạm phải đổi ngay thì không lưu. Đăng xuất giữ mật khẩu đã lưu (mục đích của ô ghi nhớ).
+- API công khai `GET /api/v1/auth/login-options` → `{ rememberPasswordAllowed }` = `.env ALLOW_REMEMBER_PASSWORD` (mặc định true) VÀ cài đặt kiểm soát `auth.allow_remember_password` (migration `018_auth_remember_password.sql`, đổi qua Maker-Checker `/master/control-settings`). Máy chủ tắt thì app ẩn ô và xoá mọi mật khẩu đã lưu; máy chủ cũ chưa có API (404) thì ẩn ô.
+
+### Sửa
+- Màn hình đăng nhập hẹp (điện thoại, tiếng Anh): logo thu nhỏ thay vì tràn hàng 10 px.
+
+### Bảo mật
+- Rủi ro mới RSK-REMEMBER-PWD (Medium) ghi trong `SECURITY_REVIEW.md`. Android `minSdk` tối thiểu 24 (Android 7.0) do kho Keystore. Build Windows cần C++ ATL.
+
+### Kiểm thử (chạy thật 10/12)
+- Backend: `test/api/login-options.test.ts` 3/3 (mặc định cho phép, công tắc `.env` thắng, tắt/bật qua Maker-Checker có audit) + bộ đầy đủ (xem báo cáo). Flutter: `flutter analyze` sạch, `flutter test` 181/181 (23 test mới trong `test/vb_floor10_remember_test.dart`; 1 test cũ đổi kỳ vọng: bản build mới đổi địa chỉ cài sẵn thì chuyển sang địa chỉ mới). Chưa chạy trên Windows/Android thật trong cloud; bộ cài Inno chưa biên dịch thử phần `[Code]` mới. Báo cáo `docs/test-reports/vb-floor10-remember-password-2026-12-10.md`.
+
 ## v0.2.1 (chưa phát hành): nhiều địa chỉ máy chủ trong ứng dụng (09/12/2026)
 
 Bối cảnh: bộ cài 0.2.0 trỏ cứng một địa chỉ (172.31.5.40:8080). Laptop máy chủ thử đổi IP theo mạng (Vietbank tầng 14, BGT tầng 17…), nên mỗi lần đổi mạng phải build lại bộ cài.

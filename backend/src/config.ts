@@ -26,6 +26,11 @@ export interface AppConfig {
   clamav: { host: string; port: number } | null;
   /** Microsoft Entra ID (OIDC SSO + token cho Microsoft 365 Copilot). null = tắt. Xem docs/16. */
   entra: EntraConfig | null;
+  /**
+   * Công tắc cứng phía máy chủ cho ô "Ghi nhớ mật khẩu" của ứng dụng cài đặt (ALLOW_REMEMBER_PASSWORD, mặc định true).
+   * false: tắt hẳn, không phụ thuộc cài đặt kiểm soát auth.allow_remember_password trong DB.
+   */
+  allowRememberPassword: boolean;
 }
 
 export interface EntraConfig {
@@ -80,6 +85,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     dataEncryptionKey: env.DATA_ENCRYPTION_KEY?.trim() || null,
     documentStorageDir: env.DOCUMENT_STORAGE_DIR ?? './data/documents',
     maxUploadMb: Number(env.MAX_UPLOAD_MB ?? 25),
+    allowRememberPassword: (env.ALLOW_REMEMBER_PASSWORD ?? 'true').trim().toLowerCase() !== 'false',
     clamav: env.CLAMAV_HOST?.trim() ? { host: env.CLAMAV_HOST.trim(), port: Number(env.CLAMAV_PORT ?? 3310) } : null,
     entra: loadEntra(env, nodeEnv),
   };

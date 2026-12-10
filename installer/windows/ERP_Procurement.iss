@@ -4,6 +4,17 @@
 #ifndef AppVersion
   #define AppVersion "0.2.0"
 #endif
+;
+; May chu theo noi cai dat (vd. VB Floor 10). Ghi tep {app}\vbp360_site.json, ung dung doc khi mo (khong can build lai):
+;   Luc bien dich : iscc /DSiteServers="VB Floor 10=10.1.2.3" /DSiteDefault="VB Floor 10" ERP_Procurement.iss
+;   Luc cai dat   : ERP_Procurement_Setup.exe /SERVER="VB Floor 10=10.1.2.3"   (them /SERVERDEFAULT="..." neu nhieu may chu)
+; Tham so luc cai dat thang gia tri luc bien dich. Khong co ca hai: khong ghi tep (dung dia chi build san trong ung dung).
+#ifndef SiteServers
+  #define SiteServers ""
+#endif
+#ifndef SiteDefault
+  #define SiteDefault ""
+#endif
 #ifndef SourceDir
   #define SourceDir "..\..\frontend\build\windows\x64\runner\Release"
 #endif
@@ -49,3 +60,50 @@ Name: "{autodesktop}\VIETBANK PROCUREMENT 360"; Filename: "{app}\ERP_Procurement
 
 [Run]
 Filename: "{app}\ERP_Procurement.exe"; Description: "{cm:LaunchProgram,VIETBANK PROCUREMENT 360}"; Flags: nowait postinstall skipifsilent
+
+[UninstallDelete]
+Type: files; Name: "{app}\vbp360_site.json"
+
+[Code]
+{ Bo ky tu co the lam hong JSON / dong lenh; dia chi may chu chi gom chu, so, . : - / = ; va khoang trang. }
+function CleanServerSpec(const S: String): String;
+var
+  I: Integer;
+  C: Char;
+begin
+  Result := '';
+  for I := 1 to Length(S) do
+  begin
+    C := S[I];
+    if ((C >= 'a') and (C <= 'z')) or ((C >= 'A') and (C <= 'Z')) or ((C >= '0') and (C <= '9')) or
+       (C = '.') or (C = ':') or (C = '-') or (C = '/') or (C = '=') or (C = ';') or (C = ' ') or (C = '_') then
+      Result := Result + C;
+  end;
+  Result := Trim(Result);
+end;
+
+procedure WriteSiteConfig();
+var
+  Servers, Def, Json: String;
+begin
+  Servers := CleanServerSpec(ExpandConstant('{param:SERVER|{#SiteServers}}'));
+  Def := CleanServerSpec(ExpandConstant('{param:SERVERDEFAULT|{#SiteDefault}}'));
+  if Servers = '' then
+    exit;
+  { Mot may chu: may chu do la mac dinh. }
+  if Def = '' then
+  begin
+    Def := Servers;
+    if Pos(';', Def) > 0 then
+      Def := Copy(Def, 1, Pos(';', Def) - 1);
+  end;
+  Json := '{"presets": "' + Servers + '", "default": "' + Def + '"}';
+  if not SaveStringToFile(ExpandConstant('{app}\vbp360_site.json'), Json, False) then
+    Log('Khong ghi duoc vbp360_site.json');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    WriteSiteConfig();
+end;

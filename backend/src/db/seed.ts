@@ -168,6 +168,7 @@ export async function seedReferenceV2(c: C): Promise<void> {
     ['calendar.working_days', [1, 2, 3, 4, 5], 'Ngày làm việc trong tuần (0 = Chủ nhật ... 6 = Thứ bảy) dùng tính SLA'],
     ['plan.unit_review_required', true, 'Kế hoạch do đơn vị lập phải được Trưởng đơn vị xác nhận trước khi gửi Phòng Mua sắm'],
     ['plan.require_catalogue', false, 'true: dòng kế hoạch thường phải chọn hàng hoá chuẩn trong hạng mục năm (trừ dòng theo dự án / bổ sung)'],
+    ['auth.allow_remember_password', true, 'Cho phép ứng dụng cài đặt ghi nhớ mật khẩu trên máy người dùng (kho an toàn của hệ điều hành). false: ẩn ô và xoá mật khẩu đã lưu ở lần mở ứng dụng tiếp theo'],
     ['sla.at_risk_ratio', 0.8, 'Mốc chuyển sang "Có nguy cơ trễ" khi đã dùng tỷ lệ này của số ngày mục tiêu'],
   ];
   for (const [key, value, desc] of settings) {

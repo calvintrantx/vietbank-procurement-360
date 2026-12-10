@@ -31,6 +31,21 @@ flutter build windows --release   # tạo ERP_Procurement.exe
 ```
 Sau đó đóng gói bằng Inno Setup thành `ERP_Procurement_Setup.exe` (shortcut, Start Menu, uninstaller). Script Inno đã soạn (`installer/windows/ERP_Procurement.iss`) nhưng chưa biên dịch.
 
+## Máy chủ mặc định theo nơi làm việc (0.2.2, vd. VB Floor 10)
+
+Mục tiêu: mọi PC/laptop tại một tầng cài xong, mở app là dùng đúng máy chủ, không phải gõ IP.
+
+- **Cách 1, lúc build (CI `release.yml`):** `server_presets = VB Floor 10=<IP>;Vietbank T7/T14=172.31.5.40;BGT T17=172.16.62.14`, `default_server = VB Floor 10`. App mở lần đầu dùng ngay "VB Floor 10"; máy đã cài bản cũ cũng tự chuyển sang máy chủ mặc định mới một lần (sau đó người dùng vẫn tự chọn máy chủ khác được).
+- **Cách 2, lúc cài (không build lại):** `ERP_Procurement_Setup.exe /SERVER="VB Floor 10=<IP>"` (cài hàng loạt thêm `/VERYSILENT`). Bộ cài ghi `vbp360_site.json` cạnh `ERP_Procurement.exe`; tệp này thắng cấu hình lúc build. Khi máy chủ đổi IP: cài lại với `/SERVER` mới (hoặc IT sửa tệp) là đủ.
+- **Điều kiện phía máy chủ:** IP phải cố định (IP tĩnh hoặc DHCP reservation do IT tầng 10 cấp), Windows Firewall mở TCP 8080 vào, mạng Wi-Fi/LAN cho phép các máy cùng tầng gọi nhau (không bật client isolation). Android dùng `http://` nhờ `usesCleartextTraffic` (đã bật từ 0.2.1).
+
+## Ghi nhớ mật khẩu (0.2.2)
+
+- Ô "Ghi nhớ mật khẩu / Remember password" ở màn hình đăng nhập của app Windows / Android / iOS (không có trên Web).
+- Lưu trong kho an toàn của hệ điều hành (Windows: mã hoá AES-GCM, khoá trong Windows Credential Manager của tài khoản Windows; Android Keystore; iOS Keychain chỉ trên máy này), tối đa 30 ngày. Bỏ tick, đổi mật khẩu, đăng nhập sai bằng mật khẩu đã lưu: xoá ngay.
+- Tắt theo chính sách: Admin đề xuất `auth.allow_remember_password = false` qua `/master/control-settings` (Maker-Checker, người khác duyệt) hoặc IT đặt `ALLOW_REMEMBER_PASSWORD=false` trong `.env` máy chủ (ưu tiên). App ẩn ô và xoá mọi mật khẩu đã lưu ở lần mở tiếp theo.
+- Build Windows cần thêm "C++ ATL" trong Visual Studio Build Tools (máy GitHub Actions có sẵn).
+
 ## Android / iOS (CHƯA BUILD, Blocked)
 
 Android: Android SDK + keystore, `flutter build appbundle`. iOS: macOS + Xcode + Apple Developer, `flutter build ipa`.

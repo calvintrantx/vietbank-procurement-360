@@ -163,6 +163,7 @@ class ServerBook extends ChangeNotifier {
     required String builtInUrl,
     this.enabled = true,
     String presets = '',
+    String defaultServer = '',
     Future<String?> Function()? read,
     Future<void> Function(String json)? write,
     DateTime Function()? clock,
@@ -173,9 +174,36 @@ class ServerBook extends ChangeNotifier {
     final b = normalizeServerUrl(builtInUrl);
     _builtInUrl = b ?? builtInUrl;
     _entries.add(ServerEntry(url: _builtInUrl, builtIn: true));
-    _activeUrl = _builtInUrl;
     _applyPresets();
+    _defaultUrl = _resolveDefault(defaultServer) ?? _builtInUrl;
+    _ensureDefaultEntry();
+    _activeUrl = _defaultUrl;
   }
+
+  /// Máy chủ mặc định: địa chỉ, hoặc tên của một máy chủ cài sẵn (vd. "VB Floor 10"). Rỗng / sai -> null.
+  String? _resolveDefault(String spec) {
+    final s = spec.trim();
+    if (s.isEmpty) return null;
+    for (final p in _presets) {
+      if (p.label.isNotEmpty && p.label.toLowerCase() == s.toLowerCase()) return p.url;
+    }
+    final one = parseServerPresets(s);
+    return one.isEmpty ? null : one.first.url;
+  }
+
+  /// Máy chủ mặc định luôn có trong sổ và không xoá được (giống địa chỉ cài sẵn).
+  void _ensureDefaultEntry() {
+    if (find(_defaultUrl) != null) return;
+    var label = '';
+    for (final p in _presets) {
+      if (p.url == _defaultUrl) label = p.label;
+    }
+    _entries.add(ServerEntry(url: _defaultUrl, label: label, addedAt: _clock()));
+  }
+
+  /// Máy chủ mặc định của bản cài hiện tại (DEFAULT_SERVER / tệp cấu hình cạnh ứng dụng; không có thì API_BASE_URL).
+  String get defaultUrl => _defaultUrl;
+  late final String _defaultUrl;
 
   final List<({String label, String url})> _presets;
 
@@ -263,6 +291,10 @@ class ServerBook extends ChangeNotifier {
         if (e == null || loaded.any((o) => o.url == e.url)) continue;
         loaded.add(e);
       }
+      String? oldBuiltIn;
+      for (final e in loaded) {
+        if (e.builtIn) oldBuiltIn = e.url;
+      }
       final built = _entries.first;
       _entries
         ..clear()
@@ -273,12 +305,21 @@ class ServerBook extends ChangeNotifier {
           return e;
         }));
       if (!_entries.any((e) => e.url == _builtInUrl)) _entries.add(built);
+      _ensureDefaultEntry();
       final a = normalizeServerUrl(j['active']?.toString() ?? '');
-      _activeUrl = (a != null && find(a) != null) ? a : _builtInUrl;
+      _activeUrl = (a != null && find(a) != null) ? a : _defaultUrl;
       _presetsApplied
         ..clear()
         ..addAll((j['presetsApplied'] as List? ?? const []).map((e) => e.toString()));
-      if (_applyPresets()) {
+      var changed = _applyPresets();
+      // Bản cài đổi máy chủ mặc định (vd. chuyển sang máy chủ VB Floor 10): dùng máy chủ mới một lần ở lần mở đầu tiên;
+      // sau đó người dùng vẫn tự chọn máy chủ khác được. Tệp cũ (0.2.1) chưa có defaultApplied: lấy địa chỉ cài sẵn cũ.
+      final prevDefault = normalizeServerUrl(j['defaultApplied']?.toString() ?? '') ?? oldBuiltIn;
+      if (prevDefault != _defaultUrl) {
+        _activeUrl = _defaultUrl;
+        changed = true;
+      }
+      if (changed) {
         await _save();
       } else {
         notifyListeners();
@@ -310,6 +351,7 @@ class ServerBook extends ChangeNotifier {
         'active': _activeUrl,
         'servers': _entries.map((e) => e.toJson()).toList(),
         'presetsApplied': _presetsApplied.toList(),
+        'defaultApplied': _defaultUrl,
       }));
     } catch (e) {
       debugPrint('save server list failed: $e');
@@ -334,7 +376,7 @@ class ServerBook extends ChangeNotifier {
     if (e == null) throw StateError('NOT_FOUND');
     final next = normalizeServerUrl(input);
     if (next == null) throw const FormatException('INVALID_ADDRESS');
-    if (next == url || e.builtIn) {
+    if (next == url || e.builtIn || isLocked(url)) {
       e.label = label.trim();
       await _save();
       return e;
@@ -348,12 +390,15 @@ class ServerBook extends ChangeNotifier {
     return n;
   }
 
-  /// Xoá địa chỉ (trừ địa chỉ cài sẵn). Xoá địa chỉ đang dùng thì quay về địa chỉ cài sẵn.
+  /// Địa chỉ không xoá được: địa chỉ cài sẵn (API_BASE_URL) và máy chủ mặc định của bản cài.
+  bool isLocked(String url) => url == _builtInUrl || url == _defaultUrl;
+
+  /// Xoá địa chỉ (trừ địa chỉ cài sẵn / mặc định). Xoá địa chỉ đang dùng thì quay về máy chủ mặc định.
   Future<void> remove(String url) async {
     final e = find(url);
-    if (e == null || e.builtIn) return;
+    if (e == null || isLocked(url)) return;
     _entries.remove(e);
-    if (_activeUrl == url) _activeUrl = _builtInUrl;
+    if (_activeUrl == url) _activeUrl = _defaultUrl;
     await _save();
   }
 

@@ -43,6 +43,8 @@ services:
       DOCUMENT_STORAGE_DIR: /data/documents
       CLAMAV_HOST: ${CLAMAV_HOST:-}
       CLAMAV_PORT: ${CLAMAV_PORT:-3310}
+      # Ô "Ghi nhớ mật khẩu" của ứng dụng cài đặt. false = tắt hẳn (ưu tiên hơn cài đặt kiểm soát auth.allow_remember_password).
+      ALLOW_REMEMBER_PASSWORD: ${ALLOW_REMEMBER_PASSWORD:-true}
       # Microsoft Entra ID SSO + API cho Microsoft 365 Copilot (docs/17). Để trống = tắt.
       ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
       ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'api_client.dart';
+import 'credential_vault.dart';
 import 'server_book.dart';
 
 class CurrentUser {
@@ -24,7 +25,9 @@ class CurrentUser {
 
 /// Trạng thái toàn app: phiên đăng nhập, giao diện sáng/tối, ngôn ngữ, master data.
 class AppState extends ChangeNotifier {
-  AppState(this.api, {ServerBook? servers}) : servers = servers ?? ServerBook.memory(api.baseUrl) {
+  AppState(this.api, {ServerBook? servers, CredentialVault? vault})
+      : servers = servers ?? ServerBook.memory(api.baseUrl),
+        vault = vault ?? CredentialVault(supported: false) {
     api.onSessionExpired = () => logout(silent: true);
     api.baseUrl = this.servers.activeUrl;
   }
@@ -33,6 +36,40 @@ class AppState extends ChangeNotifier {
 
   /// Sổ địa chỉ máy chủ (nhiều IP / tên máy theo nơi làm việc, có lịch sử).
   final ServerBook servers;
+
+  /// Kho "Ghi nhớ mật khẩu" (kho an toàn của hệ điều hành). Mặc định tắt (Web, test); main.dart bật cho ứng dụng cài đặt.
+  final CredentialVault vault;
+
+  /// Máy chủ đang dùng có cho phép ghi nhớ mật khẩu không (GET /auth/login-options). null = chưa biết (chưa hỏi được).
+  bool? rememberPasswordAllowed;
+
+  /// Hỏi máy chủ đang dùng chính sách ghi nhớ mật khẩu. Máy chủ tắt -> xoá mọi mật khẩu đã lưu trên máy này.
+  /// Không hỏi được (mất mạng) -> giữ nguyên, ẩn ô ghi nhớ cho tới khi hỏi được.
+  Future<bool> loadLoginOptions() async {
+    if (!vault.supported) {
+      rememberPasswordAllowed = false;
+      return false;
+    }
+    final url = api.baseUrl;
+    try {
+      final r = await api.get('/auth/login-options') as Map;
+      if (api.baseUrl != url) return rememberPasswordAllowed == true;
+      rememberPasswordAllowed = r['rememberPasswordAllowed'] == true;
+      if (rememberPasswordAllowed == false) await vault.forgetAll();
+    } catch (e) {
+      // Máy chủ cũ (trước 0.2.2) chưa có API này trả 404: coi như không cho phép, không xoá gì.
+      rememberPasswordAllowed = (e is ApiException && e.status == 404) ? false : null;
+    }
+    notifyListeners();
+    return rememberPasswordAllowed == true;
+  }
+
+  /// Xoá mật khẩu đã ghi nhớ cho máy chủ đang dùng (bỏ tick ô ghi nhớ).
+  Future<void> forgetSavedPassword() => vault.forget(api.baseUrl);
+
+  /// Tài khoản + mật khẩu đã ghi nhớ cho máy chủ đang dùng (chỉ khi máy chủ cho phép).
+  Future<SavedCredential?> savedCredential() async =>
+      rememberPasswordAllowed == true ? vault.load(api.baseUrl) : null;
 
   /// Thông báo một lần ở màn hình đăng nhập khi ứng dụng tự chuyển máy chủ (tên máy chủ mới).
   String? serverSwitchNotice;
@@ -44,6 +81,7 @@ class AppState extends ChangeNotifier {
     api.baseUrl = servers.activeUrl;
     api.accessToken = null;
     api.refreshToken = null;
+    rememberPasswordAllowed = null;
     notifyListeners();
   }
 
@@ -93,12 +131,28 @@ class AppState extends ChangeNotifier {
   }
 
   /// Trả về null nếu thành công; ném ApiException nếu lỗi (MFA_REQUIRED, INVALID_CREDENTIALS, ACCOUNT_LOCKED...).
-  Future<void> login(String username, String password, {String? otp}) async {
-    final data = await api.post('/auth/login', {
-      'username': username.trim(),
-      'password': password,
-      if (otp != null && otp.isNotEmpty) 'otp': otp.trim(),
-    }) as Map<String, dynamic>;
+  ///
+  /// [remember]: ghi nhớ tài khoản + mật khẩu cho máy chủ này (chỉ khi máy chủ cho phép và không phải mật khẩu tạm
+  /// phải đổi ngay); false thì xoá mật khẩu đã lưu. Sai mật khẩu / tài khoản bị khoá cũng xoá mật khẩu đã lưu.
+  Future<void> login(String username, String password, {String? otp, bool remember = false}) async {
+    final url = api.baseUrl;
+    final Map<String, dynamic> data;
+    try {
+      data = await api.post('/auth/login', {
+        'username': username.trim(),
+        'password': password,
+        if (otp != null && otp.isNotEmpty) 'otp': otp.trim(),
+      }) as Map<String, dynamic>;
+    } on ApiException catch (e) {
+      if (e.code == 'INVALID_CREDENTIALS' || e.code == 'ACCOUNT_LOCKED' || e.code == 'ACCOUNT_INACTIVE') await vault.forget(url);
+      rethrow;
+    }
+    final mustChange = ((data['user'] as Map?)?['mustChangePassword']) == true;
+    if (remember && rememberPasswordAllowed == true && !mustChange) {
+      await vault.save(url, username.trim(), password);
+    } else {
+      await vault.forget(url);
+    }
     await _applySession(data);
   }
 
@@ -162,10 +216,13 @@ class AppState extends ChangeNotifier {
   /// Đổi mật khẩu. Máy chủ thu hồi mọi phiên sau khi đổi, nên đăng xuất và yêu cầu đăng nhập lại.
   Future<void> changePassword(String current, String next) async {
     await api.post('/auth/change-password', {'currentPassword': current, 'newPassword': next});
+    await vault.forget(api.baseUrl);
     loginNotice = 'pwd.done';
     await logout(silent: true);
   }
 
+  /// Đăng xuất giữ mật khẩu đã ghi nhớ (đó là mục đích của ô ghi nhớ); muốn xoá thì bỏ tick ở màn hình đăng nhập
+  /// hoặc dùng [forgetSavedPassword]. Đổi mật khẩu, sai mật khẩu, máy chủ tắt tính năng: tự xoá.
   Future<void> logout({bool silent = false}) async {
     final rt = api.refreshToken;
     api.accessToken = null;
