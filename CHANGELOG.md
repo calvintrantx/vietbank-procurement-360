@@ -2,6 +2,10 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## Công cụ dev: Free LLM API (10/12/2026)
+
+- `tools/free-llm/`: cấu hình provider (NVIDIA NIM, Hugging Face, Groq, OpenRouter) cho Llama 3.3 70B và Qwen3 32B, `.env.example`, script test kết nối `check.py` (chỉ dùng stdlib), cấu hình gateway LiteLLM có master key. Model ID xác minh ngày 10/12: Groq đã chuyển Llama 3.3 sang Enterprise và gỡ Qwen3 32B; OpenRouter hết bản `:free`. Chỉ dùng cho thử nghiệm, không gửi dữ liệu nghiệp vụ. Không ảnh hưởng mã ứng dụng.
+
 ## Regression trên main sau khi gộp Menu (06/12/2026)
 
 - Chạy lại toàn bộ trên `main` (e5ef61f), DB E2E mới: backend 447/447, Flutter 133/133, E2E 14 script 399/399 sau khi sửa 3 script (smoke dùng `API_URL`; admin-studio cuộn tìm phiên bản hiệu lực; acceptance-mn8 `rowButton` cuộn hàng vào khung nhìn). Không có lỗi sản phẩm. Báo cáo `docs/test-reports/main-regression-2026-12-06.md`.
