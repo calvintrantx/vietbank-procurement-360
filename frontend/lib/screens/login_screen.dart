@@ -9,6 +9,7 @@ import '../core/config.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../widgets/brand_logo.dart';
+import '../widgets/server_picker.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,6 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscure = true;
   String? _error;
   bool _ssoEnabled = false;
+  bool _checkingServer = false;
 
   /// Mã lỗi SSO backend trả về qua #/login?sso_error=... (xem backend/src/modules/sso/routes.ts).
   static const ssoErrors = {
@@ -42,6 +44,20 @@ class _LoginScreenState extends State<LoginScreen> {
       if (code != null) _error = 'sso.err.${ssoErrors.contains(code) ? code : 'GENERIC'}';
       _loadSsoConfig();
     }
+    if (context.read<AppState>().servers.enabled) WidgetsBinding.instance.addPostFrameCallback((_) => _checkServer());
+  }
+
+  /// Ứng dụng cài đặt: kiểm tra máy chủ đang dùng, tự chuyển sang địa chỉ đã lưu khác nếu không phản hồi.
+  Future<bool> _checkServer() async {
+    if (!mounted) return false;
+    setState(() => _checkingServer = true);
+    var switched = false;
+    try {
+      switched = await context.read<AppState>().ensureReachableServer();
+    } finally {
+      if (mounted) setState(() => _checkingServer = false);
+    }
+    return switched;
   }
 
   Future<void> _loadSsoConfig() async {
@@ -77,6 +93,17 @@ class _LoginScreenState extends State<LoginScreen> {
       await app.login(_user.text, _pass.text, otp: _needOtp ? _otp.text : null);
     } on ApiException catch (e) {
       if (!mounted) return;
+      final app = context.read<AppState>();
+      if ((e.code == 'NETWORK_ERROR' || e.code == 'TIMEOUT') && app.servers.enabled) {
+        // Mất kết nối (vd. vừa đổi mạng): thử các địa chỉ đã lưu; không tự gửi lại mật khẩu sang máy chủ khác.
+        final switched = await _checkServer();
+        if (!mounted) return;
+        setState(() => _error = switched
+            ? context.tr('srv.retry_switched', {'n': app.servers.active.displayName})
+            : context.tr('srv.unreachable_all', {'n': app.servers.active.displayName}));
+        app.serverSwitchNotice = null;
+        return;
+      }
       setState(() {
         if (e.code == 'MFA_REQUIRED') {
           _needOtp = true;
@@ -139,6 +166,18 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 4),
               Text(context.tr('app.tagline'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               const SizedBox(height: 24),
+              if (state.servers.enabled) ...[
+                ServerPickerTile(checking: _checkingServer),
+                if (state.serverSwitchNotice != null && _error == null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    context.tr('srv.switched', {'n': state.serverSwitchNotice!}),
+                    key: const Key('server-switch-notice'),
+                    style: TextStyle(fontSize: 13, color: Colors.orange.shade900),
+                  ),
+                ],
+                const SizedBox(height: 16),
+              ],
               TextFormField(
                 key: const Key('login-username'),
                 controller: _user,

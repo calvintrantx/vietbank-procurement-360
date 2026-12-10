@@ -6,8 +6,8 @@
 | ID | Loại | Mức | Tiêu đề | Trạng thái | Chủ trì | Hành động | Chặn phát hành |
 |---|---|---|---|---|---|---|---|
 | DEF-001 | Defect | High | Thanh toán không bị chặn khi mốc chưa nghiệm thu | Closed | Core (thread Xây dựng Vietbank Procurement 360, đang sửa 28/11) | Đã sửa main 9b5c86d: PARTIAL/FINAL/RETENTION cần biên bản nghiệm thu ACCEPTED (lỗi 422 ACCEPTANCE_REQUIRED); test API ttms-contract; PMO chạy lại backend 263/263 sau merge | Yes |
-| DEF-002 | Defect | High | TTMS chưa dùng Approval Matrix cấu hình (9 dải) | Open | Core | Hợp nhất về một ma trận; migration chuyển dữ liệu; test | Yes |
-| DEF-003 | Defect | Medium | Phiếu trình ký/stamp chưa có cho TTMS và hợp đồng | Open | Core | Dùng lại approval-sheet cho TTMS/HĐ | No |
+| DEF-002 | Defect | High | TTMS chưa dùng Approval Matrix cấu hình (9 dải) | Closed | Core | Đã sửa 09/12/2026: TTMS dùng chung approval_matrix (Maker-Checker), approval_rules ngừng dùng (PUT trả 410), migration 017, test API + unit + E2E acceptance-mn8 | Yes |
+| DEF-003 | Defect | Medium | Phiếu trình ký/stamp chưa có cho TTMS và hợp đồng | Closed | Core | Đã làm 09/12/2026: GET /ttms/:id/approval-sheet + nút In phiếu trình ký. Hợp đồng không có bước duyệt trong hệ thống (duyệt qua TTMS, bản HĐ ký lưu kho tài liệu) nên không cần phiếu riêng | No |
 | DEF-004 | Defect | Medium | Token chỉ giữ trong bộ nhớ | Open | Core | HttpOnly cookie (Web), flutter_secure_storage (mobile/desktop) | No |
 | DEF-005 | Defect | Medium | Rate limit và job nền chạy trong bộ nhớ từng instance | Open | Core | Redis/advisory lock PostgreSQL cho job; rate limit phân tán | No |
 | DEF-006 | Defect | Medium | DB đã triển khai không tự nhận quyền mới khi nâng cấp | Open | Core | Migration cấp quyền theo phiên bản; ghi vào hướng dẫn nâng cấp | Yes |

@@ -19,6 +19,7 @@ export function fontDir(): string {
 export interface SheetApproval {
   step_no: number; round_no: number; required_role_code: string; role_name: string | null; level_name: string | null;
   status: string; comment: string | null; decided_at: Date | string | null; approver_name: string | null;
+  stage?: string; seat?: string | null; on_behalf_of_name?: string | null;
 }
 
 export function fmtDateTime(v: Date | string | null | undefined): string {
@@ -48,13 +49,51 @@ export async function approvalSheetData(c: DbClient, p: Principal, id: string) {
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  approved: 'ĐÃ DUYỆT', rejected: 'TỪ CHỐI', pending: 'CHỜ DUYỆT', superseded: 'THAY THẾ',
+  approved: 'ĐÃ DUYỆT', rejected: 'TỪ CHỐI', pending: 'CHỜ DUYỆT', superseded: 'THAY THẾ', waiting: 'CHƯA TỚI BƯỚC', returned: 'TRẢ LẠI',
 };
 
 export function renderApprovalSheet(pr: Record<string, any>, approvals: SheetApproval[], printedBy: string): Promise<Buffer> {
+  const info: [string, string][] = [
+    ['Mã PR', String(pr.code ?? '')], ['Tiêu đề', String(pr.title ?? '')],
+    ['Phòng/Ban đề nghị', String(pr.department_name ?? '')], ['Người đề nghị', String(pr.requester_name ?? '')],
+    ['Loại chi phí', String(pr.expense_type ?? '')], ['Giá trị dự toán', fmtMoney(pr.budget_amount, pr.currency)],
+    ['Trạng thái', String(pr.status ?? '')], ['Hạn xử lý', fmtDate(pr.deadline)],
+    ['Mô tả', String(pr.description ?? '')],
+  ];
+  return renderSheet({ code: String(pr.code ?? ''), info, approvals, printedBy, emptyText: 'Chưa có bước phê duyệt nào được tạo cho PR này.' });
+}
+
+/** Dữ liệu phiếu TTMS (DEF-003): vòng phê duyệt mới nhất, gồm giai đoạn nội bộ và HĐQLMS theo ghế. */
+export async function ttmsSheetData(c: DbClient, ttmsId: string): Promise<SheetApproval[]> {
+  return (await c.query(
+    `SELECT a.step_no, a.round_no, a.stage, a.seat, COALESCE(a.required_role_code, '') AS required_role_code, r.name_vi AS role_name, a.level_name, a.status, a.comment, a.decided_at,
+            u.full_name AS approver_name, ob.full_name AS on_behalf_of_name
+       FROM ttms_approvals a LEFT JOIN users u ON u.id = a.decided_by LEFT JOIN users ob ON ob.id = a.on_behalf_of
+       LEFT JOIN roles r ON r.code = a.required_role_code
+      WHERE a.ttms_id = $1 AND a.round_no = (SELECT max(round_no) FROM ttms_approvals WHERE ttms_id = $1)
+      ORDER BY a.stage DESC, a.step_no, a.seat`, [ttmsId])).rows as SheetApproval[];
+}
+
+const SEAT_LABEL: Record<string, string> = {
+  MEMBER_1: 'HĐQLMS · Thành viên 1', MEMBER_2: 'HĐQLMS · Thành viên 2', MEMBER_3: 'HĐQLMS · Thành viên 3',
+  VICE_CHAIR: 'HĐQLMS · Phó Chủ tịch', CHAIR: 'HĐQLMS · Chủ tịch',
+};
+
+export function renderTtmsApprovalSheet(t: Record<string, any>, approvals: SheetApproval[], printedBy: string): Promise<Buffer> {
+  const info: [string, string][] = [
+    ['Mã TTMS / PO', String(t.code ?? '')], ['Tiêu đề', String(t.title ?? '')],
+    ['Người lập', String(t.prepared_by_name ?? '')], ['Tổng giá trị (gồm VAT)', t.total_vnd == null ? '—' : fmtMoney(t.total_vnd, 'VND')],
+    ['Trình HĐQLMS', t.committee_required ? 'Có' : 'Không'], ['Phiên bản hồ sơ', String(t.doc_version ?? '')],
+    ['Trạng thái', String(t.status ?? '')], ['Mô tả', String(t.description ?? '')],
+  ];
+  return renderSheet({ code: String(t.code ?? ''), info, approvals, printedBy, emptyText: 'TTMS chưa được trình duyệt nên chưa có bước phê duyệt.' });
+}
+
+function renderSheet(o: { code: string; info: [string, string][]; approvals: SheetApproval[]; printedBy: string; emptyText: string }): Promise<Buffer> {
+  const { info, approvals, printedBy } = o;
   return new Promise((resolve, reject) => {
     const dir = fontDir();
-    const doc = new PDFDocument({ size: 'A4', margin: 40, info: { Title: `Phiếu trình ký ${pr.code}`, Author: 'VIETBANK PROCUREMENT 360' } });
+    const doc = new PDFDocument({ size: 'A4', margin: 40, info: { Title: `Phiếu trình ký ${o.code}`, Author: 'VIETBANK PROCUREMENT 360' } });
     const chunks: Buffer[] = [];
     doc.on('data', (b: Buffer) => chunks.push(b));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
@@ -68,13 +107,6 @@ export function renderApprovalSheet(pr: Record<string, any>, approvals: SheetApp
     doc.font('R').fontSize(10).text('Phòng Mua sắm · VIETBANK PROCUREMENT 360', { align: 'center' });
     doc.moveDown(0.8);
 
-    const info: [string, string][] = [
-      ['Mã PR', String(pr.code ?? '')], ['Tiêu đề', String(pr.title ?? '')],
-      ['Phòng/Ban đề nghị', String(pr.department_name ?? '')], ['Người đề nghị', String(pr.requester_name ?? '')],
-      ['Loại chi phí', String(pr.expense_type ?? '')], ['Giá trị dự toán', fmtMoney(pr.budget_amount, pr.currency)],
-      ['Trạng thái', String(pr.status ?? '')], ['Hạn xử lý', fmtDate(pr.deadline)],
-      ['Mô tả', String(pr.description ?? '')],
-    ];
     for (const [k, v] of info) {
       const y = doc.y;
       doc.font('S').fontSize(10).text(k, 40, y, { width: 140 });
@@ -89,14 +121,17 @@ export function renderApprovalSheet(pr: Record<string, any>, approvals: SheetApp
       if (doc.y > 640) doc.addPage();
       const top = doc.y; const h = 110;
       doc.rect(40, top, W, h).strokeColor('#888').lineWidth(0.7).stroke();
-      doc.font('B').fontSize(10).fillColor('#000').text(`Bước ${a.step_no}: ${a.level_name ?? a.role_name ?? a.required_role_code}`, 48, top + 6, { width: W - 16 });
+      const label = a.seat ? SEAT_LABEL[a.seat] ?? a.seat
+        : a.level_name && a.role_name && a.level_name !== a.role_name ? `${a.level_name} (${a.role_name})` : (a.level_name ?? a.role_name ?? a.required_role_code);
+      doc.font('B').fontSize(10).fillColor('#000').text(`Bước ${a.step_no}: ${label}`, 48, top + 6, { width: W - 16 });
       // Khung stamp xác nhận (ghi tên + ngày giờ)
       const sx = 48, sy = top + 26, sw = 240, sh = 76;
-      const decided = a.status === 'approved' || a.status === 'rejected';
-      const color = a.status === 'approved' ? '#1b6e2f' : a.status === 'rejected' ? '#a31515' : '#777';
+      const decided = a.status === 'approved' || a.status === 'rejected' || a.status === 'returned';
+      const color = a.status === 'approved' ? '#1b6e2f' : a.status === 'rejected' || a.status === 'returned' ? '#a31515' : '#777';
       doc.save().lineWidth(1.6).strokeColor(color).roundedRect(sx, sy, sw, sh, 4).stroke().restore();
       doc.font('B').fontSize(11).fillColor(color).text(STATUS_LABEL[a.status] ?? a.status.toUpperCase(), sx + 6, sy + 6, { width: sw - 12, align: 'center' });
-      doc.font('S').fontSize(9.5).text(decided ? (a.approver_name ?? '') : '(chưa có xác nhận)', sx + 6, sy + 24, { width: sw - 12, align: 'center' });
+      const who = decided ? `${a.approver_name ?? ''}${a.on_behalf_of_name ? ` (thay ${a.on_behalf_of_name})` : ''}` : '(chưa có xác nhận)';
+      doc.font('S').fontSize(9.5).text(who, sx + 6, sy + 24, { width: sw - 12, align: 'center' });
       doc.font('R').fontSize(9).text(decided ? fmtDateTime(a.decided_at) : '', sx + 6, sy + 40, { width: sw - 12, align: 'center' });
       if (a.comment) doc.fontSize(8).text(`Ý kiến: ${a.comment}`, sx + 6, sy + 54, { width: sw - 12, height: 20, ellipsis: true });
       // Ô ký tay
@@ -106,7 +141,7 @@ export function renderApprovalSheet(pr: Record<string, any>, approvals: SheetApp
       doc.fillColor('#000');
       doc.y = top + h + 8;
     }
-    if (approvals.length === 0) doc.font('R').fontSize(10).text('Chưa có bước phê duyệt nào được tạo cho PR này.');
+    if (approvals.length === 0) doc.font('R').fontSize(10).text(o.emptyText);
 
     doc.moveDown(1);
     doc.font('R').fontSize(8).fillColor('#555').text(

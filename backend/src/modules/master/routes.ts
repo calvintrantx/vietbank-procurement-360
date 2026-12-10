@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncTypebox as FastifyPluginAsync } from '@fastify/t
 import { Type, type Static } from 'typebox';
 import { auditCtx, me } from '../../app.js';
 import { writeAudit } from '../../core/audit.js';
-import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
+import { AppError, badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { requirePerm } from '../../core/rbac/policy.js';
 import { withTx } from '../../db/pool.js';
 
@@ -258,26 +258,9 @@ const routes: FastifyPluginAsync = async (app) => {
   }, async (req) => {
     const p = me(req);
     requirePerm(p, 'master.manage');
-    for (const it of req.body.items) {
-      if (it.max_amount_vnd !== null && BigInt(it.max_amount_vnd) <= BigInt(it.min_amount_vnd)) {
-        throw badRequest('INVALID_RANGE', 'max_amount_vnd must be greater than min_amount_vnd', it);
-      }
-      if (['ADMIN', 'GUEST', 'AUDITOR', 'REQUESTOR'].includes(it.required_role_code)) {
-        throw badRequest('INVALID_APPROVER_ROLE', `${it.required_role_code} cannot be an approver role`);
-      }
-    }
-    return withTx(db, async (c) => {
-      const before = (await c.query(`SELECT category_id, purchase_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code FROM approval_rules WHERE stage = 'INTERNAL' ORDER BY 1,2,3,5`)).rows;
-      await c.query(`DELETE FROM approval_rules WHERE stage = 'INTERNAL'`);
-      for (const it of req.body.items) {
-        await c.query(
-          `INSERT INTO approval_rules (stage, category_id, purchase_type, min_amount_vnd, max_amount_vnd, step_no, required_role_code)
-           VALUES ('INTERNAL',$1,$2,$3,$4,$5,$6)`,
-          [it.category_id, it.purchase_type, it.min_amount_vnd, it.max_amount_vnd, it.step_no, it.required_role_code]);
-      }
-      await writeAudit(c, { ...auditCtx(req), action: 'config.approval_rules_replaced', entity: 'approval_rules', before, after: req.body.items });
-      return { items: req.body.items };
-    });
+    // DEF-002: TTMS đã dùng chung Approval Matrix (Maker-Checker). Bảng quy tắc riêng không còn hiệu lực nên không cho sửa
+    // (tránh một người có master.manage đổi thẩm quyền mà không qua kiểm soát kép).
+    throw new AppError(410, 'APPROVAL_RULES_DEPRECATED', 'TTMS approvals now use the approval matrix; propose changes via /approval-matrix/proposals');
   });
 
   // ---------- HĐQLMS: 5 ghế ----------

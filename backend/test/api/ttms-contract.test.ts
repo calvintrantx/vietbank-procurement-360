@@ -72,7 +72,7 @@ describe('TTMS: line-level controls', () => {
   });
 });
 
-describe('TTMS: internal approval (< 500M: Team Lead -> Manager)', () => {
+describe('TTMS: internal approval uses the shared Approval Matrix (200–300M band: Approver 1 Manager -> Approver 2 Director)', () => {
   it('runs sequential steps with maker-checker, scope and final-document checks', async () => {
     let t = approvedTtms;
     const sub = await ctx.api('buyer1', 'POST', `${T}/${t.id}/submit`, { version: t.version });
@@ -80,23 +80,23 @@ describe('TTMS: internal approval (< 500M: Team Lead -> Manager)', () => {
     t = sub.body;
     expect(t.status).toBe('INTERNAL_REVIEW');
     expect(t.committee_required).toBe(false);
-    expect(t.approvals.map((a: any) => `${a.required_role_code}:${a.status}`)).toEqual(['TEAM_LEAD:pending', 'MANAGER:waiting']);
+    expect(t.approvals.map((a: any) => `${a.required_role_code}:${a.level_name}:${a.status}`)).toEqual(['MANAGER:Approver 1:pending', 'DIRECTOR:Approver 2:waiting']);
 
     expect((await decide('buyer1', t, 'approve')).body.error.code).toBe('NOT_APPROVER'); // người lập
-    expect((await decide('manager', t, 'approve')).body.error.code).toBe('NOT_APPROVER'); // chưa tới bước
+    expect((await decide('director', t, 'approve')).body.error.code).toBe('NOT_APPROVER'); // chưa tới bước
     expect((await decide('lead.gen', t, 'approve')).status).toBe(404); // khác team: không thấy TTMS
-    const pending = await ctx.api('lead.it', 'GET', `${T}?pending_my_approval=true`);
+    const pending = await ctx.api('manager', 'GET', `${T}?pending_my_approval=true`);
     expect(pending.body.items.map((x: any) => x.id)).toContain(t.id);
 
-    const s1 = await decide('lead.it', t, 'approve');
+    const s1 = await decide('manager', t, 'approve');
     expect(s1.status, JSON.stringify(s1.body)).toBe(200);
     t = s1.body;
     expect(t.approvals.map((a: any) => a.status)).toEqual(['approved', 'pending']);
-    const noDoc = await decide('manager', t, 'approve');
+    const noDoc = await decide('director', t, 'approve');
     expect(noDoc.status).toBe(422);
     expect(noDoc.body.error.code).toBe('FINAL_DOCUMENT_REQUIRED');
     await uploadFinal('buyer1', t.id);
-    const fin = await decide('manager', t, 'approve');
+    const fin = await decide('director', t, 'approve');
     expect(fin.status, JSON.stringify(fin.body)).toBe(200);
     expect(fin.body.status).toBe('APPROVED');
     expect(fin.body.locked_at).toBeTruthy();
@@ -111,16 +111,16 @@ describe('TTMS: internal approval (< 500M: Team Lead -> Manager)', () => {
     const pr = await prWithLine('buyer1', '100000000', '2', '40000000');
     let t = (await ctx.api('buyer1', 'POST', T, { title: 'TTMS trả lại', lines: [{ pr_line_id: pr.lines[0].id, vendor_id: vendor, quantity: '2', unit_price: '40000000' }] })).body;
     t = (await ctx.api('buyer1', 'POST', `${T}/${t.id}/submit`, { version: t.version })).body;
-    expect((await decide('lead.it', t, 'return')).body.error.code).toBe('COMMENT_REQUIRED');
-    t = (await decide('lead.it', t, 'return', 'Bổ sung bảng so sánh giá')).body;
+    expect((await decide('manager', t, 'return')).body.error.code).toBe('COMMENT_REQUIRED');
+    t = (await decide('manager', t, 'return', 'Bổ sung bảng so sánh giá')).body;
     expect(t.status).toBe('RETURNED');
-    expect(t.approvals.map((a: any) => a.status)).toEqual(['returned', 'superseded']);
+    expect(t.approvals.map((a: any) => a.status)).toEqual(['returned']); // dải ≤ 100 triệu: 1 cấp
     const edited = await ctx.api('buyer1', 'PATCH', `${T}/${t.id}`, { version: t.version, lines: [{ pr_line_id: pr.lines[0].id, vendor_id: vendor2, quantity: '2', unit_price: '39000000' }] });
     expect(edited.status, JSON.stringify(edited.body)).toBe(200);
     t = (await ctx.api('buyer1', 'POST', `${T}/${t.id}/submit`, { version: edited.body.version })).body;
     expect(t.doc_version).toBe(2);
-    expect(t.approvals.filter((a: any) => a.round_no === 2)).toHaveLength(2);
-    t = (await decide('lead.it', t, 'reject', 'Không còn nhu cầu')).body;
+    expect(t.approvals.filter((a: any) => a.round_no === 2)).toHaveLength(1);
+    t = (await decide('manager', t, 'reject', 'Không còn nhu cầu')).body;
     expect(t.status).toBe('REJECTED');
     // TTMS bị từ chối trả lại số lượng cho line
     const prAfter = (await ctx.api('buyer1', 'GET', `${PR}/${pr.id}`)).body;
@@ -133,7 +133,6 @@ describe('TTMS: internal approval (< 500M: Team Lead -> Manager)', () => {
     const pr = await prWithLine('buyer2', '50000000', '1', '50000000');
     let t = (await ctx.api('buyer2', 'POST', T, { title: 'TTMS uỷ quyền', lines: [{ pr_line_id: pr.lines[0].id, vendor_id: vendor, quantity: '1', unit_price: '45000000' }] })).body;
     t = (await ctx.api('buyer2', 'POST', `${T}/${t.id}/submit`, { version: t.version })).body;
-    t = (await decide('lead.it', t, 'approve')).body;
     await uploadFinal('buyer2', t.id);
     // Giám đốc không có vai trò MANAGER nhưng được Trưởng phòng uỷ quyền
     const r = await decide('director', t, 'approve');
@@ -145,6 +144,14 @@ describe('TTMS: internal approval (< 500M: Team Lead -> Manager)', () => {
   });
 });
 
+describe('DEF-002: one approval authority', () => {
+  it('no longer lets a single admin replace the legacy TTMS approval rules', async () => {
+    const r = await ctx.api('admin', 'PUT', '/api/v1/master/approval-rules', { items: [{ category_id: null, purchase_type: null, min_amount_vnd: '0', max_amount_vnd: null, step_no: 1, required_role_code: 'MANAGER' }] });
+    expect(r.status).toBe(410);
+    expect(r.body.error.code).toBe('APPROVAL_RULES_DEPRECATED');
+  });
+});
+
 describe('TTMS: HĐQLMS (>= 1 billion VND, 5 seats)', () => {
   it('requires internal approval, then 3 members in parallel, vice chair, chair', async () => {
     const pr = await prWithLine('buyer1', '2000000000', '1', '2000000000');
@@ -153,10 +160,11 @@ describe('TTMS: HĐQLMS (>= 1 billion VND, 5 seats)', () => {
     t = (await ctx.api('buyer1', 'POST', `${T}/${t.id}/submit`, { version: t.version })).body;
     expect(t.committee_required).toBe(true);
     expect(t.approvals.map((a: any) => `${a.stage}:${a.step_no}:${a.seat ?? a.required_role_code}`)).toEqual([
-      'INTERNAL:1:TEAM_LEAD', 'INTERNAL:2:MANAGER', 'INTERNAL:3:DIRECTOR',
+      // Dải 1,5–2 tỷ có 4 cấp; cấp 3–4 (vai trò HĐQLMS) do giai đoạn HĐQLMS theo ghế đảm nhận
+      'INTERNAL:1:MANAGER', 'INTERNAL:2:DIRECTOR',
       'COMMITTEE:1:MEMBER_1', 'COMMITTEE:1:MEMBER_2', 'COMMITTEE:1:MEMBER_3', 'COMMITTEE:2:VICE_CHAIR', 'COMMITTEE:3:CHAIR',
     ]);
-    for (const u of ['lead.it', 'manager', 'director']) {
+    for (const u of ['manager', 'director']) {
       const r = await decide(u, t, 'approve');
       expect(r.status, `${u}: ${JSON.stringify(r.body)}`).toBe(200);
       t = r.body;
@@ -177,6 +185,16 @@ describe('TTMS: HĐQLMS (>= 1 billion VND, 5 seats)', () => {
     expect(fin.status, JSON.stringify(fin.body)).toBe(200);
     expect(fin.body.status).toBe('APPROVED');
     expect(fin.body.approvals.every((a: any) => a.status === 'approved')).toBe(true);
+
+    // DEF-003: phiếu trình ký TTMS có stamp từng bước (nội bộ + 5 ghế HĐQLMS), có kiểm soát phạm vi và nhật ký
+    const sheet = await ctx.app.inject({ method: 'GET', url: `${T}/${t.id}/approval-sheet`, headers: { authorization: `Bearer ${await ctx.token('buyer1')}` } });
+    expect(sheet.statusCode).toBe(200);
+    expect(sheet.headers['content-type']).toBe('application/pdf');
+    expect(sheet.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(sheet.rawPayload.length).toBeGreaterThan(4000);
+    expect((await ctx.app.inject({ method: 'GET', url: `${T}/${t.id}/approval-sheet` })).statusCode).toBe(401);
+    expect((await ctx.app.inject({ method: 'GET', url: `${T}/${t.id}/approval-sheet`, headers: { authorization: `Bearer ${await ctx.token('lead.gen')}` } })).statusCode).toBe(404);
+    expect((await ctx.pool.query(`SELECT 1 FROM audit_logs WHERE action = 'ttms.approval_sheet_printed' AND entity_id = $1`, [t.id])).rowCount).toBe(1);
 
     // Email chính thức: sau phê duyệt nội bộ gửi từ muasam@, sau HĐQLMS gửi từ hoidongquanlymuasam@ (chờ xem trước / duyệt & gửi)
     const mails = (await ctx.pool.query(

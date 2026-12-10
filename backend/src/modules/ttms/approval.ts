@@ -2,6 +2,8 @@
  * Logic thuần (không DB) cho phê duyệt TTMS: chọn bước nội bộ theo quy tắc và dựng các bước HĐQLMS.
  * Bước có cùng step_no trong cùng giai đoạn được xử lý SONG SONG; khác step_no thì TUẦN TỰ.
  */
+import { selectApprovalSteps, type MatrixRow } from '../pr/approval.js';
+
 export interface RuleRow {
   stage: 'INTERNAL' | 'COMMITTEE';
   category_id: string | null;
@@ -18,6 +20,7 @@ export interface PlannedStep {
   required_role_code: string | null;
   seat?: string;
   assigned_user_id?: string;
+  level_name?: string | null;
 }
 
 /**
@@ -47,6 +50,24 @@ export function selectInternalSteps(rules: RuleRow[], totalVnd: bigint, category
     }
   }
   return [];
+}
+
+/** Vai trò thuộc HĐQLMS: khi TTMS phải trình HĐQLMS, các cấp này do giai đoạn COMMITTEE (theo ghế) đảm nhận, không lặp ở giai đoạn nội bộ. */
+export const COMMITTEE_ROLES = ['COMMITTEE', 'COMMITTEE_VICE_CHAIR', 'COMMITTEE_CHAIR'];
+
+/**
+ * DEF-002: TTMS dùng CHUNG Approval Matrix cấu hình (9 dải, thay đổi qua Maker-Checker) với PR, không còn bảng quy tắc riêng.
+ * - Loại PR: nếu mọi dòng TTMS thuộc PR cùng một loại thì dùng cấu hình riêng của loại đó (nếu có), ngược lại dùng cấu hình chung.
+ * - Dải "≤ ngưỡng" giống PR (selectApprovalSteps).
+ * - Khi phải trình HĐQLMS, bỏ các cấp có vai trò HĐQLMS ở giai đoạn nội bộ (HĐQLMS duyệt theo ghế ở giai đoạn sau).
+ */
+export function selectTtmsMatrixSteps(rows: MatrixRow[], prTypes: string[], totalVnd: bigint, committeeRequired: boolean): PlannedStep[] {
+  const types = [...new Set(prTypes)];
+  // Loại '__MIXED__' không có cấu hình riêng nên selectApprovalSteps rơi về cấu hình chung.
+  const steps = selectApprovalSteps(rows, types.length === 1 ? types[0] : '__MIXED__', totalVnd.toString());
+  return steps
+    .filter((s) => !(committeeRequired && COMMITTEE_ROLES.includes(s.required_role_code)))
+    .map((s) => ({ stage: 'INTERNAL' as const, step_no: s.step_no, required_role_code: s.required_role_code, level_name: s.level_name, assigned_user_id: s.approver_user_id ?? undefined }));
 }
 
 export const COMMITTEE_SEATS = ['MEMBER_1', 'MEMBER_2', 'MEMBER_3', 'VICE_CHAIR', 'CHAIR'] as const;
