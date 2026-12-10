@@ -142,7 +142,8 @@ void main() {
       expect(b.activeUrl, 'http://10.20.17.6:8080/api/v1');
     });
 
-    test('bản build mới đổi địa chỉ cài sẵn: địa chỉ cũ thành địa chỉ thường, giữ lịch sử', () async {
+    // 0.2.2: bản cài đổi máy chủ mặc định thì lần mở đầu tiên dùng máy chủ mới (trước đây giữ máy chủ cũ).
+    test('bản build mới đổi địa chỉ cài sẵn: địa chỉ cũ thành địa chỉ thường, giữ lịch sử, chuyển sang địa chỉ mới', () async {
       final p = MemPrefs();
       final old = book(p);
       await old.recordLogin(t14);
@@ -151,7 +152,7 @@ void main() {
       expect(b.find(t17)!.builtIn, isTrue);
       expect(b.find(t14)!.builtIn, isFalse);
       expect(b.find(t14)!.useCount, 1);
-      expect(b.activeUrl, t14);
+      expect(b.activeUrl, t17);
     });
 
     test('tệp lưu hỏng thì vẫn chạy với địa chỉ cài sẵn', () async {

@@ -7,7 +7,9 @@ import 'ai/copilot_controller.dart';
 import 'core/api_client.dart';
 import 'core/app_state.dart';
 import 'core/config.dart';
+import 'core/credential_vault.dart';
 import 'core/server_book.dart';
+import 'core/site_config.dart';
 import 'core/theme.dart';
 import 'screens/budget_screens.dart';
 import 'screens/plan_import_screen.dart';
@@ -48,9 +50,19 @@ import 'widgets/app_shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Ứng dụng Windows / Android / iOS: cho phép lưu nhiều địa chỉ máy chủ. Web dùng cùng địa chỉ với trang.
-  final servers = ServerBook(builtInUrl: AppConfig.apiBaseUrl, enabled: !kIsWeb, presets: AppConfig.serverPresets);
+  // Máy chủ theo nơi cài đặt (tệp vbp360_site.json do bộ cài ghi) được ưu tiên hơn cấu hình lúc build.
+  final site = kIsWeb
+      ? const SiteConfig()
+      : (await SiteConfig.loadFile()).mergedOver(const SiteConfig(presets: AppConfig.serverPresets, defaultServer: AppConfig.defaultServer));
+  final servers = ServerBook(
+    builtInUrl: AppConfig.apiBaseUrl,
+    enabled: !kIsWeb,
+    presets: site.presets,
+    defaultServer: site.defaultServer,
+  );
   await servers.load();
-  runApp(VbpApp(state: AppState(ApiClient(), servers: servers)));
+  // Ghi nhớ mật khẩu: chỉ ứng dụng cài đặt (kho an toàn của hệ điều hành); Web không hỗ trợ.
+  runApp(VbpApp(state: AppState(ApiClient(), servers: servers, vault: CredentialVault(supported: !kIsWeb))));
 }
 
 class VbpApp extends StatefulWidget {

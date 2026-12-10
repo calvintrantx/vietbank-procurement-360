@@ -30,6 +30,7 @@ Cập nhật 28/11/2026 bởi rà soát PMO/QA. Đây là rà soát nội bộ d
 | RSK-010 | Medium | Quét mã độc chỉ cơ bản, ClamAV chưa thử | Bật `CLAMAV_HOST`, thử EICAR thật |
 | DEF-005 | Medium | Rate limit và job nền trong bộ nhớ từng instance | Chuyển sang lưu chung khi chạy nhiều instance |
 | DEF-006 | Medium | DB đã triển khai không tự nhận quyền mới khi nâng cấp | Migration đồng bộ quyền |
+| RSK-REMEMBER-PWD | Medium | Ô "Ghi nhớ mật khẩu" (0.2.2): ai dùng được tài khoản Windows / điện thoại đã mở khoá thì đăng nhập được app; mã độc chạy dưới tài khoản người dùng có thể đọc kho bí mật. MFA (nếu bật) vẫn hỏi OTP. | Đã giảm thiểu: chỉ kho an toàn hệ điều hành (không lưu tệp thường, không lưu trên máy chủ), hết hạn 30 ngày, xoá khi bỏ tick / đổi mật khẩu / sai mật khẩu, không có trên Web, Admin tắt được qua Maker-Checker hoặc `.env`. ATTT Vietbank cần quyết định bật hay tắt cho Production; khuyến nghị tắt với máy dùng chung và tài khoản có quyền phê duyệt. |
 | REQ-SE-003 | — | SSO/LDAP/AD chưa có | Chờ thông tin hệ thống đích (Q-15) |
 | REQ-MN-052 | — | Đặc tả Menu yêu cầu quyền Print/Download/Share/Export/Configure tách riêng và đồng nhất trên mọi nền tảng, API, Dashboard, Report, AI | Thread Tái cấu trúc menu; kiểm thử AT-MN-33 |
 | REQ-MN-017 / 018 | — | RFx không lộ ngân sách nội bộ và danh sách Vendor cạnh tranh | Test tự động khi làm RFx mới |

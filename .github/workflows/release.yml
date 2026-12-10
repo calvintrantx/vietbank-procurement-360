@@ -6,6 +6,7 @@ on:
       api_base_url: { description: 'API base URL, vd. https://procurement.example/api/v1', required: true }
       version: { description: 'Phien ban', required: true, default: '0.2.0' }
       server_presets: { description: 'May chu cai san them, vd. Vietbank T14=172.31.5.40;BGT T17=172.16.62.14', required: false, default: '' }
+      default_server: { description: 'May chu mac dinh khi mo app (ten trong server_presets hoac dia chi), vd. VB Floor 10', required: false, default: '' }
   push:
     tags: ['v*']
 env:
@@ -14,6 +15,7 @@ env:
   APP_VERSION: ${{ inputs.version || '0.2.0' }}
   # Doc qua bien moi truong trong lenh build (khong chen truc tiep vao script).
   SERVER_PRESETS: ${{ inputs.server_presets || vars.SERVER_PRESETS || '' }}
+  DEFAULT_SERVER: ${{ inputs.default_server || vars.DEFAULT_SERVER || '' }}
 jobs:
   windows:
     runs-on: windows-latest
@@ -26,7 +28,7 @@ jobs:
         run: |
           flutter pub get
           flutter test
-          flutter build windows --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} "--dart-define=SERVER_PRESETS=$env:SERVER_PRESETS"
+          flutter build windows --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} "--dart-define=SERVER_PRESETS=$env:SERVER_PRESETS" "--dart-define=DEFAULT_SERVER=$env:DEFAULT_SERVER"
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Build installer
@@ -80,8 +82,8 @@ jobs:
         run: |
           flutter pub get
           flutter test
-          flutter build apk --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} "--dart-define=SERVER_PRESETS=$SERVER_PRESETS"
-          flutter build appbundle --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} "--dart-define=SERVER_PRESETS=$SERVER_PRESETS"
+          flutter build apk --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} "--dart-define=SERVER_PRESETS=$SERVER_PRESETS" "--dart-define=DEFAULT_SERVER=$DEFAULT_SERVER"
+          flutter build appbundle --release --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} "--dart-define=SERVER_PRESETS=$SERVER_PRESETS" "--dart-define=DEFAULT_SERVER=$DEFAULT_SERVER"
       - name: Xac minh chu ky APK (apksigner)
         run: |
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
@@ -111,7 +113,7 @@ jobs:
         run: |
           flutter pub get
           flutter test
-          flutter build ios --release --no-codesign --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} "--dart-define=SERVER_PRESETS=$SERVER_PRESETS"
+          flutter build ios --release --no-codesign --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} "--dart-define=SERVER_PRESETS=$SERVER_PRESETS" "--dart-define=DEFAULT_SERVER=$DEFAULT_SERVER"
       - uses: actions/upload-artifact@v4
         with: { name: ios-unsigned, path: frontend/build/ios/iphoneos/Runner.app }
   web:
@@ -123,6 +125,6 @@ jobs:
       - working-directory: frontend
         run: |
           flutter pub get
-          flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} "--dart-define=SERVER_PRESETS=$SERVER_PRESETS"
+          flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=${{ env.API_BASE_URL }} "--dart-define=SERVER_PRESETS=$SERVER_PRESETS" "--dart-define=DEFAULT_SERVER=$DEFAULT_SERVER"
       - uses: actions/upload-artifact@v4
         with: { name: web, path: frontend/build/web }

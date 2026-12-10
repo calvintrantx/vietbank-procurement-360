@@ -30,6 +30,12 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _ssoEnabled = false;
   bool _checkingServer = false;
 
+  /// Ô "Ghi nhớ mật khẩu" (chỉ ứng dụng cài đặt, khi máy chủ cho phép).
+  bool _remember = false;
+
+  /// Máy chủ đã hỏi chính sách ghi nhớ / đã điền mật khẩu đã lưu (đổi máy chủ thì hỏi lại).
+  String? _optionsFor;
+
   /// Mã lỗi SSO backend trả về qua #/login?sso_error=... (xem backend/src/modules/sso/routes.ts).
   static const ssoErrors = {
     'SSO_INVALID_STATE', 'SSO_CANCELLED', 'SSO_TOKEN_INVALID', 'SSO_IDP_UNAVAILABLE', 'SSO_NO_ACCOUNT',
@@ -44,8 +50,40 @@ class _LoginScreenState extends State<LoginScreen> {
       if (code != null) _error = 'sso.err.${ssoErrors.contains(code) ? code : 'GENERIC'}';
       _loadSsoConfig();
     }
-    if (context.read<AppState>().servers.enabled) WidgetsBinding.instance.addPostFrameCallback((_) => _checkServer());
+    if (context.read<AppState>().servers.enabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await _checkServer();
+        await _loadRemembered();
+      });
+    }
   }
+
+  /// Hỏi máy chủ có cho ghi nhớ mật khẩu không; có thì điền tài khoản + mật khẩu đã lưu cho máy chủ này.
+  Future<void> _loadRemembered() async {
+    if (!mounted) return;
+    final app = context.read<AppState>();
+    if (!app.vault.supported) return;
+    final url = app.api.baseUrl;
+    _optionsFor = url;
+    final allowed = await app.loadLoginOptions();
+    if (!mounted || app.api.baseUrl != url) return;
+    final saved = allowed ? await app.savedCredential() : null;
+    if (!mounted || app.api.baseUrl != url) return;
+    setState(() {
+      if (saved != null) {
+        _user.text = saved.username;
+        _pass.text = saved.password;
+        _remember = true;
+      } else {
+        _remember = false;
+        // Đổi sang máy chủ khác: không giữ mật khẩu đã điền sẵn của máy chủ trước.
+        if (_prefilled) _pass.clear();
+      }
+      _prefilled = saved != null;
+    });
+  }
+
+  bool _prefilled = false;
 
   /// Ứng dụng cài đặt: kiểm tra máy chủ đang dùng, tự chuyển sang địa chỉ đã lưu khác nếu không phản hồi.
   Future<bool> _checkServer() async {
@@ -90,7 +128,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       final app = context.read<AppState>()..loginNotice = null;
-      await app.login(_user.text, _pass.text, otp: _needOtp ? _otp.text : null);
+      await app.login(_user.text, _pass.text, otp: _needOtp ? _otp.text : null, remember: _remember && app.rememberPasswordAllowed == true);
     } on ApiException catch (e) {
       if (!mounted) return;
       final app = context.read<AppState>();
@@ -121,6 +159,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    if (state.vault.supported && _optionsFor != null && _optionsFor != state.api.baseUrl) {
+      _optionsFor = state.api.baseUrl;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadRemembered());
+    }
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final form = _buildForm(context, state);
     return Scaffold(
@@ -152,9 +194,12 @@ class _LoginScreenState extends State<LoginScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const BrandLogo(size: 44),
-                  const Spacer(),
+                  // Màn hình hẹp (điện thoại, tiếng Anh): thu nhỏ logo thay vì tràn hàng.
+                  const Flexible(
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: BrandLogo(size: 44)),
+                  ),
                   TextButton(
                     onPressed: () => state.setLocale(state.isVi ? 'en' : 'vi'),
                     child: Text(state.isVi ? 'English' : 'Tiếng Việt'),
@@ -203,6 +248,25 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 validator: (v) => (v == null || v.isEmpty) ? context.tr('login.required') : null,
               ),
+              if (state.vault.supported && state.rememberPasswordAllowed == true) ...[
+                const SizedBox(height: 6),
+                CheckboxListTile(
+                  key: const Key('login-remember'),
+                  value: _remember,
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(context.tr('login.remember')),
+                  subtitle: Text(context.tr('login.remember_hint'), style: const TextStyle(fontSize: 12)),
+                  onChanged: _busy
+                      ? null
+                      : (v) {
+                          setState(() => _remember = v == true);
+                          // Bỏ tick: xoá ngay mật khẩu đã lưu cho máy chủ này.
+                          if (v != true) context.read<AppState>().forgetSavedPassword();
+                        },
+                ),
+              ],
               if (_needOtp) ...[
                 const SizedBox(height: 14),
                 Text(context.tr('login.mfa_hint'), style: const TextStyle(fontSize: 13)),
