@@ -38,9 +38,10 @@ describe('Migration 055: legacy TTNS numbers', () => {
       await c.query('BEGIN');
       const u = await ctx.userId('buyer1');
       const ref = `LEG-${uniq()}`;
-      for (const r of [ref, ` ${ref.toLowerCase()} `]) {
-        await c.query(`INSERT INTO purchase_requests (code, title, pr_type, expense_type, department_id, budget_amount, currency, fx_rate_to_vnd, budget_amount_vnd, created_by, requester_id, ttns_ref, ttns_approved_date)
-                       VALUES ($1, 'Legacy', 'it', 'CAPEX', $2, 1, 'VND', 1, 1, $3, $3, $4, CURRENT_DATE)`, [`PR-LEG-${uniq()}`, itDept, u, r]);
+      // created_at is explicit: inside one transaction now() is identical, and the migration keeps the earliest PR's spelling.
+      for (const [i, r] of [ref, ` ${ref.toLowerCase()} `].entries()) {
+        await c.query(`INSERT INTO purchase_requests (code, title, pr_type, expense_type, department_id, budget_amount, currency, fx_rate_to_vnd, budget_amount_vnd, created_by, requester_id, ttns_ref, ttns_approved_date, created_at)
+                       VALUES ($1, 'Legacy', 'it', 'CAPEX', $2, 1, 'VND', 1, 1, $3, $3, $4, CURRENT_DATE, now() - make_interval(mins => $5::int))`, [`PR-LEG-${uniq()}`, itDept, u, r, 10 - i]);
       }
       await c.query(convert);
       const t = await c.query('SELECT id, ttns_no, status, is_legacy FROM ttns_records WHERE lower(ttns_no) = lower($1)', [ref]);

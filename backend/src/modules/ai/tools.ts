@@ -12,6 +12,7 @@ import type { DbClient } from '../../db/pool.js';
 import { DATASETS } from '../analytics/datasets.js';
 import { catalog, drill, runQuery, type QFilter, type Query } from '../analytics/engine.js';
 import { flagColumns, maskPr, PR_JOINS, PR_SELECT } from '../pr/service.js';
+import { attentionFor, withReasons } from '../attention/service.js';
 import { ACTIONS, createProposal } from './actions.js';
 import { searchKb } from './kb.js';
 import type { Feature } from './settings.js';
@@ -45,6 +46,7 @@ export interface ToolDef {
 export interface Screen { key: string; route: string; perm: string | null; vi: string; en: string; module: string; keywords: string }
 export const SCREENS: Screen[] = [
   { key: 'dashboard', route: '/dashboard', perm: 'dashboard.read', vi: 'Tổng quan', en: 'Dashboard', module: 'dashboard', keywords: 'tong quan dashboard trang chu' },
+  { key: 'attention', route: '/attention', perm: null, vi: 'Việc cần chú ý', en: 'Needs attention', module: 'dashboard', keywords: 'viec can chu y hom nay tre han sap den han nhac viec todo attention' },
   { key: 'pr_list', route: '/prs', perm: 'pr.read', vi: 'Yêu cầu mua sắm (PR)', en: 'Purchase requests', module: 'pr', keywords: 'pr ttns yeu cau mua sam danh sach' },
   { key: 'pr_new', route: '/prs/new', perm: 'pr.create', vi: 'Tạo PR mới', en: 'New purchase request', module: 'pr', keywords: 'tao pr moi lap yeu cau' },
   { key: 'plans', route: '/plans', perm: 'plan.read', vi: 'Kế hoạch / Ngân sách', en: 'Plans / Budget', module: 'plan', keywords: 'ke hoach ngan sach plan budget' },
@@ -275,6 +277,35 @@ export const TOOLS: ToolDef[] = [
       const link = { label: `${m.code} - ${m.title}`, route: `/prs/${m.id}` };
       const cls: DataClass = m.is_confidential || r.rows[0].can_view_financial ? 'CONFIDENTIAL' : 'INTERNAL';
       return { classification: cls, content: data, links: [link], citations: [{ type: 'record', title: link.label, ref: m.code, route: link.route, source: 'purchase_requests', as_of: nowIso() }] };
+    },
+  },
+  {
+    name: 'get_my_attention', feature: 'DATA_QUERY', level: 1,
+    description: 'List what needs the user\'s attention right now within their own permissions: late or at-risk SLA milestones, overdue / due-soon purchase requests and tasks, procurement submissions (TTMS) waiting for the user\'s approval, contracts expiring or near the renewal notice deadline, and payments due. Use for questions like "what should I work on today", "what is overdue", "what is waiting for me".',
+    parameters: { type: 'object', properties: { group: { type: 'string', enum: ['MINE', 'SCOPE', 'ALL'], description: 'MINE = only items the user is responsible for; SCOPE = items of their team / unit; ALL (default)' } }, additionalProperties: false },
+    requires: () => true,
+    run: async ({ c, p, lang }, a) => {
+      const group = a.group === 'MINE' || a.group === 'SCOPE' ? a.group : 'ALL';
+      const res = withReasons(await attentionFor(c, p), lang);
+      const items = res.items.filter((i) => group === 'ALL' || i.group === group);
+      const top = items.slice(0, 15);
+      const cls: DataClass = top.some((i) => i.confidential || i.amount_due_vnd !== undefined) ? 'CONFIDENTIAL' : 'INTERNAL';
+      const links = top.map((i) => ({ label: `${i.code} - ${i.title}`, route: i.route }));
+      const card: Card = {
+        type: 'table', title: L(lang, ['Việc cần chú ý', 'Needs attention']),
+        columns: [{ key: 'severity', label: L(lang, ['Mức', 'Level']) }, { key: 'code', label: L(lang, ['Mã', 'Code']) }, { key: 'title', label: L(lang, ['Tiêu đề', 'Title']) },
+          { key: 'reason', label: L(lang, ['Lý do', 'Reason']) }, { key: 'owner_name', label: L(lang, ['Phụ trách', 'Owner']) }],
+        rows: top.map((i) => ({ severity: i.severity, code: i.code, title: i.title, reason: i.reason, owner_name: i.owner_name })),
+        source: 'attention', as_of: res.as_of, scope: group, filters: null, truncated: items.length > top.length, links,
+      };
+      return {
+        classification: cls, card, links: links.slice(0, 10),
+        content: {
+          as_of: res.as_of, counts: res.counts, total_in_group: items.length,
+          items: top.map((i) => ({ kind: i.kind, severity: i.severity, group: i.group, code: i.code, title: i.title, reason: i.reason, due_date: i.due_date, owner: i.owner_name, link: i.route, ...(i.amount_due_vnd !== undefined ? { amount_due_vnd: i.amount_due_vnd } : {}) })),
+        },
+        citations: [{ type: 'data', title: L(lang, ['Việc cần chú ý', 'Needs attention']), ref: 'attention', route: '/attention', source: 'attention', as_of: res.as_of, scope: group }],
+      };
     },
   },
 ];

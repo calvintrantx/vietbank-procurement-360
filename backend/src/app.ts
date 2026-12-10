@@ -42,6 +42,7 @@ import configRoutes from './modules/config/routes.js';
 import ssoRoutes from './modules/sso/routes.js';
 import copilotRoutes from './modules/copilot/routes.js';
 import aiRoutes from './modules/ai/routes.js';
+import attentionRoutes from './modules/attention/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -204,6 +205,7 @@ export async function buildApp(config: AppConfig, db: pg.Pool): Promise<FastifyI
     await api.register(configRoutes, { prefix: '/config' });
     // AI Copilot: module tuỳ chọn, tách biệt; AI tắt hoặc lỗi không ảnh hưởng các route nghiệp vụ khác.
     await api.register(aiRoutes, { prefix: '/ai' });
+    await api.register(attentionRoutes, { prefix: '/attention' });
     // Microsoft 365 Copilot (D-35, docs/16): API chỉ đọc, xác thực bằng access token Entra của chính người dùng.
     await api.register(copilotRoutes, { prefix: '/copilot' });
   }, { prefix: '/api/v1' });

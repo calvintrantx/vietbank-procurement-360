@@ -11,11 +11,14 @@ import '../widgets/common.dart';
 
 /// Đường dẫn trong app cho thực thể của thông báo (chỉ các màn hình đã có).
 String? notificationRoute(Map<String, dynamic> n) {
+  if (n['event'] == 'ATTENTION_DIGEST') return '/attention';
   final id = n['entity_id']?.toString();
   if (id == null || id.isEmpty) return null;
   return switch (n['entity']) {
     'pr' || 'purchase_request' => '/prs/$id',
     'task' => '/tasks?open=$id',
+    'ttms' => '/ttms?open=$id',
+    'contract' => '/contracts?open=$id',
     'kpi_evaluation' => '/kpi/evaluations/$id',
     'dashboard' => '/analytics/$id',
     'report' => '/analytics/reports',
