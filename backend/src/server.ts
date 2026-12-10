@@ -7,6 +7,7 @@ import { seedReference } from './db/seed.js';
 import { revertExpiredHandovers } from './modules/assignments/service.js';
 import { processOutbox, runReminders } from './modules/notifications/service.js';
 import { runDueReports } from './modules/analytics/service.js';
+import { runDigest } from './modules/attention/digest.js';
 import { createTransport } from './modules/notifications/transport.js';
 import { processAutomation } from './modules/config/automation.js';
 import { purgeExpiredConversations } from './modules/ai/gateway.js';
@@ -71,6 +72,20 @@ const reminderTimer = reminderEvery > 0 ? setInterval(() => void runReminderScan
 outboxTimer?.unref();
 reminderTimer?.unref();
 
+// "Việc cần chú ý": tóm tắt mỗi sáng ngày làm việc (kiểm tra mỗi 15 phút; ATTENTION_DIGEST_INTERVAL_MIN=0 để tắt). Chống trùng trong DB.
+const digestEvery = Number(process.env.ATTENTION_DIGEST_INTERVAL_MIN ?? '15');
+let digestBusy = false;
+const runAttentionDigest = async () => {
+  if (digestBusy) return;
+  digestBusy = true;
+  try {
+    const s = await runDigest(pool, new Date(), (msg, err) => app.log.error({ err }, msg));
+    if (s.sent || s.failed) app.log.info(s, 'Attention digest processed');
+  } catch (err) { app.log.error({ err }, 'Attention digest failed'); } finally { digestBusy = false; }
+};
+const digestTimer = digestEvery > 0 ? setInterval(() => void runAttentionDigest(), digestEvery * 60_000) : null;
+digestTimer?.unref();
+
 // Automation Engine (Administration Studio): xử lý domain_events + chạy lại run đến hạn. Mặc định mỗi 30 giây; = 0 để tắt.
 const automationEvery = Number(process.env.AUTOMATION_INTERVAL_SEC ?? '30');
 let automationBusy = false;
@@ -96,6 +111,7 @@ const shutdown = async (signal: string) => {
   if (revertTimer) clearInterval(revertTimer);
   if (outboxTimer) clearInterval(outboxTimer);
   if (reminderTimer) clearInterval(reminderTimer);
+  if (digestTimer) clearInterval(digestTimer);
   if (reportTimer) clearInterval(reportTimer);
   if (automationTimer) clearInterval(automationTimer);
   if (aiPurgeTimer) clearInterval(aiPurgeTimer);

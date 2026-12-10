@@ -169,3 +169,90 @@ describe('Needs attention: preferences', () => {
     expect((await ctx.api('buyer4', 'PUT', `${A}/preferences`, { digest_enabled: true })).body).toEqual({ digest_enabled: true });
   });
 });
+
+describe('Daily digest', () => {
+  /** Ngày làm việc gần nhất (giờ VN) từ hôm nay, theo lịch trong DB, và Chủ nhật kế tiếp. */
+  const pickDays = async () => {
+    const hol = new Set((await ctx.pool.query(`SELECT to_char(holiday_date, 'YYYY-MM-DD') AS d FROM holidays`)).rows.map((r) => r.d));
+    let work = ''; let sunday = '';
+    for (let i = 0; i < 30 && (!work || !sunday); i++) {
+      const d = vn(i); const dow = new Date(`${d}T00:00:00Z`).getUTCDay();
+      if (!work && dow >= 1 && dow <= 5 && !hol.has(d)) work = d;
+      if (!sunday && dow === 0) sunday = d;
+    }
+    return { work, sunday };
+  };
+  /** Thời điểm theo giờ VN (HH:MM) của ngày `d`. */
+  const at = (d: string, hhmm: string) => new Date(new Date(`${d}T${hhmm}:00Z`).getTime() - 7 * 3_600_000);
+  const digestsOf = async (user: string) => (await ctx.pool.query(
+    `SELECT title, body, link, entity FROM notifications WHERE user_id = $1 AND event = 'ATTENTION_DIGEST' ORDER BY created_at`, [await ctx.userId(user)])).rows;
+
+  it('does nothing before the configured time, on non-working days, or when switched off system-wide', async () => {
+    const { runDigest } = await import('../../src/modules/attention/digest.js');
+    const { work, sunday } = await pickDays();
+    expect(await runDigest(ctx.pool, at(work, '07:00'))).toMatchObject({ reason: 'TOO_EARLY', sent: 0 });
+    expect(await runDigest(ctx.pool, at(sunday, '09:00'))).toMatchObject({ reason: 'NOT_WORKING_DAY', sent: 0 });
+    await ctx.pool.query(`UPDATE system_settings SET value = 'false'::jsonb WHERE key = 'attention.digest_enabled'`);
+    try {
+      expect(await runDigest(ctx.pool, at(work, '09:00'))).toMatchObject({ reason: 'DISABLED', sent: 0 });
+    } finally {
+      await ctx.pool.query(`UPDATE system_settings SET value = 'true'::jsonb WHERE key = 'attention.digest_enabled'`);
+    }
+    expect(await digestsOf('buyer1')).toHaveLength(0);
+  });
+
+  it('sends one useful digest per person per day, even when two runs overlap, and respects opt-out', async () => {
+    const { runDigest } = await import('../../src/modules/attention/digest.js');
+    const { work } = await pickDays();
+    expect((await ctx.api('buyer2', 'PUT', `${A}/preferences`, { digest_enabled: false })).status).toBe(200);
+    const [r1, r2] = await Promise.all([runDigest(ctx.pool, at(work, '09:00')), runDigest(ctx.pool, at(work, '09:05'))]);
+    expect(r1.failed + r2.failed).toBe(0);
+    expect(r1.sent + r2.sent).toBeGreaterThan(0);
+
+    const mine = await digestsOf('buyer1');
+    expect(mine).toHaveLength(1);
+    expect(mine[0].title).toMatch(/^\[Việc cần chú ý\] \d+ việc đã trễ/);
+    // Nội dung: số đếm theo mức + tối đa 5 việc khẩn nhất (mã, tiêu đề, lý do) + "và N việc khác"
+    expect(mine[0].body).toMatch(/Đã trễ \d+ Sắp đến hạn \d+ Sắp tới \d+ Của tôi \d+ Khẩn nhất: PR-/);
+    expect(mine[0].body).toMatch(/: Mốc SLA \w+ trễ \d+ ngày làm việc/);
+    expect(mine[0].body).toMatch(/và \d+ việc khác/);
+    expect((mine[0].body.match(/; /g) ?? []).length).toBeLessThanOrEqual(5);
+    expect(mine[0].entity).toBeNull();
+    // Hồ sơ mật: người xem được vẫn chỉ nhận số đếm, không có mã
+    expect(await digestsOf('buyer2')).toHaveLength(0);
+    const aud = await digestsOf('auditor');
+    expect(aud).toHaveLength(1);
+    expect(aud[0].body).not.toContain(codes.secret);
+    // Không có việc: không gửi, nhưng đánh dấu đã xử lý
+    expect(await digestsOf('admin')).toHaveLength(0);
+    const marked = await ctx.pool.query('SELECT counts FROM attention_digests WHERE user_id = $1 AND digest_date = $2', [await ctx.userId('admin'), work]);
+    expect(marked.rows[0].counts).toMatchObject({ total: 0 });
+
+    const again = await runDigest(ctx.pool, at(work, '10:00'));
+    expect(again.sent).toBe(0);
+    expect(await digestsOf('buyer1')).toHaveLength(1);
+    await ctx.api('buyer2', 'PUT', `${A}/preferences`, { digest_enabled: true });
+  });
+});
+
+describe('Copilot tool', () => {
+  it('answers "what needs my attention" under the asker\'s own permissions', async () => {
+    const { toolByName } = await import('../../src/modules/ai/tools.js');
+    const { loadPrincipal } = await import('../../src/core/rbac/policy.js');
+    const tool = toolByName('get_my_attention')!;
+    expect(tool.level).toBe(1);
+    const c = await ctx.pool.connect();
+    try {
+      const p = (await loadPrincipal(c, await ctx.userId('buyer1')))!;
+      const out = await tool.run({ c, p, lang: 'vi', module: null }, { group: 'MINE' });
+      const content = out.content as { items: any[]; counts: Record<string, number> };
+      expect(content.items.length).toBeGreaterThan(0);
+      expect(content.items.every((i) => i.group === 'MINE')).toBe(true);
+      expect(content.items.some((i) => i.code === codes.secret || i.code === codes.other)).toBe(false);
+      expect(out.citations[0]).toMatchObject({ type: 'data', route: '/attention' });
+      expect(out.card).toMatchObject({ type: 'table', source: 'attention' });
+      const admin = (await loadPrincipal(c, await ctx.userId('admin')))!;
+      expect(((await tool.run({ c, p: admin, lang: 'en', module: null }, {})).content as { items: unknown[] }).items).toEqual([]);
+    } finally { c.release(); }
+  });
+});
