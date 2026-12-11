@@ -1,0 +1,40 @@
+# AGENT_RULES.md: quy tắc tiết kiệm token cho AI agent
+
+Áp dụng cho mọi AI agent (Claude Code, Cursor, Codex...) làm việc trên repo này. Được import từ `CLAUDE.md`.
+Ưu tiên của dự án vẫn giữ nguyên: **bảo mật và tính đúng đắn hơn tốc độ**. Khi quy tắc dưới đây xung đột với việc kiểm chứng đúng đắn, chọn đúng đắn và nói rõ lý do.
+
+## 1. Search before Read
+
+- Tìm trước, đọc sau: `rg -n "<mẫu>" <thư mục>` (hoặc công cụ Grep), `fd <tên>` (hoặc Glob) để định vị file/dòng.
+- Nắm cấu trúc bằng bản đồ symbol thay vì mở cả file: `tools/ai-agent-setup/repomap.sh backend/src/modules/pr` (ctags + jq, in `file:dòng loại tên`).
+- **Không đọc trọn file > 300 dòng** (`wc -l` trước nếu không chắc). Đọc đúng đoạn cần: `sed -n '120,180p' file` hoặc Read với `offset`/`limit`. Chỉ đọc trọn khi thật sự cần cả file (ví dụ review toàn bộ một migration) và nói rõ vì sao.
+- Không đọc file sinh tự động / lớn: `pmo/output/`, `*.lock`, `package-lock.json`, `build/`, `.dart_tool/`, `coverage/`.
+
+## 2. Concise Output
+
+- Khi sửa code: chỉ trình bày phần thay đổi (diff hoặc đoạn trước/sau), **không dán lại cả file**.
+- Không lặp lại nội dung người dùng vừa gửi; không tóm tắt lại những gì đã làm ở lượt trước.
+- Báo cáo kết quả: bảng hoặc gạch đầu dòng ngắn; kết luận trước, chi tiết sau.
+
+## 3. Log Truncation
+
+- Lệnh có thể in nhiều: lọc ngay khi chạy, ví dụ `npm test 2>&1 | tail -30`, `flutter analyze 2>&1 | tail -30`, `docker compose logs api --tail 30`.
+- Khi lỗi: **chỉ đọc 30 dòng cuối** trước. Cần thêm thì lọc theo từ khoá (`rg -n "Error|FAIL|✗" log.txt | head -20`) thay vì đọc toàn bộ.
+- Ngoại lệ: nếu 30 dòng cuối không đủ để xác định nguyên nhân gốc, mở rộng có mục tiêu (đoạn quanh dòng lỗi đầu tiên). Không đoán nguyên nhân khi chưa thấy lỗi thật.
+- Không ghi "Passed" khi chỉ thấy một phần log: xác nhận dòng tổng kết (số test pass/fail) trước khi báo cáo.
+
+## 4. Context Hygiene
+
+- Sau khoảng **15 lượt trao đổi**, hoặc khi chuyển sang nhiệm vụ không liên quan, chủ động đề xuất: `/compact` (giữ tóm tắt) hoặc mở phiên mới (`/clear`).
+- Trước khi compact/clear: ghi trạng thái dở dang vào nơi bền vững (commit, `PROJECT_STATUS.md`, hoặc memory MCP nếu có), không để chỉ nằm trong hội thoại.
+- Dùng subagent cho tìm kiếm rộng để kết quả trung gian không chiếm context chính.
+
+## 5. Công cụ có sẵn (khi môi trường đã cài)
+
+| Việc | Dùng |
+|---|---|
+| Tìm nội dung | `rg` / Grep |
+| Tìm file | `fd` / Glob |
+| Bản đồ symbol | `tools/ai-agent-setup/repomap.sh <dir>`, `ctags -x` |
+| Xử lý JSON | `jq` (lọc trước khi in) |
+| Ghi nhớ dài hạn giữa các phiên | MCP `memory` (knowledge graph, file cục bộ). **Không lưu secret, dữ liệu khách hàng, nhà cung cấp, giá thầu.** |

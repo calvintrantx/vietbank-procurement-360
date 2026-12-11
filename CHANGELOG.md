@@ -2,6 +2,11 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## Công cụ dev: quy tắc tiết kiệm token cho AI agent (11/12/2026)
+
+- `AGENT_RULES.md` (import từ `CLAUDE.md`): Search before Read (không đọc trọn file > 300 dòng), chỉ trả diff, đọc 30 dòng cuối log lỗi, đề xuất compact/phiên mới sau ~15 lượt. Giữ nguyên ưu tiên đúng đắn hơn tốc độ.
+- `tools/ai-agent-setup/repomap.sh`: bản đồ symbol (ctags cho TS/JS, rg cho Dart). Đo trên repo: `frontend/lib` 1,3 MB mã nguồn còn 29 KB bản đồ; `backend/src/modules/pr` 134 KB còn 6 KB. Không ảnh hưởng mã ứng dụng.
+
 ## Công cụ dev: khuyến nghị giảm token cho AI agent (11/12/2026)
 
 - `tools/ai-agent-setup/TOKEN_SAVING_INSTALL_PROMPT.md`: bảng khuyến nghị (ccusage, LSP plugin, RTK, code-review-graph; tuỳ chọn Serena, Caveman, Token Savior; loại các công cụ gửi mã ra ngoài) kèm prompt giao AI tự cài có kiểm soát bảo mật và đo trước/sau. Không ảnh hưởng mã ứng dụng.
