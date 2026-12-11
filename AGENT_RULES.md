@@ -37,4 +37,5 @@
 | Tìm file | `fd` / Glob |
 | Bản đồ symbol | `tools/ai-agent-setup/repomap.sh <dir>`, `ctags -x` |
 | Xử lý JSON | `jq` (lọc trước khi in) |
+| Tác vụ phụ / embedding cục bộ (không gửi dữ liệu ra ngoài) | Ollama `127.0.0.1:11434`: `llama3.2:3b` (tóm tắt, phân loại nhanh; CPU ~30 token/s), `nomic-embed-text` (vector 768 chiều). Không dùng để ra quyết định nghiệp vụ hay sinh mã cuối cùng. |
 | Ghi nhớ dài hạn giữa các phiên | MCP `memory` (knowledge graph, file cục bộ). **Không lưu secret, dữ liệu khách hàng, nhà cung cấp, giá thầu.** |

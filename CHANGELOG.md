@@ -5,6 +5,7 @@
 ## Công cụ dev: quy tắc tiết kiệm token cho AI agent (11/12/2026)
 
 - `AGENT_RULES.md` (import từ `CLAUDE.md`): Search before Read (không đọc trọn file > 300 dòng), chỉ trả diff, đọc 30 dòng cuối log lỗi, đề xuất compact/phiên mới sau ~15 lượt. Giữ nguyên ưu tiên đúng đắn hơn tốc độ.
+- Ollama 0.40.21 cục bộ (chỉ 127.0.0.1) với `llama3.2:3b` và `nomic-embed-text`; đã test embedding và sinh văn bản. Môi trường cloud riêng của repo có setup script tự cài lại các công cụ này.
 - `tools/ai-agent-setup/repomap.sh`: bản đồ symbol (ctags cho TS/JS, rg cho Dart). Đo trên repo: `frontend/lib` 1,3 MB mã nguồn còn 29 KB bản đồ; `backend/src/modules/pr` 134 KB còn 6 KB. Không ảnh hưởng mã ứng dụng.
 
 ## Công cụ dev: khuyến nghị giảm token cho AI agent (11/12/2026)
