@@ -2,6 +2,10 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## Công cụ dev: khuyến nghị giảm token cho AI agent (11/12/2026)
+
+- `tools/ai-agent-setup/TOKEN_SAVING_INSTALL_PROMPT.md`: bảng khuyến nghị (ccusage, LSP plugin, RTK, code-review-graph; tuỳ chọn Serena, Caveman, Token Savior; loại các công cụ gửi mã ra ngoài) kèm prompt giao AI tự cài có kiểm soát bảo mật và đo trước/sau. Không ảnh hưởng mã ứng dụng.
+
 ## Công cụ dev: Free LLM API (10/12/2026)
 
 - `tools/free-llm/`: cấu hình provider (NVIDIA NIM, Hugging Face, Groq, OpenRouter) cho Llama 3.3 70B và Qwen3 32B, `.env.example`, script test kết nối `check.py` (chỉ dùng stdlib), cấu hình gateway LiteLLM có master key. Model ID xác minh ngày 10/12: Groq đã chuyển Llama 3.3 sang Enterprise và gỡ Qwen3 32B; OpenRouter hết bản `:free`. Chỉ dùng cho thử nghiệm, không gửi dữ liệu nghiệp vụ. Không ảnh hưởng mã ứng dụng.
