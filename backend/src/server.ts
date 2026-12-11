@@ -1,4 +1,5 @@
-import { buildApp } from './app.js';
+import { APP_VERSION, buildApp } from './app.js';
+import { isDiscoverySettingOn, startDiscoveryResponder, type DiscoveryResponder } from './modules/discovery/responder.js';
 import { loadConfig } from './config.js';
 import { createPool } from './db/pool.js';
 import { migrate } from './db/migrate.js';
@@ -13,6 +14,7 @@ import { purgeExpiredConversations } from './modules/ai/gateway.js';
 
 const config = loadConfig();
 const pool = createPool(config.databaseUrl);
+let discovery: DiscoveryResponder | null = null;
 
 // Tự migrate khi khởi động (an toàn: idempotent, có advisory lock, mỗi file 1 transaction).
 if ((process.env.AUTO_MIGRATE ?? 'true') === 'true') {
@@ -99,6 +101,7 @@ const shutdown = async (signal: string) => {
   if (reportTimer) clearInterval(reportTimer);
   if (automationTimer) clearInterval(automationTimer);
   if (aiPurgeTimer) clearInterval(aiPurgeTimer);
+  await discovery?.close();
   await app.close();
   await pool.end();
   process.exit(0);
@@ -107,5 +110,17 @@ process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
 
 await app.listen({ port: config.port, host: config.host });
+
+// Nút "Tìm máy chủ" của ứng dụng: trả lời gói UDP broadcast trong LAN (chỉ tên + phiên bản). Lỗi không ảnh hưởng API.
+if (config.discovery.enabled) {
+  try {
+    discovery = await startDiscoveryResponder({
+      port: config.discovery.port,
+      info: { name: config.discovery.serverName, version: APP_VERSION, port: config.port, apiPath: '/api/v1' },
+      isEnabled: () => isDiscoverySettingOn(pool),
+      log: { info: (m) => app.log.info(m), warn: (m) => app.log.warn(m) },
+    });
+  } catch (err) { app.log.warn({ err }, 'LAN discovery disabled (cannot open UDP port)'); }
+}
 if (revertTimer) void runRevert();
 if (reminderTimer) void runReminderScan();

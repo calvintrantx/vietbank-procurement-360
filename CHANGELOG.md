@@ -2,6 +2,23 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## v0.2.3 (chưa phát hành): Tìm máy chủ trong mạng, mật khẩu demo dễ nhớ (10/12/2026)
+
+Bối cảnh: tại VB Floor 10 máy khác không vào được máy chủ trên laptop (máy chủ tự tắt, IP DHCP thay đổi). Calvin muốn app tự tìm và chọn IP máy chủ, và đổi mật khẩu demo thành `demo123456789`.
+
+### Thêm
+- **Nút "Tìm máy chủ"** (màn hình đăng nhập và hộp "Địa chỉ máy chủ", Windows / Android / iOS): UDP broadcast tới cổng 47360, máy chủ trả lời tên + phiên bản; Wi-Fi chặn broadcast thì dò dải /24 ở cổng 8080. Máy tìm thấy được kiểm tra `/health`, bấm "Dùng" để lưu (tên gợi nhớ = tên máy chủ) và chọn. Máy chủ mặc định / cài sẵn (VB Floor 10) giữ nguyên.
+- Máy chủ: `src/modules/discovery/responder.ts`, biến `DISCOVERY_ENABLED` (mặc định true), `DISCOVERY_PORT` (47360), `SERVER_NAME`; cài đặt kiểm soát `network.discovery_enabled` (migration 063, đổi qua Maker-Checker). Chỉ trả lời đúng gói dò, tối đa 20 trả lời/giây.
+- `seed-cli --reset-demo-passwords`: đặt lại mật khẩu mọi tài khoản demo (`@demo.vbp360.local`), có audit `auth.demo_passwords_reset`.
+
+### Đổi
+- **Mật khẩu demo mặc định `demo123456789`** khi không đặt `SEED_DEMO_PASSWORD` (trước đây bắt buộc đặt và phải đủ chính sách). Chỉ áp cho tài khoản demo, từ chối khi `NODE_ENV=production`; tài khoản thật vẫn theo chính sách đầy đủ. Rủi ro đã được Calvin chấp nhận, phải xoá / đổi trước go-live (SECURITY_REVIEW.md, RSK-DEMO-PWD).
+- Phiên bản máy chủ 0.2.3.
+
+### Kiểm thử
+- Backend: `test/api/lan-discovery.test.ts` (UDP thật trên 127.0.0.1, Maker-Checker tắt/bật, công tắc .env), `test/api/demo-passwords.test.ts`. App: `test/lan_discovery_test.dart` (đọc gói, chống gói giả, dò dải IP, hộp thoại chọn máy chủ).
+- Chưa kiểm thử: tìm máy chủ từ một máy thật khác trong mạng VB Floor 10 (cần người ở tầng 10 thử).
+
 ## v0.2.2 (chưa phát hành): máy chủ mặc định VB Floor 10, Ghi nhớ mật khẩu (10/12/2026)
 
 Bối cảnh: Calvin cần mọi người cài app trên PC/laptop tại VB Floor 10 mở là chạy được, và muốn có ô "Ghi nhớ mật khẩu".

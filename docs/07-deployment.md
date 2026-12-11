@@ -49,10 +49,10 @@ Tài khoản `admin` bị **bắt buộc đổi mật khẩu** ở lần đăng 
 
 ```bash
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm \
-  -e NODE_ENV=development -e SEED_DEMO_PASSWORD='<mật khẩu demo>' api node dist/db/seed-cli.js --demo
+  -e NODE_ENV=development api node dist/db/seed-cli.js --demo
 ```
 
-Lệnh này tạo 16 người dùng demo, 2 nhóm, 30 PR và 54 task. Mật khẩu của mọi tài khoản demo là `SEED_DEMO_PASSWORD`.
+Lệnh này tạo 16 người dùng demo, 2 nhóm, 30 PR và 54 task. Mật khẩu của mọi tài khoản demo là `SEED_DEMO_PASSWORD`, để trống thì là `demo123456789` (0.2.3, theo yêu cầu của Calvin; rủi ro đã chấp nhận, xem SECURITY_REVIEW.md). Đặt lại mật khẩu mọi tài khoản demo (chỉ email `@demo.vbp360.local`): `node dist/db/seed-cli.js --reset-demo-passwords`. Cả hai lệnh bị từ chối khi `NODE_ENV=production`.
 
 ## 4. Biến môi trường (API)
 

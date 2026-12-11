@@ -1,6 +1,6 @@
 {
   "name": "vietbank-procurement-360-api",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "VIETBANK PROCUREMENT 360 - REST API",
   "directories": {
     "test": "test"

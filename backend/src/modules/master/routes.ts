@@ -317,7 +317,7 @@ const routes: FastifyPluginAsync = async (app) => {
 
   // ---------- Cài đặt kiểm soát: đổi qua Maker-Checker ----------
   // Chỉ các khoá trong danh sách này đổi được bằng đề xuất; kiểu giá trị được kiểm tra.
-  const CONTROL_SETTINGS: Record<string, 'boolean'> = { 'payment.require_acceptance': 'boolean', 'auth.allow_remember_password': 'boolean' };
+  const CONTROL_SETTINGS: Record<string, 'boolean'> = { 'payment.require_acceptance': 'boolean', 'auth.allow_remember_password': 'boolean', 'network.discovery_enabled': 'boolean' };
 
   app.get('/control-settings', { schema: { tags: ['master'] } }, async (req) => {
     requirePerm(me(req), 'master.read');

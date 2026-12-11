@@ -1,7 +1,8 @@
 /**
  * Seed CLI.
  *   npm run seed            -> dữ liệu tham chiếu + Admin ban đầu (SEED_ADMIN_PASSWORD)
- *   npm run seed -- --demo  -> thêm DỮ LIỆU GIẢ LẬP (SEED_DEMO_PASSWORD), từ chối chạy khi NODE_ENV=production
+ *   npm run seed -- --demo  -> thêm DỮ LIỆU GIẢ LẬP (mật khẩu demo: SEED_DEMO_PASSWORD, mặc định demo123456789), từ chối chạy khi NODE_ENV=production
+ *   npm run seed -- --reset-demo-passwords -> đặt lại mật khẩu mọi tài khoản demo (@demo.vbp360.local) về mật khẩu demo, có audit
  */
 import { createPool, withTx } from './pool.js';
 import { migrate } from './migrate.js';
@@ -10,10 +11,12 @@ import { seedDemoV2 } from './seed-demo-v2.js';
 import { seedDemoIntakeSla } from './seed-demo-sla.js';
 import { seedDemoCatalogue } from './seed-demo-catalogue.js';
 import { checkPasswordPolicy } from '../core/password.js';
+import { resetDemoPasswords, resolveDemoPassword } from './demo-passwords.js';
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is required');
 const demo = process.argv.includes('--demo');
+const resetDemo = process.argv.includes('--reset-demo-passwords');
 const pool = createPool(url);
 
 try {
@@ -21,10 +24,11 @@ try {
   await withTx(pool, async (c) => {
     await seedReference(c);
     console.log('Reference data OK');
-    if (demo) {
-      if (process.env.NODE_ENV === 'production') throw new Error('Refusing to load demo data in production');
-      const pw = process.env.SEED_DEMO_PASSWORD;
-      if (!pw || checkPasswordPolicy(pw).length) throw new Error('SEED_DEMO_PASSWORD must be set and satisfy the password policy');
+    if (resetDemo) {
+      const n = await resetDemoPasswords(c, resolveDemoPassword());
+      console.log(`Demo passwords reset: ${n} demo account(s)`);
+    } else if (demo) {
+      const pw = resolveDemoPassword();
       const r = await seedDemo(c, pw);
       console.log(r.users ? `Demo data: ${r.users} users, ${r.prs} PRs, ${r.tasks} tasks` : 'Demo data already present');
       const v2 = await seedDemoV2(c, pw);

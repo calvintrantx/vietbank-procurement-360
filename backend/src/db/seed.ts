@@ -169,6 +169,7 @@ export async function seedReferenceV2(c: C): Promise<void> {
     ['plan.unit_review_required', true, 'Kế hoạch do đơn vị lập phải được Trưởng đơn vị xác nhận trước khi gửi Phòng Mua sắm'],
     ['plan.require_catalogue', false, 'true: dòng kế hoạch thường phải chọn hàng hoá chuẩn trong hạng mục năm (trừ dòng theo dự án / bổ sung)'],
     ['auth.allow_remember_password', true, 'Cho phép ứng dụng cài đặt ghi nhớ mật khẩu trên máy người dùng (kho an toàn của hệ điều hành). false: ẩn ô và xoá mật khẩu đã lưu ở lần mở ứng dụng tiếp theo'],
+    ['network.discovery_enabled', true, 'Cho phép ứng dụng tự tìm máy chủ này trong mạng LAN (nút "Tìm máy chủ"). Máy chủ chỉ cho biết tên và phiên bản. false: máy chủ không trả lời'],
     ['sla.at_risk_ratio', 0.8, 'Mốc chuyển sang "Có nguy cơ trễ" khi đã dùng tỷ lệ này của số ngày mục tiêu'],
   ];
   for (const [key, value, desc] of settings) {

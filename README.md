@@ -25,7 +25,7 @@ cp deploy/.env.example deploy/.env          # điền POSTGRES_PASSWORD, JWT_SEC
 (cd frontend && flutter build web --release --no-web-resources-cdn --dart-define=DEMO_MODE=true)
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm \
-  -e NODE_ENV=development -e SEED_DEMO_PASSWORD='<mật khẩu demo>' api node dist/db/seed-cli.js --demo
+  -e NODE_ENV=development api node dist/db/seed-cli.js --demo
 # Mở http://localhost:8088, đăng nhập: manager / <mật khẩu demo>
 ```
 
