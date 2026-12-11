@@ -200,7 +200,7 @@ Gán vai trò vi phạm bị từ chối với mã `SOD_CONFLICT` (API `POST/PAT
 | admin | ADMIN | — |
 | auditor, committee, finance, legal, requestor, contract.owner, guest | vai trò cùng tên | — |
 
-Mật khẩu demo được đặt bằng biến `SEED_DEMO_PASSWORD` khi nạp dữ liệu, không lưu trong mã nguồn. Lệnh nạp dữ liệu demo bị từ chối khi `NODE_ENV=production`.
+Mật khẩu demo được đặt bằng biến `SEED_DEMO_PASSWORD` khi nạp dữ liệu; để trống thì dùng mặc định `demo123456789` (0.2.3, Calvin yêu cầu và chấp nhận rủi ro, chỉ cho tài khoản demo `@demo.vbp360.local`; tài khoản thật vẫn theo chính sách 12 ký tự có hoa, thường, số, ký tự đặc biệt). Lệnh nạp dữ liệu demo bị từ chối khi `NODE_ENV=production`.
 
 ## 8. Đối chiếu với yêu cầu gốc
 

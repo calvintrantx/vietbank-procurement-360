@@ -25,7 +25,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
 
 /**
  * Mật khẩu mặc định của TÀI KHOẢN DEMO (dữ liệu giả lập, email @demo.vbp360.local), theo yêu cầu của Calvin 10/12/2026
- * để team dễ đăng nhập thử. Rủi ro đã được chấp nhận, xem SECURITY.md. Chỉ dùng khi nạp dữ liệu demo
+ * để team dễ đăng nhập thử. Rủi ro đã được chấp nhận, xem SECURITY_REVIEW.md (RSK-DEMO-PWD). Chỉ dùng khi nạp dữ liệu demo
  * (seed-cli --demo / --reset-demo-passwords), bị từ chối khi NODE_ENV=production. Tài khoản thật vẫn theo checkPasswordPolicy.
  */
 export const DEFAULT_DEMO_PASSWORD = 'demo123456789';

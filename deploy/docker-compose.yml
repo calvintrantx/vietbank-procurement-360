@@ -45,6 +45,10 @@ services:
       CLAMAV_PORT: ${CLAMAV_PORT:-3310}
       # Ô "Ghi nhớ mật khẩu" của ứng dụng cài đặt. false = tắt hẳn (ưu tiên hơn cài đặt kiểm soát auth.allow_remember_password).
       ALLOW_REMEMBER_PASSWORD: ${ALLOW_REMEMBER_PASSWORD:-true}
+      # Nút "Tìm máy chủ" (UDP 47360). Trong Docker gói broadcast của LAN không tới container trừ khi dùng network_mode: host; khi đó app vẫn tìm được nhờ dò dải IP cổng 8080.
+      DISCOVERY_ENABLED: ${DISCOVERY_ENABLED:-true}
+      DISCOVERY_PORT: ${DISCOVERY_PORT:-47360}
+      SERVER_NAME: ${SERVER_NAME:-}
       # Microsoft Entra ID SSO + API cho Microsoft 365 Copilot (docs/17). Để trống = tắt.
       ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
       ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}

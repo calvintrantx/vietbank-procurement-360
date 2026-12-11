@@ -39,6 +39,13 @@ Mục tiêu: mọi PC/laptop tại một tầng cài xong, mở app là dùng đ
 - **Cách 2, lúc cài (không build lại):** `ERP_Procurement_Setup.exe /SERVER="VB Floor 10=<IP>"` (cài hàng loạt thêm `/VERYSILENT`). Bộ cài ghi `vbp360_site.json` cạnh `ERP_Procurement.exe`; tệp này thắng cấu hình lúc build. Khi máy chủ đổi IP: cài lại với `/SERVER` mới (hoặc IT sửa tệp) là đủ.
 - **Điều kiện phía máy chủ:** IP phải cố định (IP tĩnh hoặc DHCP reservation do IT tầng 10 cấp), Windows Firewall mở TCP 8080 vào, mạng Wi-Fi/LAN cho phép các máy cùng tầng gọi nhau (không bật client isolation). Android dùng `http://` nhờ `usesCleartextTraffic` (đã bật từ 0.2.1).
 
+## Tìm máy chủ trong mạng (0.2.3)
+
+- Màn hình đăng nhập có nút Wi-Fi (kính lúp) cạnh "Đổi", và nút "Tìm máy chủ" trong hộp "Địa chỉ máy chủ" (Windows / Android / iOS, không có trên Web).
+- Cách hoạt động: app gửi gói UDP broadcast `VBP360_DISCOVER v1` tới cổng **UDP 47360**; máy chủ trả lời tên (biến `SERVER_NAME`, mặc định tên máy tính) và phiên bản. Nếu Wi-Fi chặn broadcast, app dò từng IP cùng dải /24 ở cổng 8080 (khoảng 10 giây). Mọi máy tìm thấy được kiểm tra `/health` trước khi hiện; bấm "Dùng" để lưu vào danh sách và chọn.
+- Điều kiện phía máy chủ: Windows Firewall cho phép `node.exe` nhận **TCP 8080 và UDP 47360** (laptop của Calvin đã có quy tắc cho Node.js cả TCP và UDP, hồ sơ Public). Mạng phải cho các máy gọi nhau: nếu Wi-Fi bật client isolation thì cả nút tìm lẫn kết nối đều không được, cần IT tắt isolation cho dải đó hoặc cắm mạng dây.
+- Tắt tính năng: `DISCOVERY_ENABLED=false` trong `.env` máy chủ (không mở cổng UDP), hoặc Admin đề xuất `network.discovery_enabled = false` qua `/master/control-settings` (Maker-Checker).
+
 ## Ghi nhớ mật khẩu (0.2.2)
 
 - Ô "Ghi nhớ mật khẩu / Remember password" ở màn hình đăng nhập của app Windows / Android / iOS (không có trên Web).
