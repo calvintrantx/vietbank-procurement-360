@@ -1,0 +1,46 @@
+# Gateway hợp nhất (tuỳ chọn): một endpoint OpenAI-compatible tại http://localhost:4000/v1
+# với 2 alias cố định, tự chuyển sang provider kế tiếp khi provider đầu lỗi / hết quota.
+#   uv tool install 'litellm[proxy]'
+#   (sinh LITELLM_MASTER_KEY trong .env, xem .env.example)
+#   set -a; . tools/free-llm/.env; set +a
+#   litellm --config tools/free-llm/litellm.config.yaml --port 4000
+# Provider nào chưa có key sẽ lỗi khi gọi và được bỏ qua sang mục kế tiếp.
+
+model_list:
+  # --- llama-3.3-70b: NVIDIA NIM -> Hugging Face -> Groq ---
+  - model_name: llama-3.3-70b
+    litellm_params:
+      model: openai/meta/llama-3.3-70b-instruct
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_API_KEY
+  - model_name: llama-3.3-70b-hf
+    litellm_params:
+      model: openai/meta-llama/Llama-3.3-70B-Instruct
+      api_base: https://router.huggingface.co/v1
+      api_key: os.environ/HF_TOKEN
+  - model_name: llama-3.3-70b-groq
+    litellm_params:
+      model: openai/llama-3.3-70b-versatile
+      api_base: https://api.groq.com/openai/v1
+      api_key: os.environ/GROQ_API_KEY
+
+  # --- qwen3-32b: Hugging Face (free credit) -> OpenRouter (trả phí) ---
+  - model_name: qwen3-32b
+    litellm_params:
+      model: openai/Qwen/Qwen3-32B
+      api_base: https://router.huggingface.co/v1
+      api_key: os.environ/HF_TOKEN
+  - model_name: qwen3-32b-openrouter
+    litellm_params:
+      model: openai/qwen/qwen3-32b
+      api_base: https://openrouter.ai/api/v1
+      api_key: os.environ/OPENROUTER_API_KEY
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY   # client gọi gateway phải gửi key này
+
+router_settings:
+  num_retries: 1
+  fallbacks:
+    - llama-3.3-70b: [llama-3.3-70b-hf, llama-3.3-70b-groq]
+    - qwen3-32b: [qwen3-32b-openrouter]
