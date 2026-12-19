@@ -2,6 +2,21 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
+## Công cụ dev: quy tắc tiết kiệm token cho AI agent (11/12/2026)
+
+- `AGENT_RULES.md` (import từ `CLAUDE.md`): Search before Read (không đọc trọn file > 300 dòng), chỉ trả diff, đọc 30 dòng cuối log lỗi, đề xuất compact/phiên mới sau ~15 lượt. Giữ nguyên ưu tiên đúng đắn hơn tốc độ.
+- `AGENT_RULES.md` mục 5: không cài skill / plugin / MCP server khi chưa quét SkillSpector và chưa được người dùng duyệt; ghim phiên bản đã quét.
+- Ollama 0.40.21 cục bộ (chỉ 127.0.0.1) với `llama3.2:3b` và `nomic-embed-text`; đã test embedding và sinh văn bản. Môi trường cloud riêng của repo có setup script tự cài lại các công cụ này.
+- `tools/ai-agent-setup/repomap.sh`: bản đồ symbol (ctags cho TS/JS, rg cho Dart). Đo trên repo: `frontend/lib` 1,3 MB mã nguồn còn 29 KB bản đồ; `backend/src/modules/pr` 134 KB còn 6 KB. Không ảnh hưởng mã ứng dụng.
+
+## Công cụ dev: khuyến nghị giảm token cho AI agent (11/12/2026)
+
+- `tools/ai-agent-setup/TOKEN_SAVING_INSTALL_PROMPT.md`: bảng khuyến nghị (ccusage, LSP plugin, RTK, code-review-graph; tuỳ chọn Serena, Caveman, Token Savior; loại các công cụ gửi mã ra ngoài) kèm prompt giao AI tự cài có kiểm soát bảo mật và đo trước/sau. Không ảnh hưởng mã ứng dụng.
+
+## Công cụ dev: Free LLM API (10/12/2026)
+
+- `tools/free-llm/`: cấu hình provider (NVIDIA NIM, Hugging Face, Groq, OpenRouter) cho Llama 3.3 70B và Qwen3 32B, `.env.example`, script test kết nối `check.py` (chỉ dùng stdlib), cấu hình gateway LiteLLM có master key. Model ID xác minh ngày 10/12: Groq đã chuyển Llama 3.3 sang Enterprise và gỡ Qwen3 32B; OpenRouter hết bản `:free`. Chỉ dùng cho thử nghiệm, không gửi dữ liệu nghiệp vụ. Không ảnh hưởng mã ứng dụng.
+
 ## v0.2.1 (chưa phát hành): nhiều địa chỉ máy chủ trong ứng dụng (09/12/2026)
 
 Bối cảnh: bộ cài 0.2.0 trỏ cứng một địa chỉ (172.31.5.40:8080). Laptop máy chủ thử đổi IP theo mạng (Vietbank tầng 14, BGT tầng 17…), nên mỗi lần đổi mạng phải build lại bộ cài.

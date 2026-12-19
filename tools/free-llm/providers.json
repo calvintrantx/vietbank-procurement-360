@@ -1,0 +1,42 @@
+{
+  "_verified_on": "2026-12-10",
+  "_note": "Model ID xác minh trên trang chính thức ngày 10/12/2026. Free tier thay đổi thường xuyên: check.py kiểm lại qua endpoint /models khi chạy.",
+  "providers": {
+    "nvidia": {
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "key_env": "NVIDIA_API_KEY",
+      "get_key": "https://build.nvidia.com (đăng nhập > Get API Key; credit dùng thử miễn phí)",
+      "models": {
+        "llama-3.3-70b": "meta/llama-3.3-70b-instruct"
+      }
+    },
+    "huggingface": {
+      "base_url": "https://router.huggingface.co/v1",
+      "key_env": "HF_TOKEN",
+      "get_key": "https://huggingface.co/settings/tokens (token quyền 'Make calls to Inference Providers'; tài khoản free có credit hằng tháng nhỏ). Llama 3.3 là repo gated: bấm chấp nhận license tại trang model trước.",
+      "models": {
+        "llama-3.3-70b": "meta-llama/Llama-3.3-70B-Instruct",
+        "qwen3-32b": "Qwen/Qwen3-32B"
+      }
+    },
+    "groq": {
+      "base_url": "https://api.groq.com/openai/v1",
+      "key_env": "GROQ_API_KEY",
+      "get_key": "https://console.groq.com/keys",
+      "models": {
+        "llama-3.3-70b": "llama-3.3-70b-versatile"
+      },
+      "_caveat": "Ngày 10/12/2026 Groq ghi llama-3.3-70b-versatile là Enterprise/Contact Sales; Qwen3 32B không còn trong danh mục. Giữ để thử, có thể bị từ chối với key free."
+    },
+    "openrouter": {
+      "base_url": "https://openrouter.ai/api/v1",
+      "key_env": "OPENROUTER_API_KEY",
+      "get_key": "https://openrouter.ai/keys",
+      "models": {
+        "llama-3.3-70b": "meta-llama/llama-3.3-70b-instruct",
+        "qwen3-32b": "qwen/qwen3-32b"
+      },
+      "_caveat": "Ngày 10/12/2026 không còn biến thể ':free' cho hai model này; ID trên là bản TRẢ PHÍ (~0.08-0.79 USD / 1M token). Chỉ dùng nếu chấp nhận chi phí."
+    }
+  }
+}

@@ -2,6 +2,8 @@
 
 Tài liệu này dành cho AI coding assistant và lập trình viên mới. Đọc kèm `PROJECT_STATUS.md` (đang ở đâu) và `docs/` (thiết kế).
 
+Quy tắc tiết kiệm token cho AI agent: @AGENT_RULES.md
+
 ## Bối cảnh
 
 - Ứng dụng quản trị Phòng Mua sắm Vietbank, môi trường ngân hàng: **bảo mật và tính đúng đắn ưu tiên hơn tốc độ**.
